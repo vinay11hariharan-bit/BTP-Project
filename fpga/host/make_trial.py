@@ -4,10 +4,12 @@
 
 Same steps as RTL/tb/mb_prepare.py, but with the whole recordings:
   1. trains the chip LDA on every other subject (trials 1-4), K-1 difference form, INT8
-  2. the test stream is trial T of subject S: one recording of each of the 4 gestures,
-     8000 samples each, joined into one 8-channel 8-bit ADC stream (32000 samples)
+  2. the test stream is trial T of subject S: the most active 4096 samples (about 4.2 s) of
+     one recording of each of the 4 gestures, joined into one 8-channel 8-bit ADC stream
+     (16384 samples, the FPGA's sample memory)
   3. the golden model gives the expected decision of every stride
-  4. the config writes for the 4 + 4 split (as RTL/tb/run_mb.py makes them)
+  4. the model (mu, k, W', b') so run_trial.py can use any split (--split 2,6, --split all ...),
+     and also the config writes for the 4 + 4 split (as RTL/tb/run_mb.py makes them)
 Saves fpga/host/trials/trial_s<S>_t<T>.npz; copy it to the PYNQ next to run_trial.py.
 """
 import sys
@@ -23,7 +25,7 @@ from K_4_LDA_Golden_LOSO import B, G                      # noqa: E402
 NAMES = ["Hand Close", "Hand Open", "Wrist Flexion", "Wrist Extension"]
 SPLIT = (4, 4)
 STRIDE = 98
-MAX_SAMPLES = 32768                                       # sample memory of the FPGA
+PER_GESTURE = 4096                                        # 4 x 4096 = the FPGA's 16384 samples
 
 
 def config_writes(mu, k, Wq, bq):
@@ -65,8 +67,10 @@ def main():
         else:
             sys.exit(f"subject {subject} trial {trial}: no recording of {NAMES[g]}")
         x = GL.adc(sig, full_scale).astype(np.int64)
-        seg.append(x); lab += [g] * len(x)
-    stream, lab = np.vstack(seg)[:MAX_SAMPLES], np.array(lab)[:MAX_SAMPLES]
+        n = min(PER_GESTURE, len(x))
+        st = int(np.argmax(np.convolve(np.abs(x).sum(1), np.ones(n), "valid")))
+        seg.append(x[st:st + n]); lab += [g] * n
+    stream, lab = np.vstack(seg), np.array(lab)
 
     ref = G.LdaCoreRef(8, mu, k, W6, b6)
     golden, true, mixed, at = [], [], [], []
@@ -87,6 +91,7 @@ def main():
     out = Path(__file__).resolve().parent / "trials" / f"trial_s{subject}_t{trial}.npz"
     out.parent.mkdir(exist_ok=True)
     np.savez_compressed(out, samples=stream.astype(np.int8), cfg=config_writes(mu, k, Wq, bq),
+             mu=mu, k=k, Wq=Wq, bq=bq,
              golden=np.array(golden[1:]), true=np.array(true[1:]), mixed=np.array(mixed[1:]),
              last_sample=np.array(at[1:]), subject=subject, trial=trial)
     full = ~np.array(mixed[1:])

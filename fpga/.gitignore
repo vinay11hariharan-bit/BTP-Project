@@ -5,3 +5,4 @@ vivado_proj/
 .Xil/
 tb.vvp
 __pycache__/
+sim/run/
