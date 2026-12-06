@@ -9,6 +9,7 @@ exactly once), run the unit test on the copy with EMG_TRIALS=60, and print CAUGH
 Ends with "ALL CAUGHT" or the list of missed mutations.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -36,6 +37,26 @@ BLOCKS = {
         ("row number taken from the issue stage (one row ahead)",
          "score_row   <= mac_row;", "score_row   <= c_row;"),
     ]),
+    "chain_link": ("emg_chain_link.v", "test_chain_link.py", [
+        ("carry not cleared between words",
+         "carry <= last_bit ? 1'b0 : carry_nxt;", "carry <= carry_nxt;"),
+        ("adder ignores the carry",
+         "wire sum       = in_bit ^ my_bit ^ carry;", "wire sum       = in_bit ^ my_bit;"),
+        ("bits-left counter at the tail only 7 bits",
+         "reg [8:0] tail_left;", "reg [6:0] tail_left;"),
+        ("strength sum not sent (a row sum instead)",
+         "wire [WB-1:0] my_word = (word == wlast) ? str_reg : part[word];", "wire [WB-1:0] my_word = part[word];"),
+        ("last word dropped",
+         "wire [3:0] wlast   = nrows;", "wire [3:0] wlast   = nrows - 4'd1;"),
+        ("rdy never cleared",
+         "else if (go)       rdy_o <= 1'b0;", "else if (1'b0)     rdy_o <= 1'b0;"),
+        ("ids not incremented",
+         "assign id_o    = my_id + 2'd1;", "assign id_o    = my_id;"),
+        ("strength latched at the wrong time",
+         "if (mac_done)\n                str_reg <= strength;", "if (score_valid)\n                str_reg <= strength;"),
+        ("total index off by one",
+         "tot_idx   <= word;", "tot_idx   <= word + 4'd1;"),
+    ]),
 }
 
 
@@ -54,7 +75,8 @@ def main():
         env = dict(os.environ, EMG_TRIALS="60")
         out = subprocess.run([sys.executable, str(TB / test), str(d)], cwd=RTL, env=env,
                              capture_output=True, text=True, timeout=900).stdout
-        failed = "FAIL=0" not in out and "FAIL=" in out
+        fails = [int(x) for x in re.findall(r"FAIL=(\d+)", out)]
+        failed = any(f > 0 for f in fails) or not fails          # a failed run, or a build that never ran
         print(f"  {i}. {what:55s} {'CAUGHT' if failed else 'MISSED'}")
         if not failed:
             missed.append(what)
