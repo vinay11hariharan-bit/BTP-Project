@@ -850,6 +850,127 @@ def anchor_scaler(X, y):
 
 
 # =====================================================================================
+# BOARD-CHAIN BACK END (v3): the classifier on the chips, split over 1-3 boards  [DESIGN.md]
+# =====================================================================================
+# Decisions D1 (classifier on the chip), D5 (all K row sums, no K-1 differences) and D6
+# (confirm-M on the group) in RTL_v3/DESIGN.md. Every function below is what one block of the
+# RTL does, in Python ints, so the RTL can be checked against it bit for bit:
+#   board_partial   Stage 3 on one board        (emg_lda_mac)
+#   chain_sum       the board chain             (emg_chain_link, serial adders)
+#   head_decide     the head's decision unit    (per-row shift, argmax, rest gate, group table)
+#   ConfirmState    confirm-M on the group      (head)
+# The model (Wq, bq, e, cls) is quantize_rows(model, 1.0) above, unchanged: the chip's INT8
+# features enter with sx = 1, exactly as in processor_predict.
+WORD_BITS = 32                       # one board-chain word (a row sum or the rest sum)
+WORD_MIN, WORD_MAX = -(1 << (WORD_BITS - 1)), (1 << (WORD_BITS - 1)) - 1
+SH_MAX = 15                          # per-row shift register: 4 bits
+K_MAX = 13                           # class rows on the chip (12 gestures + Rest)
+GROUP_NONE = 7                       # confirm-M output before the first confirmed group
+
+
+def chip_back_end_model(model_q):
+    """Turn quantize_rows(model, 1.0) into the numbers the host writes to the chips:
+    Wq (K x D) INT8 rows, bq (K,) biases, sh (K,) per-row left shifts = e - min(e), the row -> label
+    map cls, the 13-entry group table by row, and the row of Rest (or None if the model has no Rest)."""
+    Wq, bq, e, cls = model_q
+    K = len(cls)
+    assert 1 <= K <= K_MAX, f"{K} class rows, the chip holds at most {K_MAX}"
+    sh = (np.asarray(e) - np.min(e)).astype(np.int64)
+    assert sh.max() <= SH_MAX, f"per-row shift {sh.max()} does not fit 4 bits (max {SH_MAX})"
+    assert np.abs(Wq).max() <= 128 and np.all(np.asarray(bq) >= WORD_MIN) and np.all(np.asarray(bq) <= WORD_MAX)
+    group_of_row = np.array([GROUP_OF[int(c)] for c in cls], np.int64)
+    rest_row = int(np.flatnonzero(np.asarray(cls) == REST)[0]) if REST in list(cls) else None
+    return dict(Wq=np.asarray(Wq, np.int64), bq=np.asarray(bq, np.int64), sh=sh, cls=np.asarray(cls),
+                group_of_row=group_of_row, rest_row=rest_row, rest_group=int(REST_GROUP))
+
+
+def split_features(D_total, split):
+    """Feature index ranges per board: board j gets the next split[j] electrodes, 5 features each
+    (channel-major order f = 5*ch + type, as window_matrix)."""
+    assert sum(split) * N_TYPES == D_total and 1 <= len(split) <= 3 and max(split) <= 8
+    out, f0 = [], 0
+    for c in split:
+        out.append((f0, f0 + N_TYPES * c))
+        f0 += N_TYPES * c
+    return out
+
+
+def board_partial(q_j, Wq_j, bq, is_head):
+    """One board's Stage 3: for every class row c, bias (head only) + sum of Wq[c, f] * q[f] over this
+    board's features, one multiply-add per cycle into a 32-bit accumulator.
+    q_j: (D_j,) INT8 features of this board; Wq_j: (K, D_j) INT8, this board's columns of Wq."""
+    q = [int(v) for v in q_j]
+    out = []
+    for c in range(Wq_j.shape[0]):
+        acc = int(bq[c]) if is_head else 0
+        for f, x in enumerate(q):
+            acc += int(Wq_j[c, f]) * x
+            assert WORD_MIN <= acc <= WORD_MAX, "board accumulator overflow"
+        out.append(acc)
+    return out
+
+
+def chain_sum(partials, rests):
+    """The board chain: the tail sends its K row sums and its rest sum; each board towards the head
+    adds its own, word by word. partials[j] / rests[j] = board j (0 = head). Every running sum must
+    fit one 32-bit word (the serial adder has no extra bits). Returns (D, R) as the head holds them."""
+    K = len(partials[0])
+    D, R = [0] * K, 0
+    for j in reversed(range(len(partials))):             # tail first, towards the head
+        for c in range(K):
+            D[c] += partials[j][c]
+            assert WORD_MIN <= D[c] <= WORD_MAX, "board-chain word overflow"
+        R += int(rests[j])
+        assert 0 <= R <= WORD_MAX, "rest sum overflow"
+    return D, R
+
+
+def head_decide(D, R, sh, t_rest, rest_gate, rest_row, group_of_row, rest_group):
+    """The head's decision unit: S_c = D_c << sh_c; row = first largest S_c (strict >, ties to the
+    lower row); the rest gate (R < T_REST) overrides to Rest; group = table[row].
+    Returns (row, group, rest). row = rest_row on the rest override (None if the model has no Rest)."""
+    best_row, best = 0, int(D[0]) << int(sh[0])
+    for c in range(1, len(D)):
+        s = int(D[c]) << int(sh[c])
+        if s > best:
+            best, best_row = s, c
+    rest = bool(rest_gate) and R < t_rest
+    if rest:
+        return rest_row, rest_group, True
+    return best_row, int(group_of_row[best_row]), False
+
+
+class ConfirmState:
+    """Confirm-M on the group, one valid decision at a time, as confirm() above: the output changes
+    to group g only after M equal groups in a row; before the first confirmed group it is GROUP_NONE."""
+
+    def __init__(self, M=CONFIRM_M):
+        assert 1 <= M <= 15
+        self.M, self.state, self.run, self.last = M, GROUP_NONE, 0, None
+
+    def step(self, g):
+        self.run = self.run + 1 if g == self.last else 1
+        self.last = g
+        if g != self.state and self.run >= self.M:
+            self.state = g
+        return self.state
+
+
+def chain_decide(q, be, split, rests, t_rest, rest_gate=True):
+    """Everything after Stage 2 for one read-out, as 1-3 chained boards compute it.
+    q: (D,) INT8 features of all electrodes; be: chip_back_end_model(); rests: rest sum per board.
+    Returns (label, group, rest) with label = cls[row] (or REST on the rest override)."""
+    parts = []
+    for j, (f0, f1) in enumerate(split_features(len(q), split)):
+        parts.append(board_partial(q[f0:f1], be["Wq"][:, f0:f1], be["bq"], j == 0))
+    D, R = chain_sum(parts, rests)
+    row, group, rest = head_decide(D, R, be["sh"], t_rest, rest_gate, be["rest_row"],
+                                   be["group_of_row"], be["rest_group"])
+    label = REST if rest else int(be["cls"][row])
+    return label, group, rest
+
+
+# =====================================================================================
 # Self test (synthetic data; FORS-EMG runs live in fors_chip_study.py)
 # =====================================================================================
 def synthetic_volts(T, C, rng, level_v=200e-6, dc_v=None):
