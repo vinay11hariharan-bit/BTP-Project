@@ -34,10 +34,10 @@ This file records every design decision with its reason, the exact arithmetic, a
 |---|---|---|---|
 | Board share | `p_c(j) = (head ? bq[c] : 0) + Σ_{f on board j} Wq[c,f] * q[f]`, one multiply-add per cycle, 32-bit accumulator; K (1-13) is a setting; done K·(D+1)+1 cycles after start (534 for 13 rows, 8 electrodes) | `board_partial` | `emg_lda_mac` (Phase 2b, done) |
 | Board chain | word by word, tail first: `D_c += p_c(j)`, `R += R_j`; every running sum must fit 32 bits; K + 1 words, the strength sum last; the head outputs each total (`tot_valid`, `tot_idx`, `tot_val`, `tot_last`); last total (K+1)·32 + NB − 1 cycles after the common start edge (453 for 13 rows, 3 boards) | `chain_sum` | `emg_chain_link` (Phase 2c, done) |
-| Scale + argmax | `S_c = D_c << sh_c` (sh_c = e_c - min e, 0..15); first largest S_c wins | `head_decide` | new head decision unit |
-| Rest gate | `R < T_REST` → row = Rest row, group = Rest group | `head_decide` | head decision unit |
-| Group | `group = table[row]`, 13 entries x 3 bits | `head_decide` | head decision unit |
-| Confirm-M | output changes to g only after M equal groups in a row; 7 = none yet | `ConfirmState` | head decision unit |
+| Scale + argmax | `S_c = D_c << sh_c` (sh_c = e_c - min e, 0..15), 47-bit signed compare as each total arrives; first largest S_c wins | `head_decide` | `emg_head_decide` (Phase 2d, done) |
+| Strength gate | `S < T_REST` on the last word → row = Rest row (15 if the model has none), group = Rest group | `head_decide` | `emg_head_decide` |
+| Group | `group = table[row]`, 13 entries x 3 bits | `head_decide` | `emg_head_decide` |
+| Confirm-M | output changes to g only after M equal groups in a row (valid read-outs only); 7 = none yet; decision one cycle after the strength word | `ConfirmState` | `emg_head_decide` |
 
 The model is `quantize_rows(model, 1.0)` of the ML pipeline, unchanged; `chip_back_end_model` turns it
 into the numbers the microcontroller writes (Wq, bq, sh, group table, Rest row).
@@ -66,6 +66,9 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 | 1 | `tb/test_backend_model.py`: chained boards = `processor_predict` for every split of 8, 12, 24 electrodes; rest gate edges; models without Rest or with 5 classes; ties; confirm-M; widths; shift range | all pass |
 | 2b | `tb/test_lda_mac.py`: `emg_lda_mac` alone = `board_partial` on 300 trials (C 1-8, K 0-13, all INT8 values incl. -128, head and non-head biases, largest sums), rows in order, weight addresses, exact timing, start ignored while busy. `tb/mutation_check.py lda_mac`: 8 planted bugs, all caught | all pass |
 | 2c | `tb/test_chain_link.py`: 1, 2, 3 and 4 chained boards (`tb/tb_chain_link.v`), 150 decisions each: ids, head / tail, common start; every total = `chain_sum` (random K 0-13, mixed signs, sums at the 32-bit limits, boards finishing at random times); ready cleared together; exact timing. `tb/mutation_check.py chain_link`: 9 planted bugs, all caught | all pass |
+| 2d | `tb/test_head_decide.py`: `emg_head_decide` alone = `head_decide` + `ConfirmState` on 40 runs x 60 read-outs (random settings; row shifts 0, 15 and random; full-range 32-bit totals; ties after shifts; strength at T_REST - 1, T_REST, T_REST + 1; invalid read-outs). `tb/mutation_check.py head_decide`: 10 planted bugs, all caught | all pass |
+| 2d | `tb/test_backend.py`: the whole back end (`tb/tb_backend.v`: emg_lda_mac + emg_chain_link per board, emg_head_decide on the head) on 1, 2, 3 boards, splits 8, 5, 8+4, 4+8, 6+6, 4+4+4, 8+8+8, 8+2+2, a 13-class model quantized by `quantize_rows`: every decision = `processor_predict` (the ML team's model), confirm-4 = `ConfirmState`; 320 decisions | all pass |
+| 2 | `bash run_test_backend.sh`: all of the above in one run (~2-4 min) | all pass |
 
 ## Open items
 

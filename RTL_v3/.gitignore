@@ -10,3 +10,4 @@ results.xml
 sim_build*/
 logs*/
 mut/
+logs_backend/
