@@ -1,29 +1,35 @@
-// emg_lda_mac — Stage 3: 6-class single-MAC LDA with streaming argmax.
+// emg_lda_mac — Stage 3 of one board: K class-row sums over this board's features, one MAC.
 //
-// YOUR MODULE. Keep the port names and widths exactly as they are (the testbench
-// depends on them); you may change reg <-> wire. Replace every TODO. Check with:
-//     checked by the chip testbench: python tb/test_emg_top.py
+// v3 (Phase 2b, DESIGN.md D1, D4, D5): the classifier runs on the chips, split over the board
+// chain. Each board computes, for every class row c = 0 .. K-1, its share
+//     p[c] = b[c] + sum_{f=0}^{D-1} W[c][f] * x_q[f]          (exact, 32 bits; D = 5C)
+// and hands the K sums to the board chain (emg_chain_link). The bias memory holds the real biases
+// on the head board and zeros on the others (written so by the microcontroller), so the chain's
+// total is bias + all boards' products. The argmax is NOT here any more: only the totals can be
+// compared, so it moves to the head's decision unit (emg_head_decide).
+// Golden model: golden_model.board_partial().
 //
-// For each class cls = 0..5, with D = 5C features:
-//     score[cls] = b[cls] + sum_{f=0}^{D-1} x_q[f] * W[cls][f]          (exact INT32)
-// W[cls][f] is at weight address cls*D + f: walk it with ONE counter that increments
-// on every MAC (no cls*D multiply). After each class, pulse score_valid for one cycle
-// with score_cls = cls and score = its final value (in order 0, 1, ..., 5).
-// Keep a running maximum: class 0 always loads it; a later class replaces it only if
-// its score is STRICTLY greater (ties keep the lower class index).
-// After class 5, pulse class_valid for one cycle with class_out = the winning class,
-// and drop busy.
+// Changes from the 4-class chip (RTL/emg_lda_mac.v):
+//   * K is a setting (cfg_k, 1..13), not a parameter: one chip runs 4-gesture or 13-row models
+//   * row index 4 bits (13 rows), weight address 10 bits (13 x 40 = 520 weights)
+//   * at most 8 channels per board (D <= 40, one ADS1299 per board: DESIGN.md D2)
+//   * running argmax, class_valid and class_out removed; done pulses after the last row
 //
-// All three memories have 1-cycle read latency: data appears on xq_data / w_data /
-// b_data in the cycle AFTER you assert the matching *_re with the address.
+// Timing: two pipeline stages because every memory answers one cycle after it is asked.
+//   ISSUE  asks for b[c] (one cycle per row), then for x_q[f] and W[c][f] (one cycle per feature)
+//   MAC    one cycle later: acc = b[c], then acc += x_q[f] * W[c][f]
+// One row takes D + 1 cycles; done comes K * (D + 1) + 1 cycles after start (+1: the pipeline),
+// e.g. 13 * 41 + 1 = 534 cycles for 13 rows and 8 channels (0.53 ms at 1 MHz).
+// W[c][f] is at address c*D + f: one counter walks it, increasing on every feature (no c*D product).
 `default_nettype none
 
 module emg_lda_mac #(
-    parameter NCLS = 6
+    parameter KMAX = 13                      // rows the memories are sized for
 ) (
     input  wire               clk,
     input  wire               rst_n,         // asynchronous, active low
-    input  wire [4:0]         cfg_n_ch,      // C, 1..24  ->  D = 5C (40..120)
+    input  wire [4:0]         cfg_n_ch,      // C, 1..8  ->  D = 5C (5..40)
+    input  wire [3:0]         cfg_k,         // K, class rows, 1..13 (0 is treated as 1)
 
     input  wire               start,         // 1-cycle pulse (Stage 2 done); ignored while busy
     output reg                busy,
@@ -31,101 +37,96 @@ module emg_lda_mac #(
     // x_q register file (written by Stage 2)
     output wire               xq_re,
     output wire [6:0]         xq_addr,       // f
-    input  wire signed [7:0]  xq_data,  // feature data 
+    input  wire signed [7:0]  xq_data,
 
-    // weight memory, W[cls][f] at cls*D + f
+    // weight memory, W[c][f] at c*D + f
     output wire               w_re,
     output wire [9:0]         w_addr,
     input  wire signed [7:0]  w_data,
 
-    // bias memory
+    // bias memory (real biases on the head board, zeros on the others)
     output wire               b_re,
-    output wire [2:0]         b_addr,        // cls
+    output wire [3:0]         b_addr,        // c
     input  wire signed [31:0] b_data,
 
-    // per-class result (for debug and the testbench)
-    output reg                score_valid,   // 1-cycle pulse per class
-    output reg  [2:0]         score_cls,
+    // one row sum per row, in order 0, 1, .., K-1 (to emg_chain_link)
+    output reg                score_valid,   // 1-cycle pulse per row
+    output reg  [3:0]         score_row,
     output wire signed [31:0] score,
 
-    // final decision
-    output reg                class_valid,   // 1-cycle pulse
-    output reg  [2:0]         class_out
-); 
-    wire [6:0] f_last   = {cfg_n_ch, 2'b00} + {2'b00, cfg_n_ch} - 7'd1;
-    wire [2:0] cls_last = NCLS[2:0] - 3'd1;
+    output reg                done           // 1-cycle pulse after the last row
+);
+    wire [6:0] f_last   = {cfg_n_ch, 2'b00} + {2'b00, cfg_n_ch} - 7'd1;     // D - 1 = 5C - 1
+    wire [3:0] row_last = (cfg_k == 4'd0) ? 4'd0 : cfg_k - 4'd1;           // K - 1
 
     // ------------------------------------------------------------------ issue stage
     reg        iss_active;
-    reg        iss_bias;      // 1 = bias issue cycle, 0 = feature issue cycle 
-    reg  [2:0] c_class;       // 0 .. NCLS-1
+    reg        iss_bias;      // 1 = bias issue cycle, 0 = feature issue cycle
+    reg  [3:0] c_row;         // 0 .. K-1
     reg  [6:0] c_feature;     // 0 .. D-1
-    reg  [9:0] w_addr_cnt;    // 0 .. NCLS*D-1 (max 719)
+    reg  [9:0] w_addr_cnt;    // 0 .. K*D-1 (at most 519)
 
     wire start_accept = start & ~busy;
 
     assign b_re    = iss_active & iss_bias;
-    assign b_addr  = c_class;
+    assign b_addr  = c_row;
 
-    assign xq_re   = iss_active & ~iss_bias;//xq and w's inputs should be same as they are always multipied at the same edge 
-    assign xq_addr = c_feature;
+    assign xq_re   = iss_active & ~iss_bias;     // x_q and W are read in the same cycle:
+    assign xq_addr = c_feature;                  // they are multiplied together one cycle later
 
     assign w_re    = iss_active & ~iss_bias;
     assign w_addr  = w_addr_cnt;
 
-    wire iss_last_f   = (c_feature == f_last); 
-    wire iss_last_cls = (c_class == cls_last);
-   
+    wire iss_last_f   = (c_feature == f_last);
+    wire iss_last_row = (c_row == row_last);
+
+    // ------------------------------------------------------------------ MAC stage
     reg               mac_bias;
     reg               mac_feat;
     reg               mac_last_f;
-    reg               mac_last_cls;
-    reg  [2:0]        mac_cls;
-    
+    reg               mac_last_row;
+    reg  [3:0]        mac_row;
+
     reg  signed [31:0] acc;
     reg  signed [31:0] score_reg;
-    reg  signed [31:0] max_score;
 
-    wire signed [15:0] prod    = xq_data * w_data;
-    wire signed [31:0] prod_32 = {{16{prod[15]}}, prod}; //sign extending the product
+    wire signed [15:0] prod     = xq_data * w_data;                 // 8 x 8 -> 16 bits, signed
+    wire signed [31:0] prod_32  = {{16{prod[15]}}, prod};           // sign-extended to 32 bits
     wire signed [31:0] next_acc = acc + prod_32;
 
     assign score = score_reg;
 
-    // ------------------------------------------------------------------ argmax + outputs
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             busy         <= 1'b0;
             iss_active   <= 1'b0;
             iss_bias     <= 1'b0;
-            c_class      <= 3'd0;
+            c_row        <= 4'd0;
             c_feature    <= 7'd0;
             w_addr_cnt   <= 10'd0;
 
             mac_bias     <= 1'b0;
             mac_feat     <= 1'b0;
             mac_last_f   <= 1'b0;
-            mac_last_cls <= 1'b0;
-            mac_cls      <= 3'd0;
+            mac_last_row <= 1'b0;
+            mac_row      <= 4'd0;
 
             acc          <= 32'sd0;
             score_reg    <= 32'sd0;
-            max_score    <= 32'sd0;
 
             score_valid  <= 1'b0;
-            score_cls    <= 3'd0;
-            class_valid  <= 1'b0;
-            class_out    <= 3'd0;
+            score_row    <= 4'd0;
+            done         <= 1'b0;
         end else begin
             score_valid <= 1'b0;
-            class_valid <= 1'b0;
+            done        <= 1'b0;
 
-            // 1. Issue stage state machine
+            // 1. Issue stage: walk rows and features
             if (start_accept) begin
                 busy       <= 1'b1;
                 iss_active <= 1'b1;
                 iss_bias   <= 1'b1;
-                c_class    <= 3'd0;
+                c_row      <= 4'd0;
                 c_feature  <= 7'd0;
                 w_addr_cnt <= 10'd0;
             end else if (iss_active) begin
@@ -136,10 +137,10 @@ module emg_lda_mac #(
                     w_addr_cnt <= w_addr_cnt + 10'd1;
                     if (iss_last_f) begin
                         c_feature <= 7'd0;
-                        if (iss_last_cls) begin
+                        if (iss_last_row) begin
                             iss_active <= 1'b0;
                         end else begin
-                            c_class  <= c_class + 3'd1;
+                            c_row    <= c_row + 4'd1;
                             iss_bias <= 1'b1;
                         end
                     end else begin
@@ -148,38 +149,32 @@ module emg_lda_mac #(
                 end
             end
 
-            // 2. Pipeline registers from Issue stage to MAC stage (1-cycle RAM latency)
+            // 2. Issue -> MAC pipeline registers (the memories answer one cycle later)
             mac_bias     <= iss_active & iss_bias;
             mac_feat     <= iss_active & ~iss_bias;
             mac_last_f   <= iss_active & ~iss_bias & iss_last_f;
-            mac_last_cls <= iss_active & ~iss_bias & iss_last_f & iss_last_cls;
-            mac_cls      <= c_class;
+            mac_last_row <= iss_active & ~iss_bias & iss_last_f & iss_last_row;
+            mac_row      <= c_row;
 
-            // 3. MAC accumulation
+            // 3. Multiply-accumulate
             if (mac_bias) begin
                 acc <= b_data;
             end else if (mac_feat) begin
                 acc <= next_acc;
             end
 
-            // 4. Per-class score output, running argmax, and final completion
+            // 4. Row finished: hand its sum out; after the last row, done
             if (mac_last_f) begin
                 score_valid <= 1'b1;
-                score_cls   <= mac_cls;
+                score_row   <= mac_row;
                 score_reg   <= next_acc;
-
-                if ((mac_cls == 3'd0) || (next_acc > max_score)) begin
-                    max_score <= next_acc;
-                    class_out <= mac_cls;
-                end
-
-                if (mac_last_cls) begin
-                    class_valid <= 1'b1;
-                    busy        <= 1'b0;
+                if (mac_last_row) begin
+                    done <= 1'b1;
+                    busy <= 1'b0;
                 end
             end
         end
-    end   
+    end
 endmodule
 
 `default_nettype wire

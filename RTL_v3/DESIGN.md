@@ -32,7 +32,7 @@ This file records every design decision with its reason, the exact arithmetic, a
 
 | Step | Integer rule | Golden model | RTL block |
 |---|---|---|---|
-| Board share | `p_c(j) = (head ? bq[c] : 0) + Σ_{f on board j} Wq[c,f] * q[f]`, one multiply-add per cycle, 32-bit accumulator | `board_partial` | `emg_lda_mac` (generalised) |
+| Board share | `p_c(j) = (head ? bq[c] : 0) + Σ_{f on board j} Wq[c,f] * q[f]`, one multiply-add per cycle, 32-bit accumulator; K (1-13) is a setting; done K·(D+1)+1 cycles after start (534 for 13 rows, 8 electrodes) | `board_partial` | `emg_lda_mac` (Phase 2b, done) |
 | Board chain | word by word, tail first: `D_c += p_c(j)`, `R += R_j`; every running sum must fit 32 bits | `chain_sum` | `emg_chain_link` (generalised) |
 | Scale + argmax | `S_c = D_c << sh_c` (sh_c = e_c - min e, 0..15); first largest S_c wins | `head_decide` | new head decision unit |
 | Rest gate | `R < T_REST` → row = Rest row, group = Rest group | `head_decide` | head decision unit |
@@ -64,6 +64,7 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 |---|---|---|
 | 0 | `processor_flexibility` baseline: test_shift_norm, test_filter, test_emg_top, test_emg_chain | all pass (run on the laptop, 6 Dec 2026) |
 | 1 | `tb/test_backend_model.py`: chained boards = `processor_predict` for every split of 8, 12, 24 electrodes; rest gate edges; models without Rest or with 5 classes; ties; confirm-M; widths; shift range | all pass |
+| 2b | `tb/test_lda_mac.py`: `emg_lda_mac` alone = `board_partial` on 300 trials (C 1-8, K 0-13, all INT8 values incl. -128, head and non-head biases, largest sums), rows in order, weight addresses, exact timing, start ignored while busy. `tb/mutation_check.py lda_mac`: 8 planted bugs, all caught | all pass |
 
 ## Open items
 

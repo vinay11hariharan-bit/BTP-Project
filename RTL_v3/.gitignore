@@ -9,3 +9,4 @@ results.xml
 .DS_Store
 sim_build*/
 logs*/
+mut/
