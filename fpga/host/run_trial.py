@@ -71,7 +71,13 @@ def board_words(samples, split):
 class EmgFpga:
     def __init__(self, bit="emg_fpga.bit"):
         from pynq import MMIO, Overlay           # only on the board
-        self.ol = Overlay(bit)                   # also sets FCLK0 to 10 MHz (from the .hwh)
+        self.ol = Overlay(bit)
+        try:                                     # the .hwh asks for 10 MHz; set it explicitly and read it back
+            from pynq import Clocks
+            Clocks.fclk0_mhz = 10.0
+            self.fclk_mhz = float(Clocks.fclk0_mhz)
+        except Exception:                        # older PYNQ without Clocks: keep what the overlay set
+            self.fclk_mhz = None
         base = self.ol.ip_dict["emg"]["phys_addr"] if "emg" in self.ol.ip_dict else 0x40000000
         self.mm = MMIO(base, 0x80000)
         ident = self.mm.read(ID)
@@ -163,6 +169,9 @@ def main():
     print(f"{path}: subject {int(t['subject'])} trial {int(t['trial'])}, {len(samples)} samples x {C} electrodes, "
           f"{len(golden)} decisions expected, {len(splits)} split(s), {'fast (10 MHz)' if fast else 'real time (256 kHz)'}")
     fpga = EmgFpga()
+    if fpga.fclk_mhz is not None:
+        print(f"fabric clock FCLK0 = {fpga.fclk_mhz:.3f} MHz -> chip clock {fpga.fclk_mhz * 1000 / 39:.1f} kHz in real-time mode "
+              f"(target 10 MHz / 256.4 kHz)")
     summary = []
     for s in splits:
         cfg = config_writes(s, t["mu"], t["k"], t["Wq"], t["bq"]) if has_model else t["cfg"]
@@ -186,6 +195,7 @@ def main():
         print(f"split {tag:8s} ({len(s)} board{'s' if len(s) > 1 else ''}): {n}/{len(golden)} decisions read, "
               f"{same} equal to the golden model  -> {'BIT-EXACT' if ok else 'CHECK'}   "
               f"accuracy FPGA {acc_f:.1f}%, golden {acc_g:.1f}%   (run {st['seconds']:.1f} s"
+              f"{'' if fast else f' for {len(samples) / 984.6:.1f} s of EMG'}"
               f"{', OVERRUN' if st['overrun'] else ''})")
         summary.append(ok)
     if len(splits) > 1:
