@@ -437,7 +437,7 @@ def segments(lab_end, rep_end):
 
 def rest_study(D, share):
     users = sorted(D.files)
-    keys = ("dropout", "missed", "latency", "false", "correct")
+    keys = ("dropout", "missed", "latency", "false", "correct", "held")
     res = {c: {k: [] for k in keys} for c in CONFIGS}
     for u in users:
         f = Fold(D, u)
@@ -457,6 +457,8 @@ def rest_study(D, share):
                 grp = GM.GROUP_OF[np.where(R < T, GM.REST, p0)]
                 c = confirm_hyst(grp, M, M)                            # exactly the chip's confirm-M
                 drop, miss, lat, fals, corr = [], [], [], [], []
+                held_ok, held_n = 0, 0                                 # slides' format: groups, confirmed,
+                                                                       # once held (0.5 s into a movement or a rest)
                 for a, b, lb, rp in segs:
                     if rp != t or lb < 0:
                         continue
@@ -470,15 +472,20 @@ def rest_study(D, share):
                         lat.append(active[0] * B)                       # ms (1 read-out = B ms)
                         drop.append(np.mean(cs[active[0]:] == GM.REST_GROUP))
                         corr.append(np.mean(cs == GM.GROUP_OF[lb]))
+                        held_ok += int(np.sum(cs[RELEASE:] == GM.GROUP_OF[lb]))
+                        held_n += max(0, len(cs) - RELEASE)
                     elif b - a > RELEASE:                              # rest, after the release time
                         rest_part = cs[RELEASE:]
                         fals.append(np.mean((rest_part != GM.REST_GROUP) & (rest_part != GM.GROUP_NONE)))
+                        held_ok += int(np.sum(rest_part == GM.REST_GROUP))
+                        held_n += len(rest_part)
                 pr = per[(gate, M)]
                 pr["dropout"].append(100 * np.mean(drop) if drop else 0)
                 pr["missed"].append(100 * np.mean(miss) if miss else 0)
                 pr["latency"].append(np.median(lat) if lat else np.nan)
                 pr["false"].append(100 * np.mean(fals) if fals else 0)
                 pr["correct"].append(100 * np.mean(corr) if corr else 0)
+                pr["held"].append(100 * held_ok / held_n if held_n else 0)
         for cfg in CONFIGS:
             for k in keys:
                 res[cfg][k].append(np.nanmean(per[cfg][k]))
@@ -492,13 +499,15 @@ def rest_study(D, share):
     print("  latency         = movement start -> first gesture group on the output (median, ms)")
     print(f"  false activation= time a gesture group is shown during rest ({RELEASE * B} ms release excluded)")
     print("  correct group   = time the output shows the RIGHT group during a held gesture (onset included)")
-    print(f"{'gate':>9s} {'M':>3s} {'dropout':>14s} {'missed':>14s} {'latency':>10s} {'false act.':>14s} {'correct grp':>14s}")
+    print("  held accuracy   = the slides' format: the output's group is right, gestures and rest, from 0.5 s into each")
+    print(f"{'gate':>9s} {'M':>3s} {'dropout':>14s} {'missed':>14s} {'latency':>10s} {'false act.':>14s} {'correct grp':>14s} {'held acc.':>14s}")
     for cfg in CONFIGS:
         z = res[cfg]
         print(f"{cfg[0]:>9s} {cfg[1]:3d} {np.mean(z['dropout']):7.2f}% +/-{ci(z['dropout']):4.2f} "
               f"{np.mean(z['missed']):7.2f}% +/-{ci(z['missed']):4.2f} {np.nanmean(z['latency']):7.0f} ms "
-              f"{np.mean(z['false']):7.2f}% +/-{ci(z['false']):4.2f} {np.mean(z['correct']):7.2f}% +/-{ci(z['correct']):4.2f}"
-              + ("   <- today's settings" if cfg == ("off", GM.CONFIRM_M) else ""))
+              f"{np.mean(z['false']):7.2f}% +/-{ci(z['false']):4.2f} {np.mean(z['correct']):7.2f}% +/-{ci(z['correct']):4.2f} "
+              f"{np.mean(z['held']):7.2f}% +/-{ci(z['held']):4.2f}"
+              + ("   <- D17" if cfg == ("team", GM.CONFIRM_M) else ""))
     out = {f"{g}/M{M}": {k: [float(np.nanmean(v)), float(ci(v))] for k, v in res[(g, M)].items()} for g, M in CONFIGS}
     Path("rest_v3.json").write_text(json.dumps(dict(share=share, results=out), indent=1))
     print("saved rest_v3.json")

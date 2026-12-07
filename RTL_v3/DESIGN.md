@@ -158,7 +158,8 @@ method C 55.9 % +/- 2.6 (no calibration 31.0 % +/- 2.2).
 
 At the CONFIRMED output (`--rest`, 40 subjects, gate off, confirm-4 = today's settings): missed gestures
 0.04 %, gesture dropout 9.3 % +/- 1.4, **false activation during rest 19.2 % +/- 4.0**, latency 403 ms
-(the slides' 405 ms), correct group during a gesture 62.4 %. Hysteresis towards Rest (M_rest 6-12) was
+from the dataset's movement-start label (the slides estimate ~305 ms of processing delay for 150 ms windows
+and confirm-4; the measured figure also contains the user's own activation ramp), correct group during a gesture 62.4 %. Hysteresis towards Rest (M_rest 6-12) was
 measured and **rejected**: dropout 9.3 -> 4.6 % but false activation 19.2 -> 30.9 %; no chip change.
 Operating point among the chip's own settings (`--rest`, 40 subjects, confirmed output):
 
@@ -249,6 +250,7 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 
 | 4 | `run_test_ninapro.sh dry` (synthetic DB2-format data, 3 s, 2 chips) and a 20.5 s synthetic case on 2 chips (8+4) and 3 chips (4+4+4): features of every chip = `ChipRef` ("target": filter on, B 50, N 3, warm-up 10), every decision = `chain_decide` = `processor_predict`, confirm-4 | all pass |
 | 4 | **Real NinaPro DB2**, subject 1 repetition 3 (method C), 20.5 s on 2 chips (8+4) and 3 chips (4+4+4): 820 / 1,230 feature read-outs = `ChipRef`, 400 decisions = `processor_predict`, confirm-4 = `ConfirmState`, ADS1299 rules kept | all pass (bit-exact) |
+| 4 | **Real FORS-EMG** (`tb/fors_v3.py`), subject 6 trial 1, 12 gestures (12 rows, no Rest row, gate off), 24.5 s on 1 chip (8) and 2 chips (4+4): 490 / 980 feature read-outs = `ChipRef`, 480 decisions = `processor_predict`, confirm-4 = `ConfirmState`. LOSO over 19 subjects with the chip's arithmetic: groups 70.6 % -> 90.7 % after one calibration trial (the team's slides: 71.5 % -> 91.9 %) | all pass (bit-exact) |
 
 ## Open items
 

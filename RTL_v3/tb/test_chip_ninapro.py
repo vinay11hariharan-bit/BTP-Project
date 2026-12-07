@@ -1,5 +1,5 @@
 """
-Phase 4b: real NinaPro EMG through 2 or 3 complete v3 chips wired as a board chain (tb/tb_chip_chain.v),
+Phase 4b: real NinaPro EMG (or a FORS-EMG case from tb/fors_v3.py, 8 electrodes) through 1, 2 or 3 complete v3 chips wired as a board chain (tb/tb_chip_chain.v),
 in the target configuration: filter on, banks of 50, windows of 3 banks (150 ms every 50 ms), warm-up
 10, the strength gate, confirm-4, an 11-row model (10 gestures + Rest) calibrated by method C.
 
@@ -113,10 +113,12 @@ async def feature_watch(dut, nb, feats):
 async def ninapro(dut):
     nb = int(os.environ["EMG_NB"])
     split = tuple(int(c) for c in os.environ["EMG_SPLIT"].split("+"))
-    assert len(split) == nb and sum(split) == 12
     case = load_case()
-    tag = (f"NinaPro subject {case['meta']['subject']} rep {case['meta']['test_rep']}, {nb} chips, split "
-           f"{'+'.join(map(str, split))}")
+    n_el = case["codes"].shape[1]
+    assert len(split) == nb and sum(split) == n_el, f"split {split} for {n_el} electrodes"
+    name = "FORS-EMG" if Path(os.environ["EMG_CASE"]).name.startswith("fors") else "NinaPro"
+    tag = (f"{name} subject {case['meta']['subject']} {'trial' if name == 'FORS-EMG' else 'rep'} "
+           f"{case['meta']['test_rep']}, {nb} chips, split {'+'.join(map(str, split))}")
     per, want = golden(case, split)
     cocotb.start_soon(Clock(dut.clk_sys, CLK_SYS_NS, unit="ns").start())
     await reset(dut)
@@ -183,7 +185,7 @@ async def ninapro(dut):
                   f"ADS1299 rules kept, all boards started together, no stall")
     dut._log.info(f"{tag}: ACCURACY on this slice ({len(scored)} windows inside one gesture or rest): gestures "
                   f"{acc:.1f} %, groups {gacc:.1f} %; per class {per_cls}")
-    dut._log.info(f"{tag}: golden model on the WHOLE test repetition (from the case file): gestures "
+    dut._log.info(f"{tag}: golden model on the WHOLE test {'trial' if name == 'FORS-EMG' else 'repetition'} (from the case file): gestures "
                   f"{float(m['acc_whole_rep']):.1f} %, groups {float(m['grp_whole_rep']):.1f} % (method C, share "
                   f"{float(m['share'])}); without calibration {float(m['acc_whole_rep_nocal']):.1f} %")
 
