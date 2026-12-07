@@ -26,6 +26,8 @@ This file records every design decision with its reason, the exact arithmetic, a
 | D12 | Decision pins `dec_valid`, `conf_group[2:0]`, `dec_rest`; the decision also at 0x7E8 (not in the frame: the frame is published ~1 ms before its decision exists, so the team's frame format stays as it is) | A prosthesis can be driven straight from the head chip | 6-7 Dec 2026, team (Phase 3c) |
 | D13 | Arming: a board runs only while armed (its `core_en` = 1) AND the chain's `run` = 1. The MCU arms every other board first, the head last; the head's `core_en` becomes `run`, which reaches all boards on one edge | All sample timers start on the same clock edge, so every board's windows cover the same milliseconds; a board with a bad setting cannot be armed | 7 Dec 2026, team (Phase 3c) |
 | D14 | `chain_stall` (status and frame flag bit 7): a board's Stage 3 finished again while its ready from the previous read-out was still up; cleared when the board stops | A board that is not armed or broken would otherwise silently stop all decisions | 7 Dec 2026, team (Phase 3c) |
+| D16 | The model configuration is fixed by the ML team's search (5 time-domain features, LDA, 150 ms windows every 50 ms, method C calibration with 1 repetition, share 0.8); the chip implements it bit-exactly and does not change it | The ML team's model search is complete; a better model would be new weights on the same chip | 7 Dec 2026, team |
+| D17 | Operating point: **strength gate ON with the team's T_REST rule** (`calibrate_t_rest`, computed by the microcontroller at calibration) and **confirm-M with M = 4** (D6). Hysteresis towards Rest: rejected | Measured at the confirmed output on NinaPro DB2 (40 subjects): false activation during rest 19.2 % -> 13.9 % for gesture dropout 9.3 % -> 10.6 %; a gesture shown during rest is the more serious failure. Larger M is worse in every measure; hysteresis trades ~2.5 points of false activation per point of dropout | 7 Dec 2026, team |
 | D15 | Bank size B >= 2 (B = 1 is a settings error) | A decision takes ~1,030 cycles (Stage 2 42 + Stage 3 534 + chain ~453); B = 1 gives only 1,000. The design value stays B = 50 (20 decisions/s, 2 % classifier duty) | 7 Dec 2026, team (Phase 3c) |
 
 ## The back end, block by block
@@ -147,8 +149,8 @@ Results (7 Dec 2026):
   confusion matrices. `--summary` now also reports balanced accuracy (every class counts equally:
   rest is about half of every DB2 session).
 
-Gate decision (7 Dec 2026, `--gates`, 40 subjects, chosen on validation by balanced accuracy): **strength gate
-off for DB2** (`cfg_gate_en` = 0; the hardware stays, one comparator). Balanced accuracy: off 56.0 % +/- 2.5,
+Gate, first look (7 Dec 2026, `--gates`, per window, chosen on validation by balanced accuracy): off was
+marginally best per window. **Superseded by D17** after measuring at the confirmed output (below). Balanced accuracy: off 56.0 % +/- 2.5,
 team rule 55.9 %, mean x 0.5 56.1 %; stronger gates raise window accuracy (up to 73.6 %) only by forcing
 gestures into Rest (21-36 % of gesture windows), so balanced accuracy falls (down to 44.4 %). Rest is
 recognised by the model's Rest row (80 % of rest windows). Main metric for the paper: balanced accuracy,
@@ -158,7 +160,24 @@ At the CONFIRMED output (`--rest`, 40 subjects, gate off, confirm-4 = today's se
 0.04 %, gesture dropout 9.3 % +/- 1.4, **false activation during rest 19.2 % +/- 4.0**, latency 403 ms
 (the slides' 405 ms), correct group during a gesture 62.4 %. Hysteresis towards Rest (M_rest 6-12) was
 measured and **rejected**: dropout 9.3 -> 4.6 % but false activation 19.2 -> 30.9 %; no chip change.
-Open: the operating point among the chip's own settings (gate rule x M), measured next.
+Operating point among the chip's own settings (`--rest`, 40 subjects, confirmed output):
+
+| Gate | M | Dropout | Missed | False activation | Latency | Correct group |
+|---|---|---|---|---|---|---|
+| off | 4 | 9.3 % +/- 1.4 | 0.04 % | 19.2 % +/- 4.0 | 403 ms | 62.4 % |
+| off | 8 | 7.4 % | 0.62 % | 21.6 % | 828 ms | 61.0 % |
+| **team rule** | **4** | **10.6 % +/- 1.7** | **0.12 %** | **13.9 % +/- 2.4** | **469 ms** | **61.3 %** |
+| team rule | 8 | 9.0 % | 1.04 % | 16.3 % | 948 ms | 59.8 % |
+| mean x 0.5 | 4 | 10.1 % | 0.04 % | 15.2 % | 452 ms | 61.7 % |
+
+**D17: team rule, M = 4.** The gate helps most where false activation is worst (users 7: 44 -> 13 %,
+12: 54 -> 20 %, 28: 31 -> 13 %); its cost is mostly small, but user 7's dropout rises 8.6 -> 26 %.
+
+**Final numbers of the chip on NinaPro DB2** (40 subjects, LOSO, 10 gestures + Rest, 12 electrodes, method C
+with 1 repetition, D17): balanced accuracy 55.9 % +/- 2.6, window accuracy 70.1 % +/- 3.3, group accuracy
+73.3 % +/- 3.0 (no calibration: 31.0 / 44.9 / 50.9 %); at the confirmed output: false activation 13.9 %,
+gesture dropout 10.6 %, missed gestures 0.12 %, latency 469 ms. The case file simulated bit-exactly on 2 and
+3 chips (subject 1, repetition 3) was made with exactly these settings.
 
 NinaPro needs registration: case files, the cache, `summary_v3.json`, `gates_v3.json` and `rest_v3.json`
 stay out of git (`.gitignore`).

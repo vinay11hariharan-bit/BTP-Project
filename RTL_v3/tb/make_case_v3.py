@@ -553,7 +553,7 @@ def main():
     ap.add_argument("--share", type=float, default=None)
     ap.add_argument("--gates", action="store_true")
     ap.add_argument("--rest", action="store_true")
-    ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: the one chosen by --gates)")
+    ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
     D = Data(a.data, a.cache)
@@ -569,11 +569,8 @@ def main():
     if a.rest:
         rest_study(D, share)
     if a.test is not None:
-        gate = a.gate
-        if gate is None:
-            jg = Path("gates_v3.json")
-            gate = json.loads(jg.read_text())["chosen"] if jg.exists() else "team"
-            print(f"gate rule {gate} ({'from gates_v3.json' if jg.exists() else 'default; run --gates to choose it'})")
+        gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
+        print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))
         case(D, a.test, a.rep, share, a.out, gate)
 
 
