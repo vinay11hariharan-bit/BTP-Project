@@ -147,7 +147,18 @@ Results (7 Dec 2026):
   confusion matrices. `--summary` now also reports balanced accuracy (every class counts equally:
   rest is about half of every DB2 session).
 
-NinaPro needs registration: case files, the cache, `summary_v3.json` and `gates_v3.json` stay out of git (`.gitignore`).
+Gate decision (7 Dec 2026, `--gates`, 40 subjects, chosen on validation by balanced accuracy): **strength gate
+off for DB2** (`cfg_gate_en` = 0; the hardware stays, one comparator). Balanced accuracy: off 56.0 % +/- 2.5,
+team rule 55.9 %, mean x 0.5 56.1 %; stronger gates raise window accuracy (up to 73.6 %) only by forcing
+gestures into Rest (21-36 % of gesture windows), so balanced accuracy falls (down to 44.4 %). Rest is
+recognised by the model's Rest row (80 % of rest windows). Main metric for the paper: balanced accuracy,
+method C 55.9 % +/- 2.6 (no calibration 31.0 % +/- 2.2).
+
+Open (`--rest`): whether gestures drop to Rest at the CONFIRMED output (what the prosthesis does). If they
+do, the fix is hysteresis towards Rest in confirm-M (M_rest > M), a small chip change before Phase 5.
+
+NinaPro needs registration: case files, the cache, `summary_v3.json`, `gates_v3.json` and `rest_v3.json`
+stay out of git (`.gitignore`).
 `tb/fake_db2.py` makes synthetic files in the DB2 format, so the whole path can be dry-run without
 the dataset (`bash run_test_ninapro.sh dry`).
 
