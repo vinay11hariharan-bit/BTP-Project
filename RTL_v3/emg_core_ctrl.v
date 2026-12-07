@@ -9,10 +9,16 @@
 //
 // Read-out r = 0, 1, 2, ... counts Stage 2 runs since reset.
 //
-// Skip rule (option B): if a command is in progress on the SPI link (cs_low) when Stage 2
-// starts, this read-out is not written: xq_we_en = 0 for the whole Stage 2 run, the frame
-// header is not updated and frame_pub does not pulse. The next published frame has the
-// "skipped" flag set. So a late read can lose a frame but never sees a mix of two.
+// Skip rule: GONE in v3, Phase 3c (DESIGN.md D9). Stage 2 always writes the x_q RAMs and every
+// read-out is published: the classifier must see every read-out, and a skipped read-out would be a
+// lost decision. A frame that changes while the microcontroller reads it still gets an inverted
+// checksum (emg_spi_slave), so a mixed frame is still always detected. xq_we_en stays 1, cs_low is
+// unused and the "skipped" flag stays 0 (ports and flag kept for the team's tools).
+// (Before v3: a command in progress at Stage 2 start skipped the read-out.)
+//
+// v3, Phase 3c: chain_stall (status and frame flag bit 7): this board finished a read-out while it
+// was still waiting for the board chain's previous transfer (a board of the chain is not armed or
+// broken), from emg_top; it stays until the core is stopped.
 //
 // Frame header, latched at frame_pub:
 //   f_count = r mod 256
@@ -22,9 +28,10 @@
 //                                lead-off by its ADS1299 in a frame since the previous read-out
 //           bit 2  link_err      a bad status header or a missing frame since the previous read-out
 //           bit 3  cfg_err       a setting (C, B, N or K) is out of range
-//           bit 4  skipped       at least one read-out was skipped since the previous frame
+//           bit 4  skipped       (always 0 in v3: no read-out is skipped)
 //           bit 5  valid         r >= cfg_warmup: the window is past the warm-up
 //           bit 6  overrun       an ADC frame arrived while Stage 1 was busy (since reset)
+//           bit 7  chain_stall   (v3) the board chain stalled (see above)
 //   f_dead  = dead_mask of this read-out
 //   f_rest_sum = rest_sum of this read-out (readable at 0x7FB, for setting T_REST)
 //
@@ -43,7 +50,8 @@ module emg_core_ctrl #(
     input  wire [31:0]     cfg_t_rest,       // rest threshold (0x7F8), 32 bits in v3 (Phase 3b)
     input  wire [20:0]     rest_sum,         // from emg_shift_norm (stable at norm_done)
     input  wire            overrun,          // from emg_feat_accum (sticky)
-    input  wire            cs_low,           // from emg_spi_slave: a command is in progress
+    input  wire            cs_low,           // unused in v3 (the skip rule is gone)
+    input  wire            chain_stall,      // v3: the board chain stalled (from emg_top)
     input  wire            stride_done,      // from emg_feat_accum
     output wire            norm_start,       // to emg_shift_norm.start
     input  wire            norm_done,        // from emg_shift_norm.done
@@ -83,7 +91,7 @@ module emg_core_ctrl #(
     wire       rest_now  = ({11'd0, rest_sum} < cfg_t_rest);   // this board's own sum (v3: T_REST 32 bits)
     wire [23:0]     dm   = dead_mask;                    // zero-extended to 24 channels
 
-    assign status = {1'b0, overrun, valid_last, skipped, cfg_err, link_err, fault_last, rest_last};
+    assign status = {chain_stall, overrun, valid_last, skipped, cfg_err, link_err, fault_last, rest_last};
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -109,12 +117,12 @@ module emg_core_ctrl #(
                 err_seen <= 1'b1;
                 link_err <= 1'b1;
             end
-            if (stride_done) xq_we_en <= ~cs_low;            // skip rule, decided at Stage 2 start
+            // (v3: no skip rule, xq_we_en stays 1 and every read-out is published)
             if (norm_done) begin
                 if (xq_we_en) begin                           // publish
                     frame_pub <= 1'b1;
                     f_count   <= rcnt;
-                    f_flags   <= {1'b0, overrun, valid_now, skipped, cfg_err, link_now, fault_now, rest_now};
+                    f_flags   <= {chain_stall, overrun, valid_now, skipped, cfg_err, link_now, fault_now, rest_now};
                     f_dead    <= dm;
                     f_rest_sum <= rest_sum;
                     skipped   <= 1'b0;

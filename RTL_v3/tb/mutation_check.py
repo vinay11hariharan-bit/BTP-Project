@@ -97,6 +97,37 @@ BLOCKS = {
         ("reset value of M is 0",
          "cfg_confirm_m  <= 4'd4;", "cfg_confirm_m  <= 4'd0;"),
     ]),
+    # Phase 3c: the classifier wired into the chip (emg_top), tested on one board (tb/test_emg_top.py:
+    # every decision = chain_decide) ...
+    "top": ("emg_top.v", "test_emg_top.py", [
+        ("strength sum not sent down the chain",
+         ".strength    ({11'd0, rest_sum}),", ".strength    (32'd0),"),
+        ("warm-up read-outs give decisions",
+         ".in_valid       (f_flags[5]),", ".in_valid       (1'b1),"),
+        ("the classifier's copy of x_q never written",
+         ") u_xq_mac (\n        .clk   (clk_sys),\n        .we    (xq_we),",
+         ") u_xq_mac (\n        .clk   (clk_sys),\n        .we    (1'b0),"),
+        ("Stage 3 never started",
+         ".start       (norm_done & en_run),", ".start       (1'b0),"),
+        ("chain_stall set on every read-out",
+         "else if (mac_done && rdy_o)    chain_stall <= 1'b1;", "else if (mac_done)             chain_stall <= 1'b1;"),
+        ("decision register 0x7E8 in the wrong order",
+         "assign dec_info = {conf_group, dec_rest, dec_group, dec_row};",
+         "assign dec_info = {conf_group, dec_group, dec_rest, dec_row};"),
+    ]),
+    # ... and on 2 and 3 chips (tb/test_chip_chain.py: arming, common start, places, chain stall)
+    "top_chain": ("emg_top.v", "test_chip_chain.py", [
+        ("a board runs without being armed",
+         "wire               en_run = core_en & run;", "wire               en_run = run;"),
+        ("each board starts on its own core_en (no common run)",
+         "wire               en_run = core_en & run;", "wire               en_run = core_en;"),
+        ("chain position register with head and tail swapped",
+         "assign chain_pos = {is_head, is_tail, my_id};", "assign chain_pos = {is_tail, is_head, my_id};"),
+    ]),
+    "spi_slave": ("emg_spi_slave.v", "test_emg_top.py", [
+        ("MISO pad driven while CS is high (would fight the other boards)",
+         "assign mcu_miso_oe = ~mcu_cs_n;", "assign mcu_miso_oe = 1'b1;"),
+    ]),
     "head_decide": ("emg_head_decide.v", "test_head_decide.py", [
         ("row shift ignored",
          "wire signed [XB-1:0] x      = x_ext <<< sh_cur;", "wire signed [XB-1:0] x      = x_ext;"),

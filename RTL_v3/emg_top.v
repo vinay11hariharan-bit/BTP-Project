@@ -34,6 +34,22 @@
 // u_adc now hands over frame_start and frame_miss as 1-cycle pulses. Setting 0x7F2 (channels per
 // ADS1299 device) is gone with the daisy chain. The frame to the microcontroller keeps its format
 // (3 dead-mask bytes, the upper two always 0).
+//
+// v3, Phase 3c (7 Dec 2026, DESIGN.md D1, D5, D6, D9, D10, D12, points 1-5 of the 3c walkthrough): the
+// classifier is on the chip. After Stage 2, every board computes its K row sums (u_mac, from its own
+// copy of x_q, u_xq_mac), the board chain adds them over all boards with the strength sums (u_link,
+// chain pins), and the head decides (u_head: row scales, argmax, strength gate, group, confirm-M) on
+// the pins dec_valid / dec_rest / conf_group and in setting 0x7E8.
+//   arming   a board runs only while it is armed (its core_en = 1) AND the chain's run is 1. The
+//            microcontroller arms every other board first and the head last: the head's core_en
+//            becomes run, which reaches every board on the same edge, so all sample timers start
+//            together. A board with a bad setting cannot be armed (cfg_err refuses core_en).
+//   stall    chain_stall (status bit 7): this board finished a read-out while still waiting for the
+//            chain's previous transfer (some board is not armed or broken); cleared when stopped.
+//   D9       Stage 2 always writes; u_xq (frames to the microcontroller) and u_xq_mac (the
+//            classifier) are written together, so frame reads never disturb a decision.
+//   D10      mcu_miso_oe = this chip's CS is low: the boards share one MISO line.
+// New instances: u_xq_mac emg_tp_ram, u_mac emg_lda_mac, u_link emg_chain_link, u_head emg_head_decide.
 `default_nettype none
 
 module emg_top #(
@@ -57,7 +73,28 @@ module emg_top #(
     input  wire        mcu_sclk,
     input  wire        mcu_mosi,
     output wire        mcu_miso,
-    output wire        mcu_drdy        // 1 = a new frame is ready (cleared when CS falls)
+    output wire        mcu_miso_oe,    // v3: 1 = drive the MISO pad (this chip's CS is low)
+    output wire        mcu_drdy,       // 1 = a new frame is ready (cleared when CS falls)
+
+    // board chain (v3): neighbour-present pins, ids, the common run, ready (wired-AND on the boards),
+    // and the bit-serial link towards the head. A single board: prs_* = 0, all_rdy_i = rdy_o.
+    input  wire        prs_up_i,       // 1 = a board is connected upstream (we are not the head)
+    input  wire        prs_dn_i,       // 1 = a board is connected downstream (we are not the tail)
+    input  wire [1:0]  id_i,
+    output wire [1:0]  id_o,
+    input  wire        run_i,
+    output wire        run_o,
+    output wire        rdy_o,
+    input  wire        all_rdy_i,
+    input  wire        up_dat_i,
+    input  wire        up_vld_i,
+    output wire        up_dat_o,
+    output wire        up_vld_o,
+
+    // decision (v3, the head board's pins)
+    output wire        dec_valid,      // 1-cycle pulse per decision (after the warm-up)
+    output wire        dec_rest,       // the strength gate fired (Rest)
+    output wire [2:0]  conf_group      // confirmed gesture group 0..6 (6 = Rest), 7 = none yet
 );
 
     // -------------------------------------------------------------------------
@@ -78,6 +115,9 @@ module emg_top #(
     wire        [31:0] rd_data;
     wire        [4:0]  cfg_n_ch;
     wire               core_en;
+    wire               run;                      // the chain's common run (from u_link)
+    wire               en_run = core_en & run;   // this board runs: armed and the chain runs
+    reg                chain_stall;              // status bit 7 (set below, by the board chain)
     wire               cfg_err;
     wire        [4:0]  cfg_shift;
     wire        [6:0]  cfg_bank_len;
@@ -103,6 +143,13 @@ module emg_top #(
     wire        [2:0]  cfg_rest_group;
     wire               cfg_gate_en;
     wire        [3:0]  cfg_confirm_m;
+    wire               w_re, b_re;
+    wire        [9:0]  w_addr;
+    wire        [3:0]  b_addr;
+    wire        [7:0]  w_data;
+    wire        [31:0] b_data;
+    wire        [10:0] dec_info;
+    wire        [3:0]  chain_pos;
 
     emg_cfg_regs #(
         .CMAX      (CMAX)
@@ -135,9 +182,7 @@ module emg_top #(
         .rd_data      (rd_data),
         .status       (status),
         .rest_sum     (f_rest_sum),
-        // v3 Phase 3b: the classifier's settings. Phase 3c connects them to emg_lda_mac,
-        // emg_chain_link and emg_head_decide; until then the read ports are idle and the
-        // decision / chain-position registers read 0.
+        // v3 Phase 3b / 3c: the classifier's settings, read by u_mac, u_link and u_head
         .cfg_lock      (core_en),
         .cfg_k         (cfg_k),
         .cfg_sh        (cfg_sh),
@@ -146,21 +191,21 @@ module emg_top #(
         .cfg_rest_group(cfg_rest_group),
         .cfg_gate_en   (cfg_gate_en),
         .cfg_confirm_m (cfg_confirm_m),
-        .w_re          (1'b0),
-        .w_addr        (10'd0),
-        .w_data        (),
-        .b_re          (1'b0),
-        .b_addr        (4'd0),
-        .b_data        (),
-        .dec_info      (11'd0),
-        .chain_pos     (4'd0)
+        .w_re          (w_re),
+        .w_addr        (w_addr),
+        .w_data        (w_data),
+        .b_re          (b_re),
+        .b_addr        (b_addr),
+        .b_data        (b_data),
+        .dec_info      (dec_info),
+        .chain_pos     (chain_pos)
     );
 
     wire              cs_low;
     wire              frame_pub;
     wire              xq_we_raw;
     wire              xq_we_en;
-    wire              xq_we = xq_we_raw & xq_we_en;    // skip rule: no writes while a read is on
+    wire              xq_we = xq_we_raw & xq_we_en;    // v3: xq_we_en is always 1 (no skip rule)
     wire        [6:0] xq_addr;
     wire signed [7:0] xq_data;
     wire              xq_re;
@@ -177,6 +222,7 @@ module emg_top #(
         .mcu_sclk   (mcu_sclk),
         .mcu_mosi   (mcu_mosi),
         .mcu_miso   (mcu_miso),
+        .mcu_miso_oe(mcu_miso_oe),
         .mcu_drdy   (mcu_drdy),
         .cs_low     (cs_low),
         .cfg_n_ch   (cfg_n_ch),
@@ -216,7 +262,7 @@ module emg_top #(
         .cfg_n_ch   (cfg_n_ch),
         .cfg_shift  (cfg_shift),
         .cfg_dead_low8 (cfg_dead_low8),
-        .core_en    (core_en),
+        .core_en    (en_run),
         .cmd_byte   (cmd_byte),
         .cmd_last   (cmd_last),
         .cmd_tog    (cmd_tog),
@@ -248,7 +294,7 @@ module emg_top #(
     ) u_filt (
         .clk       (clk_sys),
         .rst_n     (rst_sys_n),
-        .enable    (core_en & cfg_filt_on),
+        .enable    (en_run & cfg_filt_on),
         .cfg_n_ch  (cfg_n_ch),
         .cfg_shift (cfg_shift),
         .coef_flat (coef_flat),
@@ -375,6 +421,7 @@ module emg_top #(
         .rest_sum      (rest_sum),
         .overrun       (overrun),
         .cs_low        (cs_low),
+        .chain_stall   (chain_stall),
         .stride_done   (stride_done),
         .norm_start    (norm_start),
         .norm_done     (norm_done),
@@ -392,6 +439,143 @@ module emg_top #(
         .f_rest_sum    (f_rest_sum),
         .status        (status)
     );
+
+    // -------------------------------------------------------------------------
+    // Stage 3 (v3, Phase 3c): this board's K row sums, from its own copy of x_q
+    // -------------------------------------------------------------------------
+    wire              xqm_re;
+    wire        [6:0] xqm_addr;
+    wire        [7:0] xqm_q;
+
+    emg_tp_ram #(
+        .W     (8),
+        .DEPTH (5*CMAX),
+        .AW    (7)
+    ) u_xq_mac (
+        .clk   (clk_sys),
+        .we    (xq_we),
+        .waddr (xq_addr),
+        .wdata (xq_data),
+        .re    (xqm_re),
+        .raddr (xqm_addr),
+        .rdata (xqm_q)
+    );
+
+    wire              score_valid;
+    wire        [3:0] score_row;
+    wire       [31:0] score;
+    wire              mac_done;
+    wire              mac_busy;
+
+    emg_lda_mac #(
+        .KMAX (13)
+    ) u_mac (
+        .clk         (clk_sys),
+        .rst_n       (rst_sys_n),
+        .cfg_n_ch    (cfg_n_ch),
+        .cfg_k       (cfg_k),
+        .start       (norm_done & en_run),
+        .busy        (mac_busy),
+        .xq_re       (xqm_re),
+        .xq_addr     (xqm_addr),
+        .xq_data     (xqm_q),
+        .w_re        (w_re),
+        .w_addr      (w_addr),
+        .w_data      (w_data),
+        .b_re        (b_re),
+        .b_addr      (b_addr),
+        .b_data      (b_data),
+        .score_valid (score_valid),
+        .score_row   (score_row),
+        .score       (score),
+        .done        (mac_done)
+    );
+
+    // -------------------------------------------------------------------------
+    // Board chain (v3): adds the row sums and strength sums of all boards
+    // -------------------------------------------------------------------------
+    wire              is_head, is_tail;
+    wire        [1:0] my_id;
+    wire              tot_valid, tot_last;
+    wire        [3:0] tot_idx;
+    wire       [31:0] tot_val;
+
+    emg_chain_link #(
+        .KMAX (13),
+        .WB   (32)
+    ) u_link (
+        .clk         (clk_sys),
+        .rst_n       (rst_sys_n),
+        .prs_up_i    (prs_up_i),
+        .prs_dn_i    (prs_dn_i),
+        .is_head     (is_head),
+        .is_tail     (is_tail),
+        .id_i        (id_i),
+        .id_o        (id_o),
+        .my_id       (my_id),
+        .core_en     (core_en),
+        .run_i       (run_i),
+        .run_o       (run_o),
+        .run         (run),
+        .cfg_k       (cfg_k),
+        .score_valid (score_valid),
+        .score_row   (score_row),
+        .score       (score),
+        .mac_done    (mac_done),
+        .strength    ({11'd0, rest_sum}),           // Stage 2's sum, stable from norm_done
+        .rdy_o       (rdy_o),
+        .all_rdy_i   (all_rdy_i),
+        .up_dat_i    (up_dat_i),
+        .up_vld_i    (up_vld_i),
+        .up_dat_o    (up_dat_o),
+        .up_vld_o    (up_vld_o),
+        .tot_valid   (tot_valid),
+        .tot_idx     (tot_idx),
+        .tot_val     (tot_val),
+        .tot_last    (tot_last)
+    );
+
+    assign chain_pos = {is_head, is_tail, my_id};
+
+    // chain stall: our Stage 3 finished again while our ready from the last read-out is still up
+    // (the chain never took it); kept until the board is stopped
+    always @(posedge clk_sys or negedge rst_sys_n)
+        if (!rst_sys_n)                chain_stall <= 1'b0;
+        else if (!en_run)              chain_stall <= 1'b0;
+        else if (mac_done && rdy_o)    chain_stall <= 1'b1;
+
+    // -------------------------------------------------------------------------
+    // Decision (v3): used on the head; the same block sits idle on the other boards
+    // -------------------------------------------------------------------------
+    wire       [3:0] dec_row;
+    wire       [2:0] dec_group;
+
+    emg_head_decide #(
+        .KMAX (13),
+        .WB   (32)
+    ) u_head (
+        .clk            (clk_sys),
+        .rst_n          (rst_sys_n),
+        .cfg_sh         (cfg_sh),
+        .cfg_group      (cfg_group),
+        .cfg_rest_row   (cfg_rest_row),
+        .cfg_rest_group (cfg_rest_group),
+        .cfg_gate_en    (cfg_gate_en),
+        .cfg_t_rest     (cfg_t_rest),
+        .cfg_confirm_m  (cfg_confirm_m),
+        .tot_valid      (tot_valid),
+        .tot_idx        (tot_idx),
+        .tot_val        (tot_val),
+        .tot_last       (tot_last),
+        .in_valid       (f_flags[5]),               // this read-out is past the warm-up (frame flag)
+        .dec_valid      (dec_valid),
+        .dec_row        (dec_row),
+        .dec_group      (dec_group),
+        .dec_rest       (dec_rest),
+        .conf_group     (conf_group)
+    );
+
+    assign dec_info = {conf_group, dec_rest, dec_group, dec_row};
 
 endmodule
 

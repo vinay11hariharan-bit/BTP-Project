@@ -14,7 +14,9 @@
 //   0x7F4           ADC command   cmd_byte <= cfg_wdata[7:0], cmd_last <= cfg_wdata[8], cmd_tog flips:
 //                                 emg_spi_adc sends the byte to this board's ADS1299 (core_en = 0 only,
 //                                 wait >= 25 us between writes, see emg_spi_adc)
-//   0x7F5           cfg_bank_len  <= cfg_wdata[6:0]   bank size B, 1..100 samples (reset value 98)
+//   0x7F5           cfg_bank_len  <= cfg_wdata[6:0]   bank size B, 2..100 samples (reset value 98). v3 Phase
+//                                                     3c: B = 1 is refused, a decision takes ~1030 cycles
+//                                                     (Stage 2 + Stage 3 + chain) and B = 1 gives only 1000
 //   0x7F6           cfg_n_banks   <= cfg_wdata[2:0]   banks per window N, 1..4     (reset value 2)
 //   0x7F7           cfg_warmup    <= cfg_wdata[5:0]   read-outs not sent out after reset, 0..63
 //                                                     (reset value 1; use >= N - 1)
@@ -68,7 +70,7 @@
 // decision masked); step 1 of the new design (31 Oct 2026) added them.
 //
 // Range check: a write to 0x7F0 whose full 32-bit value is 0 or above CMAX (8, one ADS1299), to 0x7F5 that
-// is 0 or above 100, or to 0x7F6 that is 0 or above 4, marks that setting bad. cfg_err (a chip
+// is below 2 or above 100, or to 0x7F6 that is 0 or above 4, marks that setting bad. cfg_err (a chip
 // pin) = 1 while any setting is bad, and a bad write turns core_en off. While cfg_err = 1,
 // writing 1 to 0x7F1 is refused: core_en stays 0, so the core cannot start with a setting it
 // cannot handle. Writing a valid value clears that setting's mark. The refused core_en write is
@@ -265,7 +267,7 @@ module emg_cfg_regs #(
 
     // ---------------------------------------------------------------- registers
     wire c_bad_w = (cfg_wdata == 32'd0) || (cfg_wdata > CMAX);    // C being written is unusable
-    wire b_bad_w = (cfg_wdata == 32'd0) || (cfg_wdata > 32'd100);  // B being written is unusable
+    wire b_bad_w = (cfg_wdata < 32'd2)  || (cfg_wdata > 32'd100);  // B being written is unusable (v3: B >= 2)
     wire n_bad_w = (cfg_wdata == 32'd0) || (cfg_wdata > 32'd4);    // N being written is unusable
     wire k_bad_w = (cfg_wdata == 32'd0) || (cfg_wdata > 32'd13);   // K being written is unusable
     reg  c_bad, b_bad, n_bad, k_bad;

@@ -60,6 +60,7 @@ module tb #(
     // ---------------------------------------------------------------- chip pins
     wire       adc_convst, adc_drdy_n, adc_cs_n, adc_sclk, adc_miso, adc_mosi;
     wire       mcu_miso, mcu_drdy;
+    wire       rdy;                                 // v3: a board alone, its ready is the wired-AND
 
     emg_top #(
         .CMAX       (CMAX),
@@ -77,7 +78,23 @@ module tb #(
         .mcu_sclk    (mcu_sclk),
         .mcu_mosi    (mcu_mosi),
         .mcu_miso    (mcu_miso),
-        .mcu_drdy    (mcu_drdy)
+        .mcu_miso_oe (),
+        .mcu_drdy    (mcu_drdy),
+        .prs_up_i    (1'b0),                        // v3: board chain of one (head and tail)
+        .prs_dn_i    (1'b0),
+        .id_i        (2'd0),
+        .id_o        (),
+        .run_i       (1'b0),
+        .run_o       (),
+        .rdy_o       (rdy),
+        .all_rdy_i   (rdy),
+        .up_dat_i    (1'b0),
+        .up_vld_i    (1'b0),
+        .up_dat_o    (),
+        .up_vld_o    (),
+        .dec_valid   (),
+        .dec_rest    (),
+        .conf_group  ()
     );
 
     // ---------------------------------------------------------------- device chain

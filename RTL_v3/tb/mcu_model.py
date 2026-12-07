@@ -5,6 +5,8 @@ default (the fastest the chip allows), and the timing rules of emg_spi_slave.v:
 CS low -> first SCLK edge 4 us, last SCLK edge -> CS high 2 us, CS high between commands 4 us.
 
   mcu = Mcu(dut)                    dut has mcu_cs_n, mcu_sclk, mcu_mosi, mcu_miso, mcu_drdy
+  mcus = Mcu.bus(dut, n)            v3 board chain: n boards share SCLK / MOSI / MISO, one CS line each
+                                    (dut.mcu_cs_n is n bits); mcus[j] talks to board j, one transfer at a time
   await mcu.write(addr, value)      command 0x02
   value = await mcu.read(addr)      command 0x03 (2 address bytes, 1 spare byte, 4 value bytes)
   frame = await mcu.frame(C)        command 0x01, returns the 5C + 6 frame bytes
@@ -13,7 +15,7 @@ CS low -> first SCLK edge 4 us, last SCLK edge -> CS high 2 us, CS high between 
 import cocotb
 from cocotb.triggers import Lock, Timer
 
-FLAG_REST, FLAG_FAULT, FLAG_LINK, FLAG_CFG, FLAG_SKIP, FLAG_VALID, FLAG_OVERRUN = (1 << b for b in range(7))
+FLAG_REST, FLAG_FAULT, FLAG_LINK, FLAG_CFG, FLAG_SKIP, FLAG_VALID, FLAG_OVERRUN, FLAG_STALL = (1 << b for b in range(8))
 STATUS_ADDR = 0x7FA
 REST_SUM_ADDR = 0x7FB          # rest sum of the last published frame (step 4)
 
@@ -36,19 +38,34 @@ def expected_frame(count, flags, dead, q):
 
 
 class Mcu:
-    def __init__(self, dut, sclk_khz=250.0):
+    def __init__(self, dut, sclk_khz=250.0, cs_index=None, n_cs=1, lock=None):
         self.dut = dut
         self.half_ns = 1e6 / sclk_khz / 2
-        self.lock = Lock()
+        self.lock = lock or Lock()          # shared by all boards of a bus: one transfer at a time
         self.x_bits = 0                     # MISO bits that were X or Z (should stay 0)
-        dut.mcu_cs_n.value, dut.mcu_sclk.value, dut.mcu_mosi.value = 1, 0, 0
+        self.cs_index, self.n_cs = cs_index, n_cs
+        dut.mcu_cs_n.value, dut.mcu_sclk.value, dut.mcu_mosi.value = (1 << n_cs) - 1, 0, 0
+
+    @classmethod
+    def bus(cls, dut, n, sclk_khz=250.0):
+        """One SPI master and n boards, one CS line each (v3 board chain, DESIGN.md D10)."""
+        lock = Lock()
+        return [cls(dut, sclk_khz, cs_index=j, n_cs=n, lock=lock) for j in range(n)]
+
+    def _cs(self, low):
+        """Drive this board's CS line (all others high)."""
+        if self.cs_index is None:
+            self.dut.mcu_cs_n.value = 0 if low else 1
+        else:
+            all_hi = (1 << self.n_cs) - 1
+            self.dut.mcu_cs_n.value = (all_hi & ~(1 << self.cs_index)) if low else all_hi
 
     async def xfer(self, tx, half_ns=None):
         """One command: CS low, the bytes of tx out on MOSI, the same number of bytes in on MISO."""
         half = round(self.half_ns if half_ns is None else half_ns)       # whole ns
         d = self.dut
         async with self.lock:
-            d.mcu_cs_n.value = 0
+            self._cs(True)
             await Timer(4, unit="us")
             rx = []
             for byte in tx:
@@ -66,7 +83,7 @@ class Mcu:
                     d.mcu_sclk.value = 0
                 rx.append(r)
             await Timer(2, unit="us")
-            d.mcu_cs_n.value = 1
+            self._cs(False)
             d.mcu_mosi.value = 0
             await Timer(4, unit="us")
         return rx

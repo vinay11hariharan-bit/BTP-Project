@@ -37,6 +37,8 @@
 //   after it  0s
 //
 // mcu_drdy: set when a new frame is published (frame_pub), cleared when CS falls.
+// mcu_miso_oe (v3, Phase 3c, DESIGN.md D10): 1 while this chip's CS is low. It enables the MISO pad's
+// driver, so the boards of a chain can share one MISO line (one CS line per board).
 // cs_low: synchronised CS = low, for the skip rule in emg_core_ctrl.
 `default_nettype none
 
@@ -48,6 +50,7 @@ module emg_spi_slave (
     input  wire        mcu_sclk,
     input  wire        mcu_mosi,
     output reg         mcu_miso,
+    output wire        mcu_miso_oe,    // v3: drive the MISO pad only while CS is low
     output reg         mcu_drdy,
     output wire        cs_low,         // synchronised: a command is in progress
 
@@ -69,6 +72,8 @@ module emg_spi_slave (
     output reg  [11:0] rd_addr,
     input  wire [31:0] rd_data
 );
+    assign mcu_miso_oe = ~mcu_cs_n;                // straight from the pin: the pad turns on at once
+
     // ---------------------------------------------------------------- synchronisers
     reg [1:0] cs_s, sclk_s, mosi_s;
     reg       sclk_d, cs_d;

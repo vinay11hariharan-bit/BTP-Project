@@ -1,6 +1,14 @@
 """
 Chip-level cocotb testbench for emg_top: the whole design, end to end (step 5, 1 Nov 2026).
 
+v3, Phase 3c (7 Dec 2026): the classifier is on the chip. The chip test also loads a 13-class model
+(golden_model.board_writes) and checks EVERY decision on the pins (dec_valid, dec_rest, conf_group)
+against golden_model.chain_decide / processor_predict on the golden features, confirm-M against
+ConfirmState, and 0x7E8 / 0x7E9. The board is alone: head and tail (prs_* = 0, all_rdy_i = rdy_o).
+The link test follows D9: no read-out is skipped any more; a frame that changes while it is read
+gets an inverted checksum. B = 1 is refused (a decision needs ~1030 cycles). EMG_VALID (default 3)
+sets the number of read-outs after the warm-up.
+
 v3, Phase 3a (6 Dec 2026): ONE clock (clk_sys, 1 MHz; clk_spi is gone) and ONE ADS1299 per board
 (C = 1..8, no daisy chain, setting 0x7F2 gone). The ADS1299 is read at SCLK = 500 kHz: 216 bits at
 C = 8 take 432 us after the 504.4 us conversion, inside the 1 ms sample period.
@@ -37,10 +45,10 @@ Test "settings"
   rule, rest sum). T_REST keeps 32 bits (v3 Phase 3b) and the dead rule 1 bit. A wrong command does nothing and
   sends 0s; an unused address reads 0.
 Test "link"
-  The skip rule and the mixed-frame guard:
-    slow read  a frame read so slowly that it is still going when the next read-out starts: that
-               read-out is skipped, the slow frame is still complete and correct, and the next
-               frame has the "skipped" flag and the counter shows the gap
+  No skip (v3, D9) and the mixed-frame guard:
+    slow read  a frame read so slowly that it is still going when the next read-out is published:
+               the slow frame gets an inverted checksum, no read-out is skipped (the next frame is
+               the next read-out, no "skipped" flag)
     mixed read a read started while Stage 2 is writing (ignoring data-ready): the chip sends the
                checksum inverted, so the frame fails the check
 
@@ -63,12 +71,15 @@ from cocotb.triggers import FallingEdge, RisingEdge, ReadOnly, Timer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lda_golden_model as G                                       # noqa: E402
+import golden_model as GM                                          # noqa: E402
 from mcu_model import (Mcu, expected_frame, flags_byte, checksum,  # noqa: E402
                        FLAG_CFG, FLAG_SKIP, STATUS_ADDR, REST_SUM_ADDR)
+from cocotb.triggers import ValueChange                            # noqa: E402
 
 CHANNELS = int(os.environ.get("EMG_CHANNELS", 8))
 FILTER = os.environ.get("EMG_FILTER") == "1"     # step 5: the chip test runs with the filter on
-STRIDES = G.WARMUP + 3          # read-outs to check: the warm-up ones + 3 valid ones
+STRIDES = G.WARMUP + int(os.environ.get("EMG_VALID", 3))   # read-outs to check: warm-up + valid ones
+CONFIRM_M_TEST = 2              # confirm-M used in the chip test (2: the confirmed group can change)
 CLK_SYS_NS = 1000               # the chip's one clock, 1 MHz
 
 # ---- ADS1299 front end (one device per board) ----
@@ -141,9 +152,22 @@ def build_case_filter(C, seed, n_strides=None):
     return mu, k, codes, sh
 
 
+def train_model(rng, C):
+    """A 13-class model on synthetic INT8 features (one cluster per class), quantized by quantize_rows
+    exactly as the ML pipeline does (as tb/test_backend.py). Returns (model_q, chip_back_end_model)."""
+    D = 5 * C
+    centres = rng.normal(0, 30.0, (GM.K_ALL, D))
+    X = np.vstack([centres[i] + rng.normal(0, 25.0, (120, D)) for i in range(GM.K_ALL)])
+    y = np.repeat(np.arange(GM.K_ALL), 120)
+    mq = GM.quantize_rows(GM.lda(*GM.class_stats(np.clip(np.round(X), -128, 127), y)), 1.0)
+    return mq, GM.chip_back_end_model(mq)
+
+
 async def load_config(mcu, C, mu, k, shift=SHIFT, setup=ADC_SETUP, verify=True, start=True,
-                      t_rest=None, dead_low8=None, filt_on=None):
+                      t_rest=None, dead_low8=None, filt_on=None, model=None):
     """All settings over SPI, then (verify) every one read back, then core_en = 1.
+    model: v3, a list of (address, value) from golden_model.board_writes, written before the start
+    (registers read back when verify; the 533 memory words are checked by the decisions).
     t_rest / dead_low8: written to 0x7F8 / 0x7F9 when not None (else they keep their reset value 0)."""
     regs = {0x7F0: C, 0x7F3: shift, 0x7F5: G.SUB_WIN, 0x7F6: G.N_BANKS, 0x7F7: G.WARMUP}
     if t_rest is not None:
@@ -157,6 +181,8 @@ async def load_config(mcu, C, mu, k, shift=SHIFT, setup=ADC_SETUP, verify=True, 
     words = [G.pack_norm(mu[f], k[f]) for f in range(5 * C)]
     for f, w in enumerate(words):
         await mcu.write(f, w)
+    for a, v in (model or []):                               # v3: the classifier's settings
+        await mcu.write(a, v)
     for cmd in setup:                                        # ADS1299 setup, one byte per write
         for j, byte in enumerate(cmd):                       # (an SPI write takes ~230 us, more than
             await mcu.write(0x7F4, byte | (int(j == len(cmd) - 1) << 8))   # the 25 us the chip needs)
@@ -168,6 +194,11 @@ async def load_config(mcu, C, mu, k, shift=SHIFT, setup=ADC_SETUP, verify=True, 
         for f, w in enumerate(words):
             got = await mcu.read(f)
             assert got == w, f"READ-BACK: feature {f} {{k, mu'}} reads {got:#010x}, wrote {w:#010x}"
+        for a, v in (model or []):
+            if a >= GM.ADDR_ROW:                             # registers (not the weight / bias memories)
+                got = await mcu.read(a)
+                want = v & {GM.ADDR_K: 0xF, GM.ADDR_M: 0xF, GM.ADDR_GATE: 1, GM.ADDR_T_REST: 0xFFFFFFFF}.get(a, 0x7F)
+                assert got == want, f"READ-BACK: classifier setting {a:#x} reads {got:#x}, wrote {v:#x}"
     if start:
         await mcu.write(0x7F1, 1)
         if verify:
@@ -241,8 +272,37 @@ async def frame_reader(dut, mcu, C, frames, n, half_ns=None, rest_log=None):
             rest_log.append(await mcu.read(REST_SUM_ADDR))
 
 
+async def rdy_loopback(dut):
+    """A board alone: the wired-AND of the ready lines is its own ready."""
+    while True:
+        await ValueChange(dut.rdy_o)
+        dut.all_rdy_i.value = dut.rdy_o.value
+
+
+async def miso_oe_watch(dut, bad):
+    """D10: the MISO pad is driven exactly while CS is low."""
+    while True:
+        await ValueChange(dut.mcu_cs_n)
+        await ReadOnly()
+        if str(dut.mcu_miso_oe.value) != str(1 - int(dut.mcu_cs_n.value)):
+            bad.append(str(dut.mcu_miso_oe.value))
+
+
+async def dec_monitor(dut, decs):
+    """Every decision on the pins: (row, group, rest, confirmed group)."""
+    while True:
+        await RisingEdge(dut.clk_sys)
+        await ReadOnly()
+        if str(dut.dec_valid.value) == "1":
+            decs.append((int(dut.u_head.dec_row.value), int(dut.u_head.dec_group.value),
+                         int(dut.dec_rest.value), int(dut.conf_group.value)))
+
+
 async def reset(dut):
     cocotb.start_soon(Clock(dut.clk_sys, CLK_SYS_NS, unit="ns").start())
+    for pin in ("prs_up_i", "prs_dn_i", "id_i", "run_i", "all_rdy_i", "up_dat_i", "up_vld_i"):
+        getattr(dut, pin).value = 0                          # a board alone: head and tail
+    cocotb.start_soon(rdy_loopback(dut))
     mcu = Mcu(dut)
     dut.arst_n.value = 0
     dut.adc_drdy_n.value, dut.adc_miso.value = 1, 0
@@ -298,6 +358,23 @@ async def run_chip(dut, C, seed):
         if d is not None:
             golden.append(d)
     tag = f"C={C} B={G.SUB_WIN} N={G.N_BANKS} W={G.WARMUP}" + (f" filter on, shift {shift}" if FILTER else "")
+    # v3: the classifier. Golden decisions from the golden features (chain_decide, one board) and
+    # processor_predict (the ML team's model); confirm-M from ConfirmState.
+    mq, be = train_model(np.random.default_rng(seed + 7), C)
+    model = GM.board_writes(be, (C,), 0, t_rest, m=CONFIRM_M_TEST)
+    cs = GM.ConfirmState(CONFIRM_M_TEST)
+    want_dec, Qv, Rv = [], [], []
+    for g in golden:
+        if g["valid"]:
+            lab, grp, rst = GM.chain_decide(np.asarray(g["q"], np.int64), be, (C,), [g["rest_sum"]], t_rest)
+            want_dec.append((lab, grp, int(rst), cs.step(grp)))
+            Qv.append(np.asarray(g["q"], np.int64))
+            Rv.append(g["rest_sum"])
+    pp = GM.processor_predict(mq, np.array(Qv), np.array(Rv) < t_rest)
+    assert [d[0] for d in want_dec] == [int(v) for v in pp], f"{tag}: test setup, chain_decide != processor_predict"
+    decs, oe_bad = [], []
+    cocotb.start_soon(dec_monitor(dut, decs))
+    cocotb.start_soon(miso_oe_watch(dut, oe_bad))
     sent, frames, rest_log = [], [], []
     log = dict(start=[], xq=[], done=[])
     if FILTER:
@@ -305,9 +382,9 @@ async def run_chip(dut, C, seed):
     cocotb.start_soon(adc_model(dut, stream, codes, sent))       # listening before core_en: the chip
     cocotb.start_soon(monitor(dut, log))                         # takes its first sample at once
     if FILTER:
-        await load_config(mcu, C, mu, k, t_rest=t_rest, shift=shift, filt_on=True)
+        await load_config(mcu, C, mu, k, t_rest=t_rest, shift=shift, filt_on=True, model=model)
     else:
-        await load_config(mcu, C, mu, k, t_rest=t_rest)
+        await load_config(mcu, C, mu, k, t_rest=t_rest, model=model)
     cocotb.start_soon(frame_reader(dut, mcu, C, frames, STRIDES, rest_log=rest_log))
 
     for _ in range(STRIDES * G.SUB_WIN + 2):
@@ -351,12 +428,31 @@ async def run_chip(dut, C, seed):
     want_st = (0x20 if STRIDES > G.WARMUP else 0) | (0x02 if any(golden[-1]["dead"]) else 0)
     assert st & 0x7A == want_st, f"{tag}: status {st:#04x} after the run, expected {want_st:#04x} (valid, channel fault of the last read-out)"
 
+    # v3: every decision = golden (label, group, rest, confirmed group); none in the warm-up
+    got_dec = [(GM.REST if r else int(be["cls"][row]), grp, r, cg) for row, grp, r, cg in decs]
+    assert len(got_dec) == len(want_dec), (f"{tag}: {len(got_dec)} decisions on the pins, expected {len(want_dec)} "
+                                           f"(one per read-out after the warm-up)")
+    for i, (gd, wd) in enumerate(zip(got_dec, want_dec)):
+        assert gd == wd, (f"{tag} decision {i}: chip (label, group, rest, confirmed) = {gd}, golden {wd} "
+                          f"(chain_decide / processor_predict, ConfirmState M={CONFIRM_M_TEST})")
+    row, grp, r, cg = decs[-1]
+    want_info = (cg << 8) | (r << 7) | (grp << 4) | row
+    assert await mcu.read(GM.ADDR_DECISION) == want_info, f"{tag}: 0x7E8 does not hold the last decision"
+    assert await mcu.read(GM.ADDR_CHAIN_POS) == 0b1100, f"{tag}: 0x7E9 (chain position) is not head + tail, id 0"
+    assert not oe_bad, f"{tag}: mcu_miso_oe was {oe_bad[0]} while CS was the other way"
+    assert not (await mcu.status()) & 0x80, f"{tag}: chain_stall set on a board alone"
+
     lat = [d - s for s, d in zip(log["start"], log["done"])]
     dut._log.info(f"{tag}: {len(sent)} ADC frames, {STRIDES} read-outs; all settings read back correctly over SPI; "
                   f"every frame ({5 * C + 6} bytes) matches the golden model byte for byte, warm-up ones flagged "
                   f"not valid; Stage 2 = {max(lat)} clk_sys cycles (sample period 1000)")
     dut._log.info(f"{tag}: T_REST = {t_rest}, rest sums {want_sums} (0x7FB matches), rest flags {[int(r) for r in rest]}; "
                   f"frozen channel {C - 1} dead flags {[int(d) for d in dead_last]}")
+    labels = [d[0] for d in got_dec]
+    dut._log.info(f"{tag}: CLASSIFIER: {len(got_dec)} decisions on the pins = chain_decide = processor_predict "
+                  f"(labels {labels}, Rest by the strength gate {sum(d[2] for d in got_dec)}), confirm-{CONFIRM_M_TEST} "
+                  f"= ConfirmState {[d[3] for d in got_dec]}; no decision in the warm-up; 0x7E8 = last decision; "
+                  f"0x7E9 = head + tail; MISO driven only while CS is low; {len(model)} classifier settings over SPI")
     if FILTER:
         x8 = np.array(gold_x8[:n])
         dut._log.info(f"{tag}: the filter's output matches the golden model for all {n} samples x {C} channels "
@@ -393,7 +489,7 @@ async def settings(dut):
         assert await mcu.read(addr) == want, f"setting {addr:#x}: wrote {val:#x}, expected to read {want:#x}"
     await mcu.write(REST_SUM_ADDR, 5)
     assert await mcu.read(REST_SUM_ADDR) == 0, "the rest sum (0x7FB) is read only, but a write changed it"
-    for addr, bad, good in ((0x7F5, 0, 50), (0x7F5, 101, 100), (0x7F6, 0, 3), (0x7F6, 5, 4)):
+    for addr, bad, good in ((0x7F5, 0, 50), (0x7F5, 1, 2), (0x7F5, 101, 100), (0x7F6, 0, 3), (0x7F6, 5, 4)):
         await mcu.write(0x7F1, 1)
         assert await mcu.read(0x7F1) == 1
         await mcu.write(addr, bad)
@@ -436,7 +532,7 @@ async def settings(dut):
     await mcu.write(0x7F0, 8)
     assert not await mcu.status() & FLAG_CFG, "C = 8 did not clear the settings-error flag"
     assert await mcu.read(0x28) == 0, "norm memory address 0x28 (feature 40, beyond 8 channels) reads a value"
-    dut._log.info("settings: B = 0 / 101 and N = 0 / 5 set the settings-error flag and stop / refuse the core; "
+    dut._log.info("settings: B = 0 / 1 / 101 and N = 0 / 5 set the settings-error flag and stop / refuse the core; "
                   "valid values clear it; reset values 98, 2, 1 and 0, 0, 0 (T_REST, dead rule, "
                   "rest sum), 0 (filter on) and the designed coefficients (0x7C0-0x7D0); T_REST keeps 32 bits, the dead rule 1 bit; the rest sum is read only; a wrong command and a cut-short write do nothing; "
                   "unused addresses read 0; 0x7F2 is gone; C = 9 is refused (one ADS1299); classifier settings (K, Rest, "
@@ -446,7 +542,7 @@ async def settings(dut):
 
 @cocotb.test()
 async def link(dut):
-    """Skip rule (slow read) and mixed-frame guard (read during Stage 2)."""
+    """No skip (v3, D9: slow read) and mixed-frame guard (read during Stage 2)."""
     C = 8
     n_str = G.WARMUP + 8
     mu, k, stream = build_case(C, 77, n_strides=n_str)
@@ -464,20 +560,21 @@ async def link(dut):
     # 1. normal read of frame 0
     await RisingEdge(dut.mcu_drdy)
     f0 = await mcu.frame(C)
-    # 2. slow read of frame 1: lasts 1.5 read-out periods, so read-out 2 starts while CS is low
+    # 2. slow read of frame 1: lasts 1.5 read-out periods, so read-out 2 is published while CS is low
     await RisingEdge(dut.mcu_drdy)
     half = 1.5 * period_ns / ((5 * C + 7) * 16)
     slow = await mcu.frame(C, half_ns=half)
-    # 3. next frame: must be read-out 3 with the skipped flag
-    await RisingEdge(dut.mcu_drdy)
+    # 3. v3 (D9): read-out 2 was NOT skipped: it is ready now, then read-out 3, no "skipped" flag
+    await wait_ready(dut)
     after = await mcu.frame(C)
     await RisingEdge(dut.mcu_drdy)
     after2 = await mcu.frame(C)
-    want = expected_frames(golden, {3: FLAG_SKIP})
+    want = expected_frames(golden)
     assert f0 == want[0], f"{tag}: frame 0 {frame_diff(f0, want[0], C)}"
-    assert slow == want[1], f"{tag}: SLOW READ, frame 1 not intact: {frame_diff(slow, want[1], C)}"
-    assert after == want[3], f"{tag}: frame after the slow read: {frame_diff(after, want[3], C)} (expected read-out 3, skipped flag)"
-    assert after2 == want[4], f"{tag}: next frame: {frame_diff(after2, want[4], C)}"
+    assert slow[-1] == (~checksum(slow[:-1])) & 0xFF, (f"{tag}: SLOW READ, read-out 2 was published during the read "
+                                                       f"but the checksum is not inverted")
+    assert after == want[2], f"{tag}: frame after the slow read: {frame_diff(after, want[2], C)} (expected read-out 2: no skip)"
+    assert after2 == want[3], f"{tag}: next frame: {frame_diff(after2, want[3], C)}"
     # 4. mixed read: start a read right after Stage 2 starts (data-ready ignored)
     n0 = len(log["start"])
     while len(log["start"]) == n0:
@@ -491,9 +588,10 @@ async def link(dut):
     clean = await mcu.frame(C)
     r = clean[0]
     assert clean == want[r], f"{tag}: frame after the mixed read: {frame_diff(clean, want[r], C)}"
-    dut._log.info(f"{tag}: slow read ({2 * half / 1e3:.0f} us per bit, {len(slow)} bytes over 1.5 read-outs) got frame 1 "
-                  f"intact; read-out 2 was skipped and frame 3 carried the skipped flag; a read started during "
-                  f"Stage 2 got an inverted checksum; frame {r} after it was clean")
+    dut._log.info(f"{tag}: slow read ({2 * half / 1e3:.0f} us per bit, {len(slow)} bytes over 1.5 read-outs) got an "
+                  f"inverted checksum (read-out 2 published during it); read-out 2 was NOT skipped (v3, D9): it came "
+                  f"next, then 3, no skipped flag; a read started during Stage 2 got an inverted checksum; frame {r} "
+                  f"after it was clean")
 
 
 if __name__ == "__main__":

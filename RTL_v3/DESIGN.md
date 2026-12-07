@@ -23,7 +23,10 @@ This file records every design decision with its reason, the exact arithmetic, a
 | D9 | Stage 2 always writes the features (the skip rule goes); the classifier reads them through its own port; a frame the MCU reads while it changes keeps its inverted checksum | A skipped read-out would be a lost decision; the MCU only calibrates | 6 Dec 2026, team (Phase 3c) |
 | D10 | MCU link: shared SCLK / MOSI / MISO, one CS per board; MISO driven only while this board's CS is low (pin `mcu_miso_oe`); settings writes refused while `run` = 1 | Each board gets its own weight columns; no bus fight on MISO | 6 Dec 2026, team (Phase 3c) |
 | D11 | New settings: W at 0x100 + r·D_j + f, bias at 0x400 + r, row table {group, shift} at 0x410 + r, K 0x7E0, {Rest group, Rest row} 0x7E1, gate 0x7E2, M 0x7E3, T_REST 0x7F8 widened to 32 bits (it gates the total strength); read only: decision 0x7E8, chain position 0x7E9 | All of the back end's settings reachable over SPI | 6 Dec 2026, team (Phase 3b) |
-| D12 | Decision pins `dec_valid`, `conf_group[2:0]`, `dec_rest`; the decision also in the frame and at 0x7E8 | A prosthesis can be driven straight from the head chip | 6 Dec 2026, team (Phase 3c) |
+| D12 | Decision pins `dec_valid`, `conf_group[2:0]`, `dec_rest`; the decision also at 0x7E8 (not in the frame: the frame is published ~1 ms before its decision exists, so the team's frame format stays as it is) | A prosthesis can be driven straight from the head chip | 6-7 Dec 2026, team (Phase 3c) |
+| D13 | Arming: a board runs only while armed (its `core_en` = 1) AND the chain's `run` = 1. The MCU arms every other board first, the head last; the head's `core_en` becomes `run`, which reaches all boards on one edge | All sample timers start on the same clock edge, so every board's windows cover the same milliseconds; a board with a bad setting cannot be armed | 7 Dec 2026, team (Phase 3c) |
+| D14 | `chain_stall` (status and frame flag bit 7): a board's Stage 3 finished again while its ready from the previous read-out was still up; cleared when the board stops | A board that is not armed or broken would otherwise silently stop all decisions | 7 Dec 2026, team (Phase 3c) |
+| D15 | Bank size B >= 2 (B = 1 is a settings error) | A decision takes ~1,030 cycles (Stage 2 42 + Stage 3 534 + chain ~453); B = 1 gives only 1,000. The design value stays B = 50 (20 decisions/s, 2 % classifier duty) | 7 Dec 2026, team (Phase 3c) |
 
 ## The back end, block by block
 
@@ -77,6 +80,33 @@ full-chip simulation, FPGA host).
   saving.
 * The frame's rest flag (bit 0) compares this board's own 21-bit strength sum with the 32-bit T_REST,
   zero-extended: the same result as before for every T_REST below 2^21.
+
+## The chip (Phase 3c)
+
+`emg_top` = front end + classifier. After Stage 2 every board starts Stage 3 (`u_mac`) on its own copy
+of the 40 feature bytes (`u_xq_mac`, written together with the microcontroller's copy `u_xq`); the
+board chain (`u_link`) adds the K row sums and the strength sums of all boards; the head (`u_head`)
+decides. Every chip is the same; its place comes from the wiring.
+
+| Pins | Count | Use |
+|---|---|---|
+| `clk_sys`, `arst_n` | 2 | one 1 MHz clock and reset, shared by all boards |
+| `adc_convst`, `adc_drdy_n`, `adc_cs_n`, `adc_sclk`, `adc_miso`, `adc_mosi` | 6 | this board's ADS1299 |
+| `mcu_cs_n`, `mcu_sclk`, `mcu_mosi`, `mcu_miso`, `mcu_miso_oe`, `mcu_drdy` | 6 | microcontroller: shared SCLK / MOSI / MISO, one CS per board; the MISO pad drives only while CS is low |
+| `prs_up_i`, `prs_dn_i` | 2 | a neighbour is connected upstream / downstream (head: no upstream; tail: no downstream) |
+| `id_i[1:0]`, `id_o[1:0]` | 4 | board number, +1 per board |
+| `run_i`, `run_o` | 2 | the head's `core_en`, passed down the chain |
+| `rdy_o`, `all_rdy_i` | 2 | ready, wired-AND on the boards (open drain + pull-up) |
+| `up_dat_i`, `up_vld_i`, `up_dat_o`, `up_vld_o` | 4 | the bit-serial link towards the head |
+| `dec_valid`, `dec_rest`, `conf_group[2:0]` | 5 | the decision (head) |
+| **Total** | **33** | (14 before v3) |
+
+Start-up, per board over its CS line: front-end settings, norm memory, ADS1299 setup commands,
+`board_writes(be, split, j, T_REST)`; then `core_en` = 1 on boards NB-1 .. 1 (armed, waiting), then on
+the head. Stop: `core_en` = 0 on the head.
+
+Decision timing (13 rows, 8 electrodes per board, 3 boards): Stage 2 42 cycles + Stage 3 534 + chain
+~453 = ~1.03 ms after the window's last sample, every B ms (50 ms).
 
 ## Widths
 
@@ -136,6 +166,10 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 | 2 | `bash run_test_backend.sh`: all of the above in one run (~2-4 min) | all pass |
 | 3a | `bash run_test_frontend.sh` (~20-40 min): the team's front-end tests on one 1 MHz clock and one ADS1299 (C = 1-8): Stage 2 and the filter alone; the whole chip with the Python ADS1299 model (9 settings sets, 3 tests each: chip, settings incl. C = 9 refused and 0x7F2 gone, link); the whole chip with the Verilog ADS1299 model (ADS1299 / -6 / -4, missing channels, stuck / quiet / frozen electrodes, lead-off, lost sample, no DRDY, late DRDY, bad C, filter on); conversion 517 us (clock 2.5 % slow) and 555 us pass, 565 us must fail; DOUT 1.1 us late must fail. `tb/mutation_check.py spi_adc`: 7 planted bugs in the ADS1299 link, all caught | all pass (laptop, 7 Dec 2026) |
 | 3b | `tb/test_cfg_regs.py` (`emg_cfg_regs` alone): reset values; 40 rounds of random values to every new register (exact widths on the outputs and the read-back); all 520 weights and 13 biases read back over SPI and through Stage 3's ports; lock while running (writes ignored, memories read 0 over SPI, Stage 3 unaffected, the team's settings still written); K = 0, 14, 15, 255, 65541 refused; a 13-class model loaded with `golden_model.board_writes` on every board of the splits 8, 8+4, 4+4+4 = `chip_back_end_model` as Stage 3 and the head see it. `test_emg_top.py settings`: the new settings over the real SPI link, K = 14 refused, lock. `tb/mutation_check.py cfg_regs`: 9 planted bugs | all pass |
+
+| 3c | `tb/test_emg_top.py` (one chip, head and tail): ADS1299 model -> features = golden model -> every decision on the pins = `chain_decide` = `processor_predict` (13-class model loaded with `board_writes`, 551 writes), confirm-2 = `ConfirmState`, none in the warm-up, 0x7E8 = last decision, 0x7E9 = head + tail, MISO driven only while CS is low; link test: no read-out skipped (D9), slow and mixed reads get inverted checksums; B = 1 refused | all pass |
+| 3c | `tb/test_chip_chain.py` (`tb/tb_chip_chain.v`): 2 and 3 complete chips, each with its own Verilog ADS1299, one MCU with a CS per board; splits 8+4, 4+4+4, 8+8+8, 8+2+2: armed boards wait for the head, every board's START at the same instants, ADS1299 rules kept, places found, MISO shared without a clash, every decision of the head = `chain_decide` over all electrodes = `processor_predict` (strength gate on the summed strength), confirm-2 = `ConfirmState`, no decision from other boards; a board not armed: no decision, the head sets chain_stall. The same 12 electrodes split 8+4 and 4+4+4 give identical decisions | all pass |
+| 3c | `tb/mutation_check.py top`, `spi_slave`, `top_chain`: 10 planted wiring bugs (strength not sent, warm-up decides, feature copy not written, Stage 3 not started, stall always, 0x7E8 order, board runs unarmed, no common run, chain position swapped, MISO driven while CS high) | all caught |
 
 ## Open items
 
