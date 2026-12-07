@@ -6,3 +6,6 @@ vivado_proj/
 tb.vvp
 __pycache__/
 sim/run/
+host/trials/ninapro_*.npz
+nlviewcommon.logfile
+vivado_featurestore.json
