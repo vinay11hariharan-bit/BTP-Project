@@ -45,6 +45,9 @@ module tb #(
     wire [NB-1:0]        miso_b;
     wire [32*NB-1:0]     pod_viol;
     wire [NB-1:0]        pod_rdatac;
+    wire [NB-1:0]        xq_we;                         // each chip's Stage 2 feature writes (Phase 4 checks)
+    wire [7*NB-1:0]      xq_addr;
+    wire [8*NB-1:0]      xq_data;
 
     // shared MISO: the board whose CS is low drives it
     wire                 mcu_miso = |(miso_b & mcu_oe);
@@ -112,6 +115,9 @@ module tb #(
         assign adc_convst[j]        = convst;
         assign pod_viol[32*j +: 32] = u_ads.viol;
         assign pod_rdatac[j]        = u_ads.rdatac;
+        assign xq_we[j]             = u_top.xq_we;
+        assign xq_addr[7*j +: 7]    = u_top.xq_addr;
+        assign xq_data[8*j +: 8]    = u_top.xq_data;
     end endgenerate
 
     // the head's START and its decision before confirm-M, as scalars for Python

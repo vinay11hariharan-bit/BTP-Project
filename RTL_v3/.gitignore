@@ -11,3 +11,7 @@ sim_build*/
 logs*/
 mut/
 logs_backend/
+# NinaPro DB2 needs registration: never commit its data or anything made from it (Phase 4)
+tb/cases/
+v3cache/
+summary_v3.json

@@ -1,0 +1,344 @@
+"""
+make_case_v3.py - NinaPro DB2 through the v3 chip's arithmetic (Phase 4a; runs where the dataset is,
+e.g. Colab). Only golden_model.py functions are used (the "target" design), so the numbers are the
+ones the chip computes.
+
+Data: NinaPro DB2, exercise B (files S<n>_E1_A1.mat: emg 12 Delsys electrodes at 2 kHz, restimulus,
+rerepetition). The NinaPro data need registration: the cache and the case files this script writes
+must NOT go into the public repository (RTL_v3/.gitignore keeps tb/cases/ out).
+
+Gestures (DECISION 1a, 7 Dec 2026): the 10 DB2 exercise-B movements that match the team's FORS-EMG
+gestures, + Rest. K = 11 class rows, the 6 groups + Rest of golden_model.GROUPS:
+     DB2  1 thumb up                           -> Thumb Up
+          2 index + middle extended            -> Peace
+          4 thumb opposing base of little      -> Thumb Little
+          6 fingers flexed together in fist    -> Hand Close
+          7 pointing index                     -> Index
+          8 adduction of extended fingers      -> Hand Open
+         13 wrist flexion                      -> Wrist Flexion
+         14 wrist extension                    -> Wrist Extension
+         15 wrist radial deviation             -> Radial Deviation
+         16 wrist ulnar deviation              -> Ulnar Deviation
+          0 rest                               -> Rest
+   The other movements (3, 5, 9-12, 17) are not used: their windows are left out of training and
+   accuracy. (Check 2 and 4 against the NinaPro paper's exercise-B figure.)
+
+The chip's path for every subject (golden_model, "target"): 2 kHz -> 1 kHz (resample_poly 1:2) ->
+24-bit ADS1299 codes (volts_to_codes, gain 24) -> top 16 bits -> 5-biquad filter -> output shift ->
+INT8 -> 5 features per electrode -> banks of 50, windows of 3 banks (150 ms every 50 ms) -> window
+sums F. One filter output shift for everyone (a hardware constant, from the training subjects).
+
+Model (DECISION 2: method C, 1 calibration repetition), for a held-out user u:
+  1. every person's window sums are re-centred on their own centre mu' (the mean of their
+     per-class means, every class equal), so the chip's mu' becomes the user's own; k is ONE
+     shift per feature from the re-centred training subjects (golden rule_max on |F - mu'|)
+  2. class summaries (golden_model.class_stats) of the INT8 features q = requant(F, mu', k):
+     general = the other subjects, user = the calibration repetition
+  3. golden_model.blend(general, user, share), LDA (golden_model.lda), quantize_rows(model, 1.0)
+  4. T_REST from the user's calibration rest windows (golden_model.calibrate_t_rest)
+  Without calibration: mu', k = calibrate_requant over all training windows, LDA on them, T_REST
+  from the training subjects' rest windows.
+Accuracy = the decision the chip makes (processor_predict on q with the strength gate) on every
+window of the test repetition that lies inside one gesture or one rest period, against its label;
+also per group (6 groups + Rest).
+
+Commands (in Colab, after copying golden_model.py and this file next to each other):
+  python3 make_case_v3.py --data /content/db2 --summary
+        every subject held out in turn (LOSO), repetitions rotating as in the Calibration checkpoint
+        (test r, validation r+1, calibration r+2): accuracy without calibration and with method C
+        for every share; the share is chosen on the validation repetitions. Prints the table for
+        the paper and saves summary_v3.json.
+  python3 make_case_v3.py --data /content/db2 --test 1 --rep 3 [--share 0.6]
+        the simulation case for subject 1: model calibrated (method C) on the repetition after the
+        test repetition (rep 4), 1.5 s of each gesture of repetition 3 with 0.5 s of rest before it,
+        + 0.5 s warm-up; saves cases/ninapro_s1_r3.npz (codes, mu', k, filter shift, T_REST, the
+        model, labels, and the golden accuracy on the whole test repetition)
+  --cache DIR keeps every subject's window sums (default ./v3cache) so the filter runs only once.
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+from scipy.signal import resample_poly
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import golden_model as GM                                       # noqa: E402
+
+CFG = GM.make_config("target")
+CFG_FEAT = GM.make_config("target", dead_rule="none")             # training does not need the dead flag
+DESIGN = GM.design_filter(CFG)
+B, N, WIN = CFG.bank_len, CFG.n_banks, CFG.window_samples
+C = 12
+DB2_TO_LABEL = {1: "Thumb Up", 2: "Peace", 4: "Thumb Little", 6: "Hand Close", 7: "Index", 8: "Hand Open",
+                13: "Wrist Flexion", 14: "Wrist Extension", 15: "Radial Deviation", 16: "Ulnar Deviation",
+                0: "Rest"}
+LAB = {db2: GM.LABELS.index(name) for db2, name in DB2_TO_LABEL.items()}
+USED = sorted(LAB.values())                                        # 11 class rows
+SHARES = (0.0, 0.2, 0.4, 0.6, 0.8, 0.9, 1.0)
+SHIFT_PCT = 99.99                                                  # filter shift: loudest output, robust to spikes
+
+
+# ------------------------------------------------------------------ loading and the chip's front end
+def load_session(path):
+    """One S<n>_E1_A1.mat -> codes (T x 12, 1 kHz), label per sample (FORS index, -1 = movement not
+    used), repetition per sample (rest periods carry the repetition before them)."""
+    import scipy.io as sio
+    m = sio.loadmat(path)
+    emg = m["emg"][:, :C].astype(np.float64)
+    stim = m["restimulus"].ravel().astype(int)
+    rep = m["rerepetition"].ravel().astype(int)
+    v = resample_poly(emg, 1, 2, axis=0)                           # 2 kHz -> 1 kHz
+    idx = np.minimum(np.arange(len(v)) * 2, len(stim) - 1)         # labels: the matching 2 kHz sample
+    stim, rep = stim[idx], rep[idx]
+    lab = np.array([LAB.get(s, -1) for s in stim])
+    rep_ff = rep.copy()                                            # rest gets the repetition before it
+    last = 0
+    for t in range(len(rep_ff)):
+        if rep_ff[t] > 0:
+            last = rep_ff[t]
+        elif lab[t] == LAB[0]:
+            rep_ff[t] = last
+    return GM.volts_to_codes(v, CFG), lab, rep_ff
+
+
+def subject_files(data_dir):
+    out = {}
+    for p in sorted(Path(data_dir).rglob("S*_E1_A1.mat")):
+        out[int(re.match(r"S(\d+)_E1_A1", p.name).group(1))] = p
+    assert out, f"no S*_E1_A1.mat found under {data_dir}"
+    return out
+
+
+def front_end(codes):
+    """The chip's filter on a whole session: the last section's output y (T x 12, int32)."""
+    y = GM.filter_wide(GM.code_to_filter_input(codes, CFG), DESIGN)
+    assert np.abs(y).max() < (1 << 31)
+    return y.astype(np.int32)
+
+
+def windows(y, shift, lab, rep):
+    """Window sums F (nb x 60), strength sums (nb,), label / repetition per read-out (-1 = mixed or
+    unused: the window does not lie inside one gesture or one rest period)."""
+    x8 = GM.filter_out_int8(y.astype(np.int64), shift, DESIGN.S)
+    f = GM.chip_features(x8, CFG_FEAT)
+    F = GM.window_matrix(f["win"])[:, 0, :]
+    nb = F.shape[0]
+    wl, wr = np.full(nb, -1), np.full(nb, -1)
+    for r in range(N - 1, nb):                                     # windows with all N banks filled
+        a, b = (r - N + 1) * B, (r + 1) * B
+        if lab[a] >= 0 and np.all(lab[a:b] == lab[a]) and np.all(rep[a:b] == rep[a]):
+            wl[r], wr[r] = lab[a], rep[a]
+    return F, f["rest_sum"][:, 0], wl, wr
+
+
+class Data:
+    """Every subject's filter output (cached), and window sums per filter shift (cached)."""
+
+    def __init__(self, data_dir, cache):
+        self.files = subject_files(data_dir)
+        self.cache = Path(cache)
+        self.cache.mkdir(parents=True, exist_ok=True)
+        self.y, self.lab, self.rep, self.ymax, self.codes = {}, {}, {}, {}, {}
+        for sid, p in self.files.items():
+            fn = self.cache / f"s{sid}_front.npz"
+            if fn.exists():
+                z = np.load(fn)
+                self.y[sid], self.lab[sid], self.rep[sid] = z["y"], z["lab"], z["rep"]
+            else:
+                codes, lab, rep = load_session(p)
+                self.y[sid], self.lab[sid], self.rep[sid] = front_end(codes), lab, rep
+                np.savez_compressed(fn, y=self.y[sid], lab=lab, rep=rep)
+            self.ymax[sid] = float(np.percentile(np.abs(self.y[sid][2000:]), SHIFT_PCT))
+            n = np.bincount(self.lab[sid][self.lab[sid] >= 0], minlength=GM.K_ALL)[USED]
+            print(f"subject {sid:2d}: {len(self.lab[sid]) / 1000:6.1f} s, samples per class {n.tolist()}", flush=True)
+        self._w = {}
+
+    def shift_for(self, sids):
+        """The filter output shift (hardware constant) from these subjects' loudest output."""
+        return GM.choose_filter_shift(max(self.ymax[s] for s in sids), DESIGN.S, CFG.filt_out_shift_max)
+
+    def win(self, sid, shift):
+        if (sid, shift) not in self._w:
+            self._w[(sid, shift)] = windows(self.y[sid], shift, self.lab[sid], self.rep[sid])
+        return self._w[(sid, shift)]
+
+
+# ------------------------------------------------------------------ the model
+def centre(F, y):
+    """Re-centring offset: mean of the per-class means, every class equal (rounded, >= 0)."""
+    return np.round(np.mean([F[y == c].mean(0) for c in np.unique(y)], axis=0)).astype(np.int64)
+
+
+def k_rule(dev):
+    """golden rule_max on the deviations |F - mu'|: smallest k with which nothing clips."""
+    k = np.ceil(np.log2(np.maximum(dev, 1) / GM.INT8_MAX)).astype(np.int64)
+    return np.clip(k, CFG.k_min, CFG.k_max)
+
+
+def labelled(F, R, wl, wr, reps=None):
+    m = wl >= 0
+    if reps is not None:
+        m &= np.isin(wr, reps)
+    return F[m], R[m], wl[m]
+
+
+def fit(stats):
+    model = GM.lda(*stats)
+    mq = GM.quantize_rows(model, 1.0)
+    return mq
+
+
+def accuracy(mq, q, R, y, t_rest):
+    """Window accuracy of the chip's decision (gesture, and group) with the strength gate."""
+    p = GM.processor_predict(mq, q, R < t_rest)
+    return 100 * np.mean(p == y), 100 * np.mean(GM.GROUP_OF[p] == GM.GROUP_OF[y])
+
+
+class Fold:
+    """Everything for one held-out user that does not depend on the repetitions chosen."""
+
+    def __init__(self, D, user):
+        self.D, self.user = D, user
+        self.tr = [s for s in D.files if s != user]
+        self.shift = D.shift_for(self.tr)
+        W = {s: D.win(s, self.shift) for s in D.files}
+        self.W = W
+        L = {s: labelled(*W[s]) for s in self.tr}                   # (F, R, y) per training subject
+        cen = {s: centre(L[s][0], L[s][2]) for s in self.tr}
+        self.k = k_rule(np.max([np.abs(L[s][0] - cen[s]).max(0) for s in self.tr], axis=0))
+        self.gen = None
+        for s in self.tr:
+            st = GM.class_stats(GM.requant(L[s][0], cen[s], self.k), L[s][2])
+            self.gen = st if self.gen is None else tuple(a + b for a, b in zip(self.gen, st))
+        # without calibration
+        Fa = np.vstack([L[s][0] for s in self.tr])
+        ya = np.concatenate([L[s][2] for s in self.tr])
+        Ra = np.concatenate([L[s][1] for s in self.tr])
+        self.mu0, self.k0 = GM.calibrate_requant(Fa, CFG)
+        self.mq0 = fit(GM.class_stats(GM.requant(Fa, self.mu0, self.k0), ya))
+        self.t0, _ = GM.calibrate_t_rest(Ra[ya == GM.REST], C, WIN)
+        self.reps = sorted(set(W[user][3][W[user][3] > 0].tolist()))
+
+    def calibrated(self, cal_reps, share):
+        F, R, y = labelled(*self.W[self.user], cal_reps)
+        mu = centre(F, y)
+        user = GM.class_stats(GM.requant(F, mu, self.k), y)
+        stats = self.gen if share == 0 else GM.blend(self.gen, user, share)
+        t_rest, n0 = GM.calibrate_t_rest(R[y == GM.REST], C, WIN)
+        return dict(mq=fit(stats), mu=mu, k=self.k, t_rest=t_rest, shift=self.shift)
+
+    def general(self):
+        return dict(mq=self.mq0, mu=self.mu0, k=self.k0, t_rest=self.t0, shift=self.shift)
+
+    def acc(self, m, reps):
+        F, R, y = labelled(*self.W[self.user], reps)
+        return accuracy(m["mq"], GM.requant(F, m["mu"], m["k"]), R, y, m["t_rest"])
+
+
+# ------------------------------------------------------------------ LOSO summary
+def summary(D):
+    users = sorted(D.files)
+    base, val, test = [], {s: [] for s in SHARES}, {s: [] for s in SHARES}
+    gbase, gtest = [], {s: [] for s in SHARES}
+    for u in users:
+        f = Fold(D, u)
+        reps = f.reps
+        assert len(reps) >= 3, f"subject {u}: repetitions {reps}"
+        b_u, v_u, t_u, gb_u, gt_u = [], {s: [] for s in SHARES}, {s: [] for s in SHARES}, [], {s: [] for s in SHARES}
+        for i in range(len(reps)):
+            t, v, cal = reps[i], reps[(i + 1) % len(reps)], [reps[(i + 2) % len(reps)]]
+            a, g = f.acc(f.general(), [t])
+            b_u.append(a); gb_u.append(g)
+            for s in SHARES:
+                m = f.calibrated(cal, s)
+                v_u[s].append(f.acc(m, [v])[0])
+                a, g = f.acc(m, [t])
+                t_u[s].append(a); gt_u[s].append(g)
+        base.append(np.mean(b_u)); gbase.append(np.mean(gb_u))
+        for s in SHARES:
+            val[s].append(np.mean(v_u[s])); test[s].append(np.mean(t_u[s])); gtest[s].append(np.mean(gt_u[s]))
+        print(f"user {u:2d} (filter shift {f.shift}): no calibration {base[-1]:5.1f} %   method C: "
+              + "  ".join(f"s={s:.1f} {test[s][-1]:5.1f}" for s in SHARES), flush=True)
+    best = max(SHARES, key=lambda s: np.mean(val[s]))
+    ci = lambda x: 1.96 * np.std(x, ddof=1) / np.sqrt(len(x)) if len(x) > 1 else 0.0
+    a, b = np.array(test[best]), np.array(base)
+    out = dict(subjects=len(users), share=best, classes=[GM.LABELS[c] for c in USED],
+               no_calibration=[float(b.mean()), float(ci(b))],
+               method_c=[float(a.mean()), float(ci(a))],
+               no_calibration_group=[float(np.mean(gbase)), float(ci(gbase))],
+               method_c_group=[float(np.mean(gtest[best])), float(ci(gtest[best]))],
+               per_share_validation={str(s): float(np.mean(val[s])) for s in SHARES})
+    print(f"\nshare chosen on the validation repetitions: {best}")
+    print(f"{len(users)} subjects, 11 classes (10 gestures + Rest), window accuracy of the chip's decision:")
+    print(f"  no calibration      : {b.mean():5.2f} % +/- {ci(b):.2f}   groups {np.mean(gbase):5.2f} % +/- {ci(gbase):.2f}")
+    print(f"  method C, 1 rep     : {a.mean():5.2f} % +/- {ci(a):.2f}   groups {np.mean(gtest[best]):5.2f} % +/- {ci(gtest[best]):.2f}")
+    print(f"  gain {(a - b).mean():+.2f} points, {int((a > b).sum())} of {len(a)} users improve")
+    Path("summary_v3.json").write_text(json.dumps(out, indent=1))
+    print("saved summary_v3.json")
+
+
+# ------------------------------------------------------------------ the simulation case
+def case(D, user, test_rep, share, out_dir):
+    f = Fold(D, user)
+    assert test_rep in f.reps, f"subject {user} has repetitions {f.reps}"
+    cal = [f.reps[(f.reps.index(test_rep) + 1) % len(f.reps)]]
+    m = f.calibrated(cal, share)
+    acc_c, grp_c = f.acc(m, [test_rep])
+    acc_0, grp_0 = f.acc(f.general(), [test_rep])
+    print(f"subject {user}, test repetition {test_rep}, calibration repetition {cal}, share {share}, filter shift "
+          f"{m['shift']}: whole test repetition {acc_c:.1f} % (groups {grp_c:.1f} %); without calibration "
+          f"{acc_0:.1f} % (groups {grp_0:.1f} %)")
+    # the slice: 0.5 s warm-up rest, then for every gesture 0.5 s rest + its first 1.5 s
+    codes, lab, rep = load_session(D.files[user])
+    pieces, plab = [], []
+    rest = np.flatnonzero((lab == GM.REST) & (rep == test_rep))
+    assert len(rest) >= 500, "no rest in the test repetition"
+    pieces.append(codes[rest[:500]]); plab.append(lab[rest[:500]])
+    for db2, name in DB2_TO_LABEL.items():
+        if db2 == 0:
+            continue
+        idx = np.flatnonzero((lab == LAB[db2]) & (rep == test_rep))
+        assert len(idx) >= 1500, f"{name}: only {len(idx)} samples in repetition {test_rep}"
+        s0 = idx[0]
+        pieces.append(codes[s0 - 500:s0 + 1500]); plab.append(lab[s0 - 500:s0 + 1500])
+    codes_s, lab_s = np.vstack(pieces), np.concatenate(plab)
+    Wq, bq, e, cls = m["mq"]
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    fn = out / f"ninapro_s{user}_r{test_rep}.npz"
+    np.savez_compressed(fn, codes=codes_s.astype(np.int32), labels=lab_s.astype(np.int16), mu=m["mu"], k=m["k"],
+                        filt_shift=m["shift"], t_rest=m["t_rest"], Wq=Wq, bq=bq, e=e, cls=cls,
+                        subject=user, test_rep=test_rep, cal_reps=np.array(cal), share=share,
+                        acc_whole_rep=acc_c, grp_whole_rep=grp_c, acc_whole_rep_nocal=acc_0,
+                        grp_whole_rep_nocal=grp_0)
+    print(f"saved {fn}: {len(codes_s) / 1000:.1f} s of EMG ({len(codes_s) // B} read-outs), 12 electrodes, "
+          f"K = {len(cls)} class rows")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--cache", default="v3cache")
+    ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--test", type=int)
+    ap.add_argument("--rep", type=int, default=3)
+    ap.add_argument("--share", type=float, default=None)
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
+    a = ap.parse_args()
+    D = Data(a.data, a.cache)
+    if a.summary:
+        summary(D)
+    if a.test is not None:
+        share = a.share
+        if share is None:
+            js = Path("summary_v3.json")
+            share = json.loads(js.read_text())["share"] if js.exists() else 0.8
+            print(f"share {share} ({'from summary_v3.json' if js.exists() else 'default; run --summary to choose it'})")
+        case(D, a.test, a.rep, share, a.out)
+
+
+if __name__ == "__main__":
+    main()
