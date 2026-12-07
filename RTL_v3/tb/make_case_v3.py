@@ -48,7 +48,13 @@ Commands (in Colab, after copying golden_model.py and this file next to each oth
         (test r, validation r+1, calibration r+2): accuracy without calibration and with method C
         for every share; the share is chosen on the validation repetitions. Prints the table for
         the paper and saves summary_v3.json.
-  python3 make_case_v3.py --data /content/db2 --test 1 --rep 3 [--share 0.6]
+  python3 make_case_v3.py --data /content/db2 --gates
+        the strength-gate threshold T_REST (computed by the microcontroller at calibration): every
+        candidate rule below, on every subject and repetition rotation (method C, the share from
+        summary_v3.json); the rule is chosen on the VALIDATION repetitions by balanced accuracy and
+        reported on the test repetitions, with a confusion matrix. Saves gates_v3.json; --test then
+        uses the chosen rule.
+  python3 make_case_v3.py --data /content/db2 --test 1 --rep 3 [--share 0.6] [--gate mean*1.5]
         the simulation case for subject 1: model calibrated (method C) on the repetition after the
         test repetition (rep 4), 1.5 s of each gesture of repetition 3 with 0.5 s of rest before it,
         + 0.5 s warm-up; saves cases/ninapro_s1_r3.npz (codes, mu', k, filter shift, T_REST, the
@@ -197,6 +203,40 @@ def accuracy(mq, q, R, y, t_rest):
     return 100 * np.mean(p == y), 100 * np.mean(GM.GROUP_OF[p] == GM.GROUP_OF[y])
 
 
+def balanced(p, y):
+    """Balanced accuracy: the mean over the classes present of each class's accuracy (every class
+    counts equally, so the long rest periods do not dominate)."""
+    return 100 * np.mean([np.mean(p[y == c] == c) for c in np.unique(y)])
+
+
+# ------------------------------------------------------------------ strength-gate threshold rules
+# All computed by the microcontroller at calibration from the user's calibration windows: strength
+# sums R (rest windows Rr, gesture windows Rg). The chip only compares R < T_REST.
+def t_rule(rule, Rr, Rg):
+    Rr = np.asarray(Rr, np.float64)
+    Rg = np.asarray(Rg, np.float64)
+    if rule == "team":                                      # golden_model.calibrate_t_rest (OPEN-Q4)
+        return GM.calibrate_t_rest(Rr, C, WIN)[0]
+    if rule == "off":
+        return 0
+    if rule == "geo_nz":                                    # geometric mean of the non-zero rest windows
+        nz = Rr[Rr > 0]
+        return int(np.ceil(np.exp(np.mean(np.log(nz))))) if len(nz) else 0
+    if rule.startswith("mean*"):
+        return int(np.ceil(Rr.mean() * float(rule[5:])))
+    if rule.startswith("median*"):
+        return int(np.ceil(np.median(Rr) * float(rule[7:])))
+    if rule.startswith("pct"):
+        return int(np.ceil(np.percentile(Rr, float(rule[3:]))))
+    if rule == "mid":                                       # between rest and the weak end of the gestures
+        return int(np.ceil(np.sqrt(max(np.median(Rr), 1) * max(np.percentile(Rg, 10), 1))))
+    raise ValueError(rule)
+
+
+RULES = (["team", "off", "geo_nz"] + [f"mean*{m}" for m in (0.5, 1, 1.5, 2, 3)]
+         + [f"median*{m}" for m in (1, 1.5, 2, 3)] + [f"pct{q}" for q in (90, 95, 99)] + ["mid"])
+
+
 class Fold:
     """Everything for one held-out user that does not depend on the repetitions chosen."""
 
@@ -222,13 +262,20 @@ class Fold:
         self.t0, _ = GM.calibrate_t_rest(Ra[ya == GM.REST], C, WIN)
         self.reps = sorted(set(W[user][3][W[user][3] > 0].tolist()))
 
-    def calibrated(self, cal_reps, share):
+    def calibrated(self, cal_reps, share, gate="team"):
         F, R, y = labelled(*self.W[self.user], cal_reps)
         mu = centre(F, y)
         user = GM.class_stats(GM.requant(F, mu, self.k), y)
         stats = self.gen if share == 0 else GM.blend(self.gen, user, share)
-        t_rest, n0 = GM.calibrate_t_rest(R[y == GM.REST], C, WIN)
-        return dict(mq=fit(stats), mu=mu, k=self.k, t_rest=t_rest, shift=self.shift)
+        Rr, Rg = R[y == GM.REST], R[y != GM.REST]
+        return dict(mq=fit(stats), mu=mu, k=self.k, t_rest=t_rule(gate, Rr, Rg), shift=self.shift,
+                    Rr=Rr, Rg=Rg)
+
+    def predict(self, m, reps):
+        """Decisions WITHOUT the gate, the strength sums and the labels on these repetitions."""
+        F, R, y = labelled(*self.W[self.user], reps)
+        p = GM.processor_predict(m["mq"], GM.requant(F, m["mu"], m["k"]), None)
+        return p, R, y
 
     def general(self):
         return dict(mq=self.mq0, mu=self.mu0, k=self.k0, t_rest=self.t0, shift=self.shift)
@@ -243,13 +290,17 @@ def summary(D):
     users = sorted(D.files)
     base, val, test = [], {s: [] for s in SHARES}, {s: [] for s in SHARES}
     gbase, gtest = [], {s: [] for s in SHARES}
+    bbase, btest = [], {s: [] for s in SHARES}
     for u in users:
         f = Fold(D, u)
         reps = f.reps
         assert len(reps) >= 3, f"subject {u}: repetitions {reps}"
         b_u, v_u, t_u, gb_u, gt_u = [], {s: [] for s in SHARES}, {s: [] for s in SHARES}, [], {s: [] for s in SHARES}
+        bb_u, bt_u = [], {s: [] for s in SHARES}
         for i in range(len(reps)):
             t, v, cal = reps[i], reps[(i + 1) % len(reps)], [reps[(i + 2) % len(reps)]]
+            pg, Rg_, yg = f.predict(f.general(), [t])
+            bb_u.append(balanced(np.where(Rg_ < f.general()["t_rest"], GM.REST, pg), yg))
             a, g = f.acc(f.general(), [t])
             b_u.append(a); gb_u.append(g)
             for s in SHARES:
@@ -257,9 +308,12 @@ def summary(D):
                 v_u[s].append(f.acc(m, [v])[0])
                 a, g = f.acc(m, [t])
                 t_u[s].append(a); gt_u[s].append(g)
-        base.append(np.mean(b_u)); gbase.append(np.mean(gb_u))
+                pt, Rt, yt = f.predict(m, [t])
+                bt_u[s].append(balanced(np.where(Rt < m["t_rest"], GM.REST, pt), yt))
+        base.append(np.mean(b_u)); gbase.append(np.mean(gb_u)); bbase.append(np.mean(bb_u))
         for s in SHARES:
             val[s].append(np.mean(v_u[s])); test[s].append(np.mean(t_u[s])); gtest[s].append(np.mean(gt_u[s]))
+            btest[s].append(np.mean(bt_u[s]))
         print(f"user {u:2d} (filter shift {f.shift}): no calibration {base[-1]:5.1f} %   method C: "
               + "  ".join(f"s={s:.1f} {test[s][-1]:5.1f}" for s in SHARES), flush=True)
     best = max(SHARES, key=lambda s: np.mean(val[s]))
@@ -270,25 +324,89 @@ def summary(D):
                method_c=[float(a.mean()), float(ci(a))],
                no_calibration_group=[float(np.mean(gbase)), float(ci(gbase))],
                method_c_group=[float(np.mean(gtest[best])), float(ci(gtest[best]))],
+               no_calibration_balanced=[float(np.mean(bbase)), float(ci(bbase))],
+               method_c_balanced=[float(np.mean(btest[best])), float(ci(btest[best]))],
                per_share_validation={str(s): float(np.mean(val[s])) for s in SHARES})
     print(f"\nshare chosen on the validation repetitions: {best}")
     print(f"{len(users)} subjects, 11 classes (10 gestures + Rest), window accuracy of the chip's decision:")
     print(f"  no calibration      : {b.mean():5.2f} % +/- {ci(b):.2f}   groups {np.mean(gbase):5.2f} % +/- {ci(gbase):.2f}")
     print(f"  method C, 1 rep     : {a.mean():5.2f} % +/- {ci(a):.2f}   groups {np.mean(gtest[best]):5.2f} % +/- {ci(gtest[best]):.2f}")
+    print(f"  balanced accuracy   : no calibration {np.mean(bbase):5.2f} % +/- {ci(bbase):.2f}, method C "
+          f"{np.mean(btest[best]):5.2f} % +/- {ci(btest[best]):.2f}   (every class counts equally)")
     print(f"  gain {(a - b).mean():+.2f} points, {int((a > b).sum())} of {len(a)} users improve")
     Path("summary_v3.json").write_text(json.dumps(out, indent=1))
     print("saved summary_v3.json")
 
 
+# ------------------------------------------------------------------ strength-gate rules
+def gates(D, share):
+    """Every T_REST rule on every subject and rotation (method C, this share); chosen on validation."""
+    users = sorted(D.files)
+    keys = ("acc", "bal", "grp", "rest_caught", "gest_forced")
+    res = {r: {"val": [], **{k: [] for k in keys}} for r in RULES}
+    conf = {r: np.zeros((len(USED), len(USED))) for r in RULES}
+    pos = {c: i for i, c in enumerate(USED)}
+    for u in users:
+        f = Fold(D, u)
+        reps = f.reps
+        per = {r: {"val": [], **{k: [] for k in keys}} for r in RULES}
+        for i in range(len(reps)):
+            t, v, cal = reps[i], reps[(i + 1) % len(reps)], [reps[(i + 2) % len(reps)]]
+            m = f.calibrated(cal, share)
+            pv, Rv, yv = f.predict(m, [v])
+            pt, Rt, yt = f.predict(m, [t])
+            for r in RULES:
+                T = t_rule(r, m["Rr"], m["Rg"])
+                gv = np.where(Rv < T, GM.REST, pv)
+                gt = np.where(Rt < T, GM.REST, pt)
+                per[r]["val"].append(balanced(gv, yv))
+                per[r]["acc"].append(100 * np.mean(gt == yt))
+                per[r]["bal"].append(balanced(gt, yt))
+                per[r]["grp"].append(100 * np.mean(GM.GROUP_OF[gt] == GM.GROUP_OF[yt]))
+                rest, gest = yt == GM.REST, yt != GM.REST
+                per[r]["rest_caught"].append(100 * np.mean(Rt[rest] < T) if rest.any() else 0)
+                per[r]["gest_forced"].append(100 * np.mean(Rt[gest] < T) if gest.any() else 0)
+                for a, b in zip(yt, gt):
+                    conf[r][pos[a], pos[b]] += 1
+        for r in RULES:
+            for k in per[r]:
+                res[r][k].append(np.mean(per[r][k]))
+        print(f"user {u:2d}: balanced accuracy  " + "  ".join(f"{r} {res[r]['bal'][-1]:.1f}" for r in
+                                                              ("team", "off", "mean*1.5", "median*2", "mid")), flush=True)
+    ci = lambda x: 1.96 * np.std(x, ddof=1) / np.sqrt(len(x)) if len(x) > 1 else 0.0
+    best = max(RULES, key=lambda r: np.mean(res[r]["val"]))
+    print(f"\n{len(users)} subjects, method C (share {share}), test repetitions; chosen on VALIDATION balanced accuracy: {best}")
+    print(f"{'rule':10s} {'valid.bal':>9s} {'window acc':>14s} {'balanced acc':>14s} {'groups':>14s} "
+          f"{'rest caught':>11s} {'gesture forced':>14s}")
+    for r in RULES:
+        z = res[r]
+        print(f"{r:10s} {np.mean(z['val']):8.2f}% {np.mean(z['acc']):7.2f}% +/-{ci(z['acc']):4.2f} "
+              f"{np.mean(z['bal']):7.2f}% +/-{ci(z['bal']):4.2f} {np.mean(z['grp']):7.2f}% +/-{ci(z['grp']):4.2f} "
+              f"{np.mean(z['rest_caught']):10.1f}% {np.mean(z['gest_forced']):13.2f}%" + ("   <- chosen" if r == best else ""))
+    names = [GM.LABELS[c][:12] for c in USED]
+    for r in dict.fromkeys([best, "team", "off"]):
+        cm = conf[r] / conf[r].sum(1, keepdims=True) * 100
+        print(f"\nconfusion matrix, rule {r} (rows = true class, % of its test windows, all subjects):")
+        print(" " * 13 + "".join(f"{n[:6]:>7s}" for n in names))
+        for i, n in enumerate(names):
+            print(f"{n:13s}" + "".join(f"{v:7.1f}" for v in cm[i]))
+    out = dict(share=share, chosen=best, rules={r: {k: [float(np.mean(v)), float(ci(v))] for k, v in res[r].items()}
+                                                 for r in RULES},
+               confusion_chosen=conf[best].tolist(), classes=[GM.LABELS[c] for c in USED])
+    Path("gates_v3.json").write_text(json.dumps(out, indent=1))
+    print("saved gates_v3.json")
+
+
 # ------------------------------------------------------------------ the simulation case
-def case(D, user, test_rep, share, out_dir):
+def case(D, user, test_rep, share, out_dir, gate="team"):
     f = Fold(D, user)
     assert test_rep in f.reps, f"subject {user} has repetitions {f.reps}"
     cal = [f.reps[(f.reps.index(test_rep) + 1) % len(f.reps)]]
-    m = f.calibrated(cal, share)
+    m = f.calibrated(cal, share, gate)
     acc_c, grp_c = f.acc(m, [test_rep])
     acc_0, grp_0 = f.acc(f.general(), [test_rep])
-    print(f"subject {user}, test repetition {test_rep}, calibration repetition {cal}, share {share}, filter shift "
+    print(f"subject {user}, test repetition {test_rep}, calibration repetition {cal}, share {share}, gate rule "
+          f"{gate} (T_REST {m['t_rest']}), filter shift "
           f"{m['shift']}: whole test repetition {acc_c:.1f} % (groups {grp_c:.1f} %); without calibration "
           f"{acc_0:.1f} % (groups {grp_0:.1f} %)")
     # the slice: 0.5 s warm-up rest, then for every gesture 0.5 s rest + its first 1.5 s
@@ -311,7 +429,7 @@ def case(D, user, test_rep, share, out_dir):
     fn = out / f"ninapro_s{user}_r{test_rep}.npz"
     np.savez_compressed(fn, codes=codes_s.astype(np.int32), labels=lab_s.astype(np.int16), mu=m["mu"], k=m["k"],
                         filt_shift=m["shift"], t_rest=m["t_rest"], Wq=Wq, bq=bq, e=e, cls=cls,
-                        subject=user, test_rep=test_rep, cal_reps=np.array(cal), share=share,
+                        subject=user, test_rep=test_rep, cal_reps=np.array(cal), share=share, gate=gate,
                         acc_whole_rep=acc_c, grp_whole_rep=grp_c, acc_whole_rep_nocal=acc_0,
                         grp_whole_rep_nocal=grp_0)
     print(f"saved {fn}: {len(codes_s) / 1000:.1f} s of EMG ({len(codes_s) // B} read-outs), 12 electrodes, "
@@ -326,18 +444,27 @@ def main():
     ap.add_argument("--test", type=int)
     ap.add_argument("--rep", type=int, default=3)
     ap.add_argument("--share", type=float, default=None)
+    ap.add_argument("--gates", action="store_true")
+    ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: the one chosen by --gates)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
     D = Data(a.data, a.cache)
     if a.summary:
         summary(D)
+    share = a.share
+    if share is None:
+        js = Path("summary_v3.json")
+        share = json.loads(js.read_text())["share"] if js.exists() else 0.8
+        print(f"share {share} ({'from summary_v3.json' if js.exists() else 'default; run --summary to choose it'})")
+    if a.gates:
+        gates(D, share)
     if a.test is not None:
-        share = a.share
-        if share is None:
-            js = Path("summary_v3.json")
-            share = json.loads(js.read_text())["share"] if js.exists() else 0.8
-            print(f"share {share} ({'from summary_v3.json' if js.exists() else 'default; run --summary to choose it'})")
-        case(D, a.test, a.rep, share, a.out)
+        gate = a.gate
+        if gate is None:
+            jg = Path("gates_v3.json")
+            gate = json.loads(jg.read_text())["chosen"] if jg.exists() else "team"
+            print(f"gate rule {gate} ({'from gates_v3.json' if jg.exists() else 'default; run --gates to choose it'})")
+        case(D, a.test, a.rep, share, a.out, gate)
 
 
 if __name__ == "__main__":

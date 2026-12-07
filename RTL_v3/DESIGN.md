@@ -123,7 +123,31 @@ FPGA (Phase 5).
 | 4a | Colab | `tb/make_case_v3.py --test S --rep R` | case file: 0.5 s warm-up + 0.5 s rest and 1.5 s of each gesture of repetition R; codes, labels, mu', k, filter shift, T_REST, model, golden accuracy on the whole repetition |
 | 4b | laptop | `tb/test_chip_ninapro.py` (`run_test_ninapro.sh`) | the case through 2 chips (8+4) and 3 chips (4+4+4): every chip's features = `ChipRef`, every decision = `chain_decide` = `processor_predict`, confirm-4; accuracy on the slice |
 
-NinaPro needs registration: case files, the cache and `summary_v3.json` stay out of git (`.gitignore`).
+Results (7 Dec 2026):
+
+| | Gestures (11 classes, window accuracy) | Groups (6 + Rest) |
+|---|---|---|
+| 40 subjects, LOSO, no calibration | 44.9 % +/- 4.8 | 50.9 % +/- 4.7 |
+| 40 subjects, LOSO, method C, 1 repetition, share 0.8 (chosen on validation) | **70.1 % +/- 3.3** (38 of 40 users improve) | **73.3 % +/- 3.0** |
+| Subject 1, whole test repetition 3, method C | 86.8 % | 88.3 % |
+| Subject 1, the 20.5 s slice, on 2 chips (8+4) and on 3 chips (4+4+4) in simulation | 63.3 % (identical on both) | 68.5 % |
+
+* The chips are **bit-exact on real EMG**: 820 (2 chips) and 1,230 (3 chips) feature read-outs = `ChipRef`,
+  400 decisions on the head = `chain_decide` = `processor_predict`, confirm-4 = `ConfirmState`.
+* The slice is lower than the whole repetition because it holds the first 1.5 s of every gesture (the
+  onset, with 150 ms windows straddling rest and movement) and little steady state.
+* **Finding: the strength gate is inactive with the team's T_REST rule** (`calibrate_t_rest`, OPEN-Q4):
+  subject 1 gets T_REST = 15 while its rest windows have strength sums of median 167 and its gesture
+  windows median 1,129; the gate catches 4 of 82 rest windows. The geometric mean is pulled down by
+  near-zero calibration windows. Rest is still recognised by the model's Rest row. T_REST is computed by
+  the microcontroller at calibration (decision 7 Dec 2026: calibration stays on the microcontroller, the
+  chip is unchanged), so the rule is chosen by measurement: `make_case_v3.py --gates` compares 15 rules
+  (team, off, geometric mean without zeros, mean x 0.5-3, median x 1-3, 90/95/99th percentile, midpoint
+  rest / gestures) on all subjects, chosen on the validation repetitions by balanced accuracy, with
+  confusion matrices. `--summary` now also reports balanced accuracy (every class counts equally:
+  rest is about half of every DB2 session).
+
+NinaPro needs registration: case files, the cache, `summary_v3.json` and `gates_v3.json` stay out of git (`.gitignore`).
 `tb/fake_db2.py` makes synthetic files in the DB2 format, so the whole path can be dry-run without
 the dataset (`bash run_test_ninapro.sh dry`).
 
@@ -190,7 +214,8 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 | 3c | `tb/test_chip_chain.py` (`tb/tb_chip_chain.v`): 2 and 3 complete chips, each with its own Verilog ADS1299, one MCU with a CS per board; splits 8+4, 4+4+4, 8+8+8, 8+2+2: armed boards wait for the head, every board's START at the same instants, ADS1299 rules kept, places found, MISO shared without a clash, every decision of the head = `chain_decide` over all electrodes = `processor_predict` (strength gate on the summed strength), confirm-2 = `ConfirmState`, no decision from other boards; a board not armed: no decision, the head sets chain_stall. The same 12 electrodes split 8+4 and 4+4+4 give identical decisions | all pass |
 | 3c | `tb/mutation_check.py top`, `spi_slave`, `top_chain`: 10 planted wiring bugs (strength not sent, warm-up decides, feature copy not written, Stage 3 not started, stall always, 0x7E8 order, board runs unarmed, no common run, chain position swapped, MISO driven while CS high) | all caught |
 
-| 4 | `run_test_ninapro.sh dry` (synthetic DB2-format data, 3 s, 2 chips) and a 20.5 s synthetic case on 2 chips (8+4) and 3 chips (4+4+4): features of every chip = `ChipRef` ("target": filter on, B 50, N 3, warm-up 10), every decision = `chain_decide` = `processor_predict`, confirm-4. Real NinaPro: pending (Colab) | synthetic: all pass |
+| 4 | `run_test_ninapro.sh dry` (synthetic DB2-format data, 3 s, 2 chips) and a 20.5 s synthetic case on 2 chips (8+4) and 3 chips (4+4+4): features of every chip = `ChipRef` ("target": filter on, B 50, N 3, warm-up 10), every decision = `chain_decide` = `processor_predict`, confirm-4 | all pass |
+| 4 | **Real NinaPro DB2**, subject 1 repetition 3 (method C), 20.5 s on 2 chips (8+4) and 3 chips (4+4+4): 820 / 1,230 feature read-outs = `ChipRef`, 400 decisions = `processor_predict`, confirm-4 = `ConfirmState`, ADS1299 rules kept | all pass (bit-exact) |
 
 ## Open items
 
