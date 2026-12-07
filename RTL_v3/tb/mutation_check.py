@@ -4,8 +4,9 @@ A test that passes a planted bug would not catch that kind of mistake. Phase 2 (
 
     python3 tb/mutation_check.py lda_mac          (from RTL_v3/)
 
-For each mutation: copy the block to tb/mut/<name>/, replace one exact piece of code (it must occur
-exactly once), run the unit test on the copy with EMG_TRIALS=60, and print CAUGHT or MISSED.
+For each mutation: copy every RTL file to tb/mut/<name>/, replace one exact piece of code in the block
+(it must occur exactly once), run the block's test on the copy with EMG_TRIALS=60, and print CAUGHT or
+MISSED. (All files are copied because the ADS1299 link, spi_adc, is tested inside the whole chip.)
 Ends with "ALL CAUGHT" or the list of missed mutations.
 """
 import os
@@ -57,6 +58,24 @@ BLOCKS = {
         ("total index off by one",
          "tot_idx   <= word;", "tot_idx   <= word + 4'd1;"),
     ]),
+    # Phase 3a: the ADS1299 link on one 1 MHz clock, tested in the whole chip with the Verilog ADS1299
+    # model (tb/test_emg_chain.py), which checks every datasheet timing rule
+    "spi_adc": ("emg_spi_adc.v", "test_emg_chain.py", [
+        ("CS_N raised 1 us after the last SCLK (needs >= 4 tCLK = 1.95 us)",
+         "parameter integer CS_HOLD    = 3,", "parameter integer CS_HOLD    = 1,"),
+        ("status word not skipped",
+         "in_status  <= 1'b1;                // the frame starts", "in_status  <= 1'b0;                // the frame starts"),
+        ("read stops one channel early",
+         "if (ch == n_ch - 1'b1) begin", "if (ch == n_ch - 2'd2) begin"),
+        ("code -> INT8 shift setting ignored",
+         "sh         <= sh_eff;", "sh         <= 5'd0;"),
+        ("command bytes not sent on DIN",
+         "adc_mosi <= cmd_sr[7];", "adc_mosi <= 1'b0;"),
+        ("dead check never armed (every channel dead)",
+         "have_prev[ch]           <= 1'b1;", "have_prev[ch]           <= 1'b0;"),
+        ("DRDY_N rising edge taken for the falling edge",
+         "wire drdy_fall = drdy_d & ~drdy_s;", "wire drdy_fall = ~drdy_d & drdy_s;"),
+    ]),
     "head_decide": ("emg_head_decide.v", "test_head_decide.py", [
         ("row shift ignored",
          "wire signed [XB-1:0] x      = x_ext <<< sh_cur;", "wire signed [XB-1:0] x      = x_ext;"),
@@ -94,6 +113,8 @@ def main():
         if d.exists():
             shutil.rmtree(d)
         d.mkdir(parents=True)
+        for f in RTL.glob("*.v"):
+            shutil.copy(f, d / f.name)
         (d / src_name).write_text(src.replace(old, new))
         env = dict(os.environ, EMG_TRIALS="60")
         out = subprocess.run([sys.executable, str(TB / test), str(d)], cwd=RTL, env=env,

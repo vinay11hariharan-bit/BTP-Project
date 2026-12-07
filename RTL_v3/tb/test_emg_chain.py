@@ -1,5 +1,13 @@
 """
-Chip testbench with a chain of ADS1299 models: emg_top + NPOD copies of tb/ads1299_model.v.
+Chip testbench with a Verilog ADS1299 model: emg_top + tb/ads1299_model.v (tb/tb_chain.v).
+
+v3, Phase 3a (6 Dec 2026, DESIGN.md D2, D7, D8): ONE ADS1299 per board (no daisy chain; more
+electrodes = more boards) and ONE 1 MHz clock. --pods and --cfg-dev-ch are gone; --pod-ch picks the
+device (ADS1299 / -6 / -4) and --channels C = 1..8. The ADS1299 is read at SCLK = 500 kHz, so a
+frame of 8 channels takes 432 us after the 504.4 us conversion. --t-conv checks the margin: 517 us
+(the ADS1299's internal clock 2.5 % slow, its worst case over temperature) must pass.
+(The file keeps its name: "chain" here is the test's old name for the ADC daisy chain, not the
+board chain.)
 
 Reuses the training, config loading, ADS1299 setup commands and golden model of
 test_emg_top.py. The simulated top level is `tb` (tb/tb_chain.v). The chip itself sends the
@@ -27,10 +35,8 @@ Checks, in order. A failure names the first one that disagrees.
 
 Faults and edge cases you can inject (the golden model is fed what the chip should receive,
 so Stages 1-3 stay bit-exact; the LDA itself was trained on clean data):
-  --channels C   larger than the electrodes in the chain: a device is missing. Its data read
-                 as 0 and its status word as 0000, so link_err and chan_fault must go to 1
-  --cfg-dev-ch N chip told N channels per device. If N differs from --pod-ch the status words
-                 land in the wrong place, so link_err must go to 1. 0 or above 8 must act as 8
+  --channels C   larger than the device's electrodes (e.g. --pod-ch 4 --channels 8): the channels
+                 beyond the device read as 0 every sample, so they must be flagged dead
   --shift S      above 16 must act as 16
   --stuck LIST   electrodes stuck at the rail: the same 24-bit code every sample, the most negative
                  code for even and the most positive for odd channels (a saturated amplifier).
@@ -50,27 +56,28 @@ so Stages 1-3 stay bit-exact; the LDA itself was trained on clean data):
                  must turn on about 1 ms later and turn off again at the next clean decision
   --no-drdy      DRDY_N never falls: the status setting (0x7FA, read over SPI) must show link_err
                  within one sample period, and no frame may come out
-  --late-drdy    DRDY_N 15 us before the next sample, so the read cannot finish: every sample is
+  --late-drdy    DRDY_N 60 us before the next sample, so the read cannot finish: every sample is
                  lost, link_err must show in the status and no frame may come out
-  --bad-c        writes C = 0, 25, 31 and 40: each must raise the settings-error flag and the start
+  --bad-c        writes C = 0, 9, 25 and 31: each must raise the settings-error flag and the start
                  must be refused; a valid C then clears it and the normal start runs; finally
-                 C = 30 written in the middle of an ADS1299 read must stop the core without
+                 C = 12 written in the middle of an ADS1299 read must stop the core without
                  breaking any ADS1299 rule
   (The old --cmd-gap test is gone: settings now arrive over SPI, one write per ~230 us, so the
   setup command bytes can no longer come faster than the 10 us the chip needs.)
 
 Run (from the RTL folder):
-  python tb/test_emg_chain.py                                1 device x 8, C = 8
-  python tb/test_emg_chain.py --pods 3                       3 x 8, C = 24
-  python tb/test_emg_chain.py --pods 4 --pod-ch 4 --channels 14   ADS1299-4, last device partly read
-  python tb/test_emg_chain.py --pods 1 --channels 16         device missing
-  python tb/test_emg_chain.py --pods 3 --leadoff 4,9 --stuck 16,17 --quiet 2
+  python tb/test_emg_chain.py                                ADS1299 (8 electrodes), C = 8
+  python tb/test_emg_chain.py --pod-ch 4                     ADS1299-4, C = 4
+  python tb/test_emg_chain.py --pod-ch 6 --channels 5        ADS1299-6, read partly
+  python tb/test_emg_chain.py --pod-ch 4 --channels 8        channels 4-7 missing: flagged dead
+  python tb/test_emg_chain.py --t-conv 517000                ADS1299 clock 2.5 % slow: must pass
+  python tb/test_emg_chain.py --leadoff 4 --stuck 6,7 --quiet 2
   python tb/test_emg_chain.py --frozen-low8 3 --dead-low8     dead rule 1: channel 3 is dead
   python tb/test_emg_chain.py --drop-frame 150
   python tb/test_emg_chain.py --no-drdy
-  python tb/test_emg_chain.py --t-d 130                      too slow a DOUT: must FAIL
+  python tb/test_emg_chain.py --t-d 1100                     DOUT later than the sampling edge: must FAIL
 Options:
-  --pods N, --pod-ch N (8, 6 or 4), --channels C (1..24), --cfg-dev-ch N (0..15), --shift S (0..31)
+  --pod-ch N (8, 6 or 4), --channels C (1..8), --shift S (0..31)
   --stuck, --quiet, --frozen-low8, --leadoff LIST, --dead-low8, --filter, --leadoff-frames A-B, --drop-frame N
   --no-drdy, --late-drdy, --cmd-gap US, --bad-c
   --t-conv, --t-h, --t-d, --t-csdod, --t-csdoz (ns, defaults in tb/tb_chain.v)
@@ -90,13 +97,13 @@ from cocotb.triggers import FallingEdge, RisingEdge, ReadOnly, Timer, ValueChang
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lda_golden_model as G                                                    # noqa: E402
-from test_emg_top import (STRIDES, CLK_SYS_NS, CLK_SPI_NS, SHIFT, ADC_SETUP,    # noqa: E402
+from test_emg_top import (STRIDES, CLK_SYS_NS, SHIFT, ADC_SETUP,                # noqa: E402
                           build_case, load_config, sval, int8_to_codes, frame_reader, frame_diff)
 from mcu_model import Mcu, expected_frame, flags_byte, FLAG_LINK, FLAG_CFG, FLAG_OVERRUN   # noqa: E402
 
-SETUP_REGS = dict(config1=0x91, config3=0xE0, config4=0x0A, loff_sensp=0xFF, loff_sensn=0xFF)
-LATE_T_CONV_NS = 985_000.0            # --late-drdy: DRDY 15 us before the next sample (1000 us period);
-                                      # a read needs ~55 us at 8 channels, so every read is cut off
+SETUP_REGS = dict(config1=0xD1, config3=0xE0, config4=0x0A, loff_sensp=0xFF, loff_sensn=0xFF)
+LATE_T_CONV_NS = 940_000.0            # --late-drdy: DRDY 60 us before the next sample (1000 us period);
+                                      # a read needs ~436 us at 8 channels, so every read is cut off
 
 
 def channel_list(text):
@@ -122,44 +129,22 @@ def inject(stream, stuck, quiet):
     return elec
 
 
-def status_words(pods, pch, leadoff):
-    """24-bit status word of each device: 1100, LOFF_STATP, LOFF_STATN, 0000."""
-    out = []
-    for d in range(pods):
-        lp = sum(1 << i for i in range(pch) if d * pch + i in leadoff and (d * pch + i) % 2 == 0)
-        ln = sum(1 << i for i in range(pch) if d * pch + i in leadoff and (d * pch + i) % 2 == 1)
-        out.append(0xC00000 | lp << 12 | ln << 4)
-    return out
+def status_word(pch, leadoff):
+    """24-bit status word of the device: 1100, LOFF_STATP, LOFF_STATN, 0000."""
+    lp = sum(1 << i for i in range(pch) if i in leadoff and i % 2 == 0)
+    ln = sum(1 << i for i in range(pch) if i in leadoff and i % 2 == 1)
+    return 0xC00000 | lp << 12 | ln << 4
 
 
-def chip_reference(codes, status, pch, C, dev_ch, shift):
-    """How the chip should parse one frame: the devices send status + pch codes each, then the
-    chain input gives 0s. The chip reads ceil(C / dev_ch) groups of (status, dev_ch channels),
-    stopping after channel C-1. Returns (INT8 per channel, lead-off per channel, header error,
-    signed 24-bit code per channel)."""
-    stream = []
-    for d, st in enumerate(status):
-        stream += [st] + [int(v) & 0xFFFFFF for v in codes[d * pch:(d + 1) * pch]]
-    pos, q8, lo, hdr_err, c24 = 0, [], [0] * C, False, []
-
-    def word():
-        nonlocal pos
-        w = stream[pos] if pos < len(stream) else 0
-        pos += 1
-        return w
-
-    for g in range(-(-C // dev_ch)):
-        st = word()
-        hdr_err |= (st >> 20) != 0xC
-        for i in range(dev_ch):
-            if g * dev_ch + i < C:
-                lo[g * dev_ch + i] = (st >> (12 + i) & 1) | (st >> (4 + i) & 1)
-        for i in range(dev_ch):
-            if g * dev_ch + i >= C:
-                break
-            w = word()
-            c24.append(w - (1 << 24) if w >> 23 else w)
-            q8.append(int(G.ads_code_to_int8(c24[-1], shift)))
+def chip_reference(codes, status, pch, C, shift):
+    """How the chip should parse one frame: the device sends its status word and pch codes, then
+    0s (its DAISY_IN is tied to 0). The chip reads the status word and C channels. Returns (INT8
+    per channel, lead-off per channel, header error, signed 24-bit code per channel)."""
+    words = [int(v) & 0xFFFFFF for v in codes[:pch]] + [0] * max(0, C - pch)
+    hdr_err = (status >> 20) != 0xC
+    lo = [(status >> (12 + i) & 1) | (status >> (4 + i) & 1) for i in range(C)]
+    c24 = [w - (1 << 24) if w >> 23 else w for w in words[:C]]
+    q8 = [int(G.ads_code_to_int8(v, shift)) for v in c24]
     return q8, lo, hdr_err, c24
 
 
@@ -190,15 +175,24 @@ async def miso_watch(dut, bad):
     adc = dut.u_top.u_adc
     while True:
         await FallingEdge(dut.adc_sclk)
-        if str(adc.en_s.value) == "1" and str(dut.adc_cs_n.value) == "0" and not dut.adc_miso.value.is_resolvable:
+        if str(adc.en.value) == "1" and str(dut.adc_cs_n.value) == "0" and not dut.adc_miso.value.is_resolvable:
             bad.append((get_sim_time("ns"), str(dut.adc_miso.value)))
+
+
+async def read_timing(dut, ends):
+    """D7 margin: for every data read, the time from START rising to CS_N rising (the read is done)."""
+    while True:
+        await RisingEdge(dut.adc_convst)
+        t0 = get_sim_time("ns")
+        await RisingEdge(dut.adc_cs_n)
+        ends.append(get_sim_time("ns") - t0)
 
 
 async def link_monitor(dut, frames):
     """Record rx_flat, lo_flat and hdr_err each time the chip publishes a frame."""
     adc = dut.u_top.u_adc
     while True:
-        await ValueChange(adc.frame_tog)
+        await RisingEdge(adc.frame_done)
         await ReadOnly()
         frames.append((str(adc.rx_flat.value), str(adc.lo_flat.value), str(adc.hdr_err.value)))
 
@@ -242,7 +236,7 @@ async def monitor(dut, log):
 
 
 def check_devices(dut, pods, tag, rules=True):
-    """Every device obeyed the datasheet rules and holds the setup registers."""
+    """The device obeyed the datasheet rules and holds the setup registers (pods = 1 in v3)."""
     viol = [int(dut.pod_viol.value) >> (32 * k) & 0xFFFFFFFF for k in range(pods)]
     if rules:
         assert not any(viol), f"{tag}: ADS1299 RULES broken, violations per device {viol} (see the messages above)"
@@ -270,7 +264,7 @@ async def cfg_we_time(dut, box, cs):
 
 
 async def bad_c_test(dut, mcu, C, mu, k, pods, tag, codes, loff):
-    """C outside 1..24 must raise the settings-error flag and keep the core from starting; a valid
+    """C outside 1..8 (one ADS1299) must raise the settings-error flag and keep the core from starting; a valid
     C clears it; a bad C written during an ADS1299 read stops the core, and the read it cuts short
     keeps the ADS1299 rules. Everything over SPI (step 3)."""
     conv, frames, we_t, we_cs = [0], [], [], []
@@ -279,7 +273,7 @@ async def bad_c_test(dut, mcu, C, mu, k, pods, tag, codes, loff):
     cocotb.start_soon(feed_devices(dut, codes, loff, -1, [], {}))
     cocotb.start_soon(cfg_we_time(dut, we_t, we_cs))
     done, lat = [], None
-    for bad in (0, 25, 31, 40):
+    for bad in (0, 9, 25, 31):
         t0 = get_sim_time("ns")
         await mcu.write(0x7F0, bad)
         lat = lat or (we_t[-1] - t0)                                    # SPI write: start -> register write
@@ -302,7 +296,7 @@ async def bad_c_test(dut, mcu, C, mu, k, pods, tag, codes, loff):
     await FallingEdge(dut.adc_cs_n)
     await Timer(1_000_000 + 20_000 - lat, unit="ns")
     n_conv = conv[0]
-    await mcu.write(0x7F0, 30)
+    await mcu.write(0x7F0, 12)
     t_bad = we_t[-1]
     assert we_cs[-1] == "0", f"{tag}: test timing, the bad C did not land during an ADS1299 read (CS_N = {we_cs[-1]})"
     await Timer(3, unit="ms")
@@ -312,15 +306,15 @@ async def bad_c_test(dut, mcu, C, mu, k, pods, tag, codes, loff):
     check_devices(dut, pods, tag)                                       # no rule broken by the cut-short read
     dut._log.info(f"{tag}: C = {done} each raised the settings-error flag and the start was refused (no START, no "
                   f"frame, 3 ms each); C = {C} cleared it without starting by itself; the normal start then ran; "
-                  f"C = 30 written during an ADS1299 read (at {t_bad / 1e3:.0f} us) stopped the core with no "
+                  f"C = 12 written during an ADS1299 read (at {t_bad / 1e3:.0f} us) stopped the core with no "
                   f"ADS1299 rule broken (CS_N held low 3 us before release)")
 
 
 @cocotb.test()
 async def chain(dut):
     env = os.environ
-    C, pods, pch = int(env["EMG_CHANNELS"]), int(env["EMG_PODS"]), int(env["EMG_POD_CH"])
-    dev_ch, shift = int(env["EMG_CFG_DEV_CH"]), int(env["EMG_SHIFT"])
+    C, pods, pch = int(env["EMG_CHANNELS"]), 1, int(env["EMG_POD_CH"])     # one ADS1299 per board
+    shift = int(env["EMG_SHIFT"])
     stuck, quiet, leadoff, frozen = (channel_list(env.get(n, "")) for n in ("EMG_STUCK", "EMG_QUIET", "EMG_LEADOFF",
                                                                             "EMG_FROZEN"))
     low8 = env.get("EMG_DEAD_LOW8") == "1"
@@ -330,9 +324,8 @@ async def chain(dut):
     no_drdy, late = env.get("EMG_NO_DRDY") == "1", env.get("EMG_LATE") == "1"
     n_phys = pods * pch
     D = 5 * C
-    tag = f"{pods} device(s) x {pch} electrodes, C={C}"
+    tag = f"ADS1299{'' if pch == 8 else '-' + str(pch)} ({pch} electrodes), C={C}"
     missing = list(range(n_phys, C))
-    dev_eff = dev_ch if 1 <= dev_ch <= 8 else 8               # what the chip does with 0 / >8
     sh_eff = min(shift, 16)                                     # and with a shift above 16
 
     mu, k, stream = build_case(C, seed=C)                        # mu', k calibrated on clean data
@@ -351,21 +344,19 @@ async def chain(dut):
     fsh = G.filter_shift_for([codes[:, :max(m, 1)]]) if filt else None
     ref_sh = fsh if filt else sh_eff                             # the shift the chip's direct path uses
     lo_on = [lo_frames is None or i in lo_frames for i in range(len(codes))]
-    st_on, st_off = status_words(pods, pch, set(leadoff)), status_words(pods, pch, set())
+    st_on, st_off = status_word(pch, set(leadoff)), status_word(pch, set())
     lp = sum(1 << c for c in leadoff if c % 2 == 0)
     ln = sum(1 << c for c in leadoff if c % 2 == 1)
     loff = [(lp, ln) if on else (0, 0) for on in lo_on]
-    ref = [chip_reference(fc, st_on if on else st_off, pch, C, dev_eff, ref_sh) for fc, on in zip(codes, lo_on)]
-    faults = bool(stuck or quiet or frozen or leadoff or missing or dev_eff != pch or drop >= 0)
-    if faults or dev_ch != dev_eff or shift != sh_eff or low8 or filt:
+    ref = [chip_reference(fc, st_on if on else st_off, pch, C, ref_sh) for fc, on in zip(codes, lo_on)]
+    faults = bool(stuck or quiet or frozen or leadoff or missing or drop >= 0)
+    if faults or shift != sh_eff or low8 or filt:
         dut._log.info(f"{tag}: missing {missing}, stuck {stuck}, quiet {quiet}, low 8 bits frozen {frozen}, "
                       f"dead rule {int(low8)}, filter {'on, shift ' + str(fsh) if filt else 'off'}, lead-off {leadoff}"
                       f"{' in samples ' + str(lo_frames.start) + '-' + str(lo_frames.stop - 1) if lo_frames else ''}, "
-                      f"lost sample {drop if drop >= 0 else 'none'}, chip told {dev_ch} channels per device "
-                      f"(acts as {dev_eff}), shift {shift} (acts as {sh_eff})")
+                      f"lost sample {drop if drop >= 0 else 'none'}, shift {shift} (acts as {sh_eff})")
 
     cocotb.start_soon(Clock(dut.clk_sys, CLK_SYS_NS, unit="ns").start())
-    cocotb.start_soon(Clock(dut.clk_spi, CLK_SPI_NS, unit="ns").start())
     mcu = Mcu(dut)
     dut.arst_n.value = 0
     await Timer(5, unit="us")
@@ -392,12 +383,14 @@ async def chain(dut):
     sent, bad_miso, frames, events, mframes, rest_log = [], [], [], {}, [], []
     log = dict(xq=[], dead=[], done=0, link_rise=None)
     drdy_rises = [0]
+    read_end = []
+    cocotb.start_soon(read_timing(dut, read_end))
     cocotb.start_soon(feed_devices(dut, codes, loff, drop, sent, events))
     cocotb.start_soon(miso_watch(dut, bad_miso))
     cocotb.start_soon(link_monitor(dut, frames))
     cocotb.start_soon(monitor(dut, log))
     cocotb.start_soon(count_rises(dut.mcu_drdy, drdy_rises))
-    await load_config(mcu, C, mu, k, dev_ch=dev_ch, shift=fsh if filt else shift, setup=ADC_SETUP,
+    await load_config(mcu, C, mu, k, shift=fsh if filt else shift, setup=ADC_SETUP,
                       t_rest=t_rest, dead_low8=low8 or None, filt_on=filt or None)
     t_en = get_sim_time("ns")                                    # core_en is on
     check_devices(dut, pods, tag)
@@ -424,7 +417,7 @@ async def chain(dut):
         await RisingEdge(dut.adc_convst)
         if len(mframes) >= STRIDES:
             break
-    for _ in range(40):              # the last frame read takes up to 4 ms at C = 24 (126 bytes at 250 kHz)
+    for _ in range(40):              # the last frame read takes ~1.5 ms at C = 8 (46 bytes at 250 kHz)
         if len(mframes) >= STRIDES:
             break
         await Timer(500, unit="us")
@@ -487,8 +480,13 @@ async def chain(dut):
     assert not st & FLAG_OVERRUN, f"{tag}: overrun is set (an ADC frame arrived while Stage 1 was busy)"
     assert not st & FLAG_CFG, f"{tag}: settings error is set"
 
+    ok_reads = [t for t in read_end if t < 1e6]
+    assert ok_reads and max(ok_reads) < 1e6, f"{tag}: no ADS1299 read finished inside its sample period"
+    dut._log.info(f"{tag}: TIMING (D7): each ADS1299 read ended {min(ok_reads) / 1e3:.1f} - {max(ok_reads) / 1e3:.1f} us "
+                  f"after START, so {1000 - max(ok_reads) / 1e3:.1f} us were left before the next START "
+                  f"(conversion {float(dut.t_conv.value) / 1e3 if hasattr(dut, 't_conv') else 0:.1f} us)")
     n_sat = int(np.sum(((codes[:, :m] >> sh_eff) > 127) | ((codes[:, :m] >> sh_eff) < -128)))
-    dut._log.info(f"{tag}: {len(sent)} frames through the ADS1299 chain, devices configured by the chip, no "
+    dut._log.info(f"{tag}: {len(sent)} frames from the ADS1299, device configured by the chip, no "
                   f"datasheet rule broken, every MISO sample valid, every frame parsed right ({n_sat} saturated codes); "
                   f"x_q and dead_mask match for all {STRIDES} read-outs, and every SPI frame matches byte for byte "
                   f"(flags, dead mask, features, checksum) (B={G.SUB_WIN} N={G.N_BANKS} W={Wu})")
@@ -503,12 +501,10 @@ if __name__ == "__main__":
     import argparse
     from cocotb_tools.runner import Icarus, get_results
 
-    p = argparse.ArgumentParser(description="emg_top + ADS1299 chain testbench")
+    p = argparse.ArgumentParser(description="emg_top + ADS1299 model testbench (one device per board)")
     p.add_argument("rtl_dir", nargs="?", type=Path, default=Path(__file__).resolve().parents[1])
-    p.add_argument("--pods", type=int, default=1)
     p.add_argument("--pod-ch", type=int, default=8)
     p.add_argument("--channels", type=int, default=None)
-    p.add_argument("--cfg-dev-ch", type=int, default=None)
     p.add_argument("--shift", type=int, default=SHIFT)
     p.add_argument("--stuck", default="")
     p.add_argument("--quiet", default="")
@@ -526,19 +522,18 @@ if __name__ == "__main__":
     p.add_argument("--waves", action="store_true")
     a = p.parse_args()
 
-    n_phys = a.pods * a.pod_ch
+    n_phys = a.pod_ch
     C = a.channels if a.channels is not None else n_phys
-    dev_ch = a.cfg_dev_ch if a.cfg_dev_ch is not None else a.pod_ch
     stuck, quiet, leadoff = channel_list(a.stuck), channel_list(a.quiet), channel_list(a.leadoff)
     frozen = channel_list(a.frozen_low8)
     B, Wu = G.SUB_WIN, G.WARMUP
     n_frames = STRIDES * B + 2
-    if a.pods < 1 or a.pod_ch not in (4, 6, 8):
-        sys.exit("--pods must be at least 1 and --pod-ch 8, 6 or 4 (ADS1299, ADS1299-6, ADS1299-4)")
-    if not 1 <= C <= 24:
-        sys.exit(f"C = {C}: the chip reads 1..24 channels (CMAX = 24)")
-    if not 0 <= dev_ch <= 15 or not 0 <= a.shift <= 31:
-        sys.exit("--cfg-dev-ch must be 0..15 (4-bit register) and --shift 0..31 (5-bit register)")
+    if a.pod_ch not in (4, 6, 8):
+        sys.exit("--pod-ch must be 8, 6 or 4 (ADS1299, ADS1299-6, ADS1299-4)")
+    if not 1 <= C <= 8:
+        sys.exit(f"C = {C}: the chip reads 1..8 channels (one ADS1299 per board, CMAX = 8)")
+    if not 0 <= a.shift <= 31:
+        sys.exit("--shift must be 0..31 (5-bit register)")
     if len(set(stuck) | set(quiet) | set(frozen)) < len(stuck) + len(quiet) + len(frozen):
         sys.exit("a channel can have only one of --stuck, --quiet, --frozen-low8")
     for c in stuck + quiet + frozen:
@@ -556,12 +551,12 @@ if __name__ == "__main__":
         sys.exit(f"--drop-frame must be in {Wu * B}..{(STRIDES - 1) * B - 1}: after the warm-up, and with a "
                  f"decision after it (bank size {B}, warm-up {Wu})")
     if C > n_phys:
-        print(f"NOTE: C = {C} but the chain has only {n_phys} electrodes: channels {n_phys}..{C - 1} are missing")
+        print(f"NOTE: C = {C} but the device has only {n_phys} electrodes: channels {n_phys}..{C - 1} are missing")
 
     tb_dir = Path(__file__).resolve().parent
     rtl_dir = a.rtl_dir.resolve()
     sources = sorted(rtl_dir.glob("*.v")) + [tb_dir / "ads1299_model.v", tb_dir / "tb_chain.v"]
-    params = {"NPOD": a.pods, "PCH": a.pod_ch, "DRDY_MISSING": int(a.no_drdy)}
+    params = {"NPOD": 1, "PCH": a.pod_ch, "DRDY_MISSING": int(a.no_drdy)}
     for name in ("t_conv", "t_h", "t_d", "t_csdod", "t_csdoz"):
         val = getattr(a, name)
         if val is not None:
@@ -569,8 +564,8 @@ if __name__ == "__main__":
     if a.late_drdy:
         params["t_conv"] = LATE_T_CONV_NS
 
-    name = f"{a.pods}x{a.pod_ch}_C{C}" + "".join(f"_{n}{v:g}" for n, v in params.items() if n.startswith("t_"))
-    for label, val in (("cfg", a.cfg_dev_ch), ("sh", a.shift if a.shift != SHIFT else None),
+    name = f"1x{a.pod_ch}_C{C}" + "".join(f"_{n}{v:g}" for n, v in params.items() if n.startswith("t_"))
+    for label, val in (("sh", a.shift if a.shift != SHIFT else None),
                        ("drop", a.drop_frame if a.drop_frame >= 0 else None)):
         if val is not None:
             name += f"_{label}{val:g}"
@@ -592,7 +587,7 @@ if __name__ == "__main__":
     build = tb_dir / "sim_build_chain" / name
     build.mkdir(parents=True, exist_ok=True)
     print("RTL:", ", ".join(s.name for s in sources))
-    print(f"Chain: {a.pods} ADS1299 device(s) x {a.pod_ch} electrodes = {n_phys} electrodes, chip reads C = {C}")
+    print(f"ADS1299 with {a.pod_ch} electrodes, chip reads C = {C}")
 
     build_args = []
     runner = Icarus()
@@ -615,8 +610,8 @@ if __name__ == "__main__":
     runner.build(sources=sources, hdl_toplevel="tb", build_dir=build, always=True,
                  timescale=("1ns", "1ps"), parameters=params, build_args=build_args)
     results = runner.test(hdl_toplevel="tb", test_module="test_emg_chain", test_dir=tb_dir, build_dir=build,
-                          extra_env={"EMG_CHANNELS": str(C), "EMG_PODS": str(a.pods), "EMG_POD_CH": str(a.pod_ch),
-                                     "EMG_CFG_DEV_CH": str(dev_ch), "EMG_SHIFT": str(a.shift),
+                          extra_env={"EMG_CHANNELS": str(C), "EMG_POD_CH": str(a.pod_ch),
+                                     "EMG_SHIFT": str(a.shift),
                                      "EMG_STUCK": a.stuck, "EMG_QUIET": a.quiet, "EMG_LEADOFF": a.leadoff,
                                      "EMG_FROZEN": a.frozen_low8, "EMG_DEAD_LOW8": str(int(a.dead_low8)),
                                      "EMG_FILTER": str(int(a.filter)),

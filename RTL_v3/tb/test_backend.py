@@ -102,14 +102,14 @@ async def backend(dut):
             R.append(int(rng.integers(0, 2 * T)))
         ref = G.processor_predict(mq, np.array(Q), np.array(R) < T)
         for t in range(TRIALS):
-            rests = [int(v) for v in np.diff([0] + sorted(rng.integers(0, R[t] + 1, NB - 1).tolist()) + [R[t]])]
-            label_g, group_g, rest_g = G.chain_decide(Q[t], be, split, rests, T)
+            strengths = [int(v) for v in np.diff([0] + sorted(rng.integers(0, R[t] + 1, NB - 1).tolist()) + [R[t]])]
+            label_g, group_g, rest_g = G.chain_decide(Q[t], be, split, strengths, T)
             assert label_g == ref[t], f"split {split} read-out {t}: Phase 1 model {label_g}, processor_predict {ref[t]}"
             for j, (f0, f1) in enumerate(G.split_features(5 * C, split)):
                 for f in range(f1 - f0):
                     await mem_write(dut, j, 0, f, Q[t][f0 + f])
             await FallingEdge(dut.clk)
-            dut.strength.value = sum((v & 0xFFFFFFFF) << (32 * j) for j, v in enumerate(rests))
+            dut.strength.value = sum((v & 0xFFFFFFFF) << (32 * j) for j, v in enumerate(strengths))
             dut.in_valid.value = 1
             shadow = [0]
             for j in range(NB):

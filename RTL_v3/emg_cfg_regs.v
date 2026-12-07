@@ -4,16 +4,16 @@
 // write-setting command into one cfg_we pulse, a read-setting command into one rd_req pulse).
 // The LDA weight and bias memories (0x100-0x3CF, 0x400-0x405) are gone with the on-chip LDA.
 // Address map, on cfg_we:
-//   0x000 - 0x077   norm memory   mem[f]          <= cfg_wdata[29:0] = {k_f[5:0], mu_f[23:0]}
+//   0x000 - 0x027   norm memory   mem[f]          <= cfg_wdata[29:0] = {k_f[5:0], mu_f[23:0]}
 //                                 mu_f unsigned 24 bits, k_f signed 6 bits (-32..31); step 2, 1 Nov 2026
 //                                 (was {mu_f[21:0], k_f[4:0]} with k_f 1..22)
 //   0x7F0           cfg_n_ch      <= cfg_wdata[4:0]   (reset value 8)
 //   0x7F1           core_en       <= cfg_wdata[0]     (reset value 0)
-//   0x7F2           cfg_dev_ch    <= cfg_wdata[3:0]   channels per ADS1299 device: 8, 6 or 4 (reset value 8)
+//   0x7F2           (gone in v3, Phase 3a: one ADS1299 per board, no daisy chain; writes ignored, reads 0)
 //   0x7F3           cfg_shift     <= cfg_wdata[4:0]   24-bit code -> INT8 right shift, 0..16 (reset value 0)
 //   0x7F4           ADC command   cmd_byte <= cfg_wdata[7:0], cmd_last <= cfg_wdata[8], cmd_tog flips:
-//                                 emg_spi_adc sends the byte to all ADS1299 devices (core_en = 0 only,
-//                                 wait >= 10 us between writes, see emg_spi_adc)
+//                                 emg_spi_adc sends the byte to this board's ADS1299 (core_en = 0 only,
+//                                 wait >= 25 us between writes, see emg_spi_adc)
 //   0x7F5           cfg_bank_len  <= cfg_wdata[6:0]   bank size B, 1..100 samples (reset value 98)
 //   0x7F6           cfg_n_banks   <= cfg_wdata[2:0]   banks per window N, 1..4     (reset value 2)
 //   0x7F7           cfg_warmup    <= cfg_wdata[5:0]   read-outs not sent out after reset, 0..63
@@ -33,25 +33,25 @@
 //                   notch 50 Hz Q 30. Check any other set with golden_model.filter_widths first.
 //   0x7FB           rest sum (read only) of the last published frame, for setting T_REST; step 4
 //   any other address: ignored
-// Read (rd_req, rd_data valid one cycle later): 0x000-0x077 (only while core_en = 0: Stage 2 has
-// the memory's read port while the core runs), 0x7F0-0x7F3, 0x7F5-0x7FC, 0x7C0-0x7D0. Others read 0.
-// Write the constants and 0x7F0 - 0x7F3, 0x7F5 - 0x7F9, 0x7FC, 0x7C0 - 0x7D0 only while core_en = 0, before the first
+// Read (rd_req, rd_data valid one cycle later): 0x000-0x027 (only while core_en = 0: Stage 2 has
+// the memory's read port while the core runs), 0x7F0, 0x7F1, 0x7F3, 0x7F5-0x7FC, 0x7C0-0x7D0. Others read 0.
+// Write the constants and 0x7F0, 0x7F3, 0x7F5 - 0x7F9, 0x7FC, 0x7C0 - 0x7D0 only while core_en = 0, before the first
 // frame after reset. The reset values of 0x7F5 - 0x7F7 give the old behaviour (98 x 2, first
 // decision masked); step 1 of the new design (31 Oct 2026) added them.
 //
-// Range check: a write to 0x7F0 whose full 32-bit value is 0 or above CMAX (24), to 0x7F5 that
+// Range check: a write to 0x7F0 whose full 32-bit value is 0 or above CMAX (8, one ADS1299), to 0x7F5 that
 // is 0 or above 100, or to 0x7F6 that is 0 or above 4, marks that setting bad. cfg_err (a chip
 // pin) = 1 while any setting is bad, and a bad write turns core_en off. While cfg_err = 1,
 // writing 1 to 0x7F1 is refused: core_en stays 0, so the core cannot start with a setting it
 // cannot handle. Writing a valid value clears that setting's mark. The refused core_en write is
 // not remembered: the host must write 1 to 0x7F1 again after fixing the setting.
 //
-// The norm memory is an emg_tp_ram; its read port serves Stage 2 (norm_*) and, when Stage 2 is
+// The norm memory is an emg_tp_ram of 5*CMAX words (40 for one ADS1299); its read port serves Stage 2 (norm_*) and, when Stage 2 is
 // not reading, the settings read (1-cycle latency). norm_mu = word[23:0], norm_k = word[29:24].
 `default_nettype none
 
 module emg_cfg_regs #(
-    parameter integer CMAX = 24               // largest channel count the core can handle
+    parameter integer CMAX = 8                // largest channel count the core can handle (one ADS1299)
 ) (
     input  wire               clk,
     input  wire               rst_n,
@@ -61,8 +61,7 @@ module emg_cfg_regs #(
     output reg  [4:0]         cfg_n_ch,
     output reg                core_en,
     output wire               cfg_err,     // 1 = C, B or N was last written out of range
-    output reg  [3:0]         cfg_dev_ch,  // ADC front end (emg_spi_adc)
-    output reg  [4:0]         cfg_shift,
+    output reg  [4:0]         cfg_shift,   // ADC front end (emg_spi_adc), filter
     output reg  [6:0]         cfg_bank_len,
     output reg  [2:0]         cfg_n_banks,
     output reg  [5:0]         cfg_warmup,
@@ -84,13 +83,14 @@ module emg_cfg_regs #(
     input  wire [20:0]        rest_sum     // last published rest sum (emg_core_ctrl), address 0x7FB
 );
     // ---------------------------------------------------------------- address decode
-    wire        sel_norm = (cfg_addr[11:7] == 5'd0)    && (cfg_addr[6:0] < 7'd120);   // 0x000-0x077
-    wire        rd_norm  = (rd_addr[11:7] == 5'd0)     && (rd_addr[6:0] < 7'd120);
+    localparam [6:0] NF = 5 * CMAX;                    // features: 40 for one ADS1299
+    wire        sel_norm = (cfg_addr[11:7] == 5'd0)    && (cfg_addr[6:0] < NF);       // 0x000-0x027
+    wire        rd_norm  = (rd_addr[11:7] == 5'd0)     && (rd_addr[6:0] < NF);
 
     // ---------------------------------------------------------------- memories
     wire [29:0] norm_q;
 
-    emg_tp_ram #(.W(30), .DEPTH(120), .AW(7)) u_norm_mem (
+    emg_tp_ram #(.W(30), .DEPTH(5*CMAX), .AW(7)) u_norm_mem (
         .clk(clk), .we(cfg_we & sel_norm), .waddr(cfg_addr[6:0]), .wdata(cfg_wdata[29:0]),
         .re(norm_re | (rd_req & rd_norm)), .raddr(norm_re ? norm_addr : rd_addr[6:0]), .rdata(norm_q));
 
@@ -140,7 +140,6 @@ module emg_cfg_regs #(
             case (rd_addr)
                 12'h7F0: rd_reg <= {27'd0, cfg_n_ch};
                 12'h7F1: rd_reg <= {31'd0, core_en};
-                12'h7F2: rd_reg <= {28'd0, cfg_dev_ch};
                 12'h7F3: rd_reg <= {27'd0, cfg_shift};
                 12'h7F5: rd_reg <= {25'd0, cfg_bank_len};
                 12'h7F6: rd_reg <= {29'd0, cfg_n_banks};
@@ -179,7 +178,6 @@ module emg_cfg_regs #(
             cfg_t_rest   <= 21'd0;
             cfg_dead_low8 <= 1'b0;
             cfg_filt_on  <= 1'b0;
-            cfg_dev_ch <= 4'd8;
             cfg_shift  <= 5'd0;
             cmd_byte   <= 8'd0;
             cmd_last   <= 1'b0;
@@ -205,7 +203,6 @@ module emg_cfg_regs #(
             if (cfg_addr == 12'h7F9) cfg_dead_low8 <= cfg_wdata[0];
             if (cfg_addr == 12'h7FC) cfg_filt_on   <= cfg_wdata[0];
             if (cfg_addr == 12'h7F1) core_en    <= cfg_wdata[0] & ~cfg_err;   // refused while C is bad
-            if (cfg_addr == 12'h7F2) cfg_dev_ch <= cfg_wdata[3:0];
             if (cfg_addr == 12'h7F3) cfg_shift  <= cfg_wdata[4:0];
             if (cfg_addr == 12'h7F4) begin
                 cmd_byte <= cfg_wdata[7:0];

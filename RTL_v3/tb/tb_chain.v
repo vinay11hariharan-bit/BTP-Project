@@ -1,6 +1,9 @@
 `timescale 1ns/1ps
 // =============================================================================
-// tb  -  chip + ADS1299 daisy chain (testbench top level, driven by tb/test_emg_chain.py)
+// tb  -  chip + ADS1299 model (testbench top level, driven by tb/test_emg_chain.py)
+//
+// v3, Phase 3a: one ADS1299 per board (test_emg_chain.py always sets NPOD = 1) and one 1 MHz clock
+// (clk_spi is gone). The NPOD > 1 wiring below is kept only as the model's generic hook-up.
 //
 //          DAISY_IN     DOUT  DAISY_IN     DOUT              DAISY_IN    DOUT
 //    0 ──▶ [ dev NPOD-1 ] ──▶ [ dev NPOD-2 ] ──▶ ... ──▶ [ dev 0 ] ──▶ adc_miso
@@ -23,7 +26,7 @@
 //    t_d     17       new DOUT bit valid after an SCLK rise (tDOPD max; 32 at DVDD 1.8 V)
 //    t_csdod 20       CS_N fall -> DOUT driven (tCSDOD max)
 //    t_csdoz 10       CS_N rise -> DOUT high-Z (tCSDOZ max)
-// The chip samples MISO 125 ns after each SCLK rise, so t_d must stay below 125 ns.
+// The chip samples MISO 1 us after each SCLK rise (SCLK = 500 kHz), so t_d must stay below 1 us.
 // ads1299_model reads these as tb.t_clk, tb.t_conv, tb.t_h, tb.t_d, tb.t_csdod, tb.t_csdoz.
 // =============================================================================
 `default_nettype none
@@ -32,8 +35,8 @@ module tb #(
     parameter integer NPOD         = 1,      // ADS1299 devices in the chain
     parameter integer PCH          = 8,      // electrodes per device: 8, 6 or 4
     parameter integer DRDY_MISSING = 0,      // 1 = DRDY_N never falls
-    parameter integer CMAX         = 24,
-    parameter integer SAMPLE_DIV   = 8000,
+    parameter integer CMAX         = 8,
+    parameter integer SAMPLE_DIV   = 1000,
     parameter real    t_clk        = 488.28,
     parameter real    t_conv       = 504400.0,
     parameter real    t_h          = 10.0,
@@ -45,7 +48,6 @@ module tb #(
 
     // ---------------------------------------------------------------- driven by Python
     reg                 clk_sys   = 1'b0;
-    reg                 clk_spi   = 1'b0;
     reg                 arst_n    = 1'b0;
     reg                 mcu_cs_n  = 1'b1;     // microcontroller SPI, driven from Python (step 3)
     reg                 mcu_sclk  = 1'b0;
@@ -64,7 +66,6 @@ module tb #(
         .SAMPLE_DIV (SAMPLE_DIV)
     ) u_top (
         .clk_sys     (clk_sys),
-        .clk_spi     (clk_spi),
         .arst_n      (arst_n),
         .adc_convst  (adc_convst),
         .adc_drdy_n  (adc_drdy_n),

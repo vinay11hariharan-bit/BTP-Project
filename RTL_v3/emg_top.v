@@ -6,17 +6,14 @@
 //
 // Keep the ports, parameters AND these instance names; the testbenches look inside them:
 //
-//   u_rst_sys   rst_sync         clk_sys reset
-//   u_rst_spi   rst_sync         clk_spi reset
-//   u_cfg       emg_cfg_regs     settings (clk_sys)
-//   u_adc       emg_spi_adc      ADS1299 link (clk_spi), pass CMAX, SAMPLE_DIV
-//   u_cdc       cdc_toggle_sync  frame_tog -> frame_start in clk_sys
-//   u_cdc_miss  cdc_toggle_sync  miss_tog  -> frame_miss  in clk_sys
+//   u_rst_sys   rst_sync         reset
+//   u_cfg       emg_cfg_regs     settings
+//   u_adc       emg_spi_adc      ADS1299 link, pass CMAX, SAMPLE_DIV
 //   u_filt      emg_filter       input filter (step 5): u_adc.rx16_flat -> x8_flat, when 0x7FC = 1
 //   u_accum     emg_feat_accum   Stage 1: u_filt.x8_flat after u_filt.done (filter on), or
 //                                u_adc.rx_flat after frame_start (filter off, the old direct path)
 //   u_norm      emg_shift_norm   Stage 2
-//   u_xq        emg_tp_ram       x_q RAM, 120 x 8: written by u_norm, read by u_mcu for frames
+//   u_xq        emg_tp_ram       x_q RAM, 5*CMAX x 8 (40 x 8): written by u_norm, read by u_mcu for frames
 //   u_ctrl      emg_core_ctrl    sequencing, skip rule, frame header, status
 //   u_mcu       emg_spi_slave    microcontroller link (clk_sys)
 //
@@ -28,26 +25,32 @@
 // rx_flat, so it needs no synchroniser either.
 //
 // u_adc.lo_flat is ORed into u_ctrl.frame_lo and u_adc.hdr_err goes to u_ctrl.frame_hdr_err:
-// like rx_flat, both are stable for ~1 ms after frame_tog, so u_ctrl samples them at
-// frame_start without a synchroniser. The ADC pods are TI ADS1299 devices in daisy-chain mode.
+// like rx_flat, both are stable for ~1 ms after frame_start, so u_ctrl samples them at
+// frame_start without a synchroniser.
+//
+// v3, Phase 3a (6 Dec 2026, DESIGN.md D2, D7, D8): ONE clock (clk_sys, 1 MHz) for the whole chip and
+// ONE ADS1299 per board (CMAX = 8, no daisy chain; more electrodes = more boards in the board chain).
+// clk_spi, its reset synchroniser and the two clock-domain crossings (u_cdc, u_cdc_miss) are gone:
+// u_adc now hands over frame_start and frame_miss as 1-cycle pulses. Setting 0x7F2 (channels per
+// ADS1299 device) is gone with the daisy chain. The frame to the microcontroller keeps its format
+// (3 dead-mask bytes, the upper two always 0).
 `default_nettype none
 
 module emg_top #(
-    parameter CMAX       = 24,
-    parameter SAMPLE_DIV = 8000                // clk_spi cycles per sample: 8 MHz / 8000 = 1 kHz
+    parameter CMAX       = 8,                  // electrodes of this board's ADS1299
+    parameter SAMPLE_DIV = 1000                // clock cycles per sample: 1 MHz / 1000 = 1 kHz
 ) (
-    // clocks and reset
-    input  wire        clk_sys,
-    input  wire        clk_spi,
+    // clock and reset
+    input  wire        clk_sys,        // the chip's only clock, 1 MHz
     input  wire        arst_n,
 
-    // ADC pods (ADS1299 SPI daisy chain, chip = master)
-    output wire        adc_convst,     // -> START of all devices
+    // this board's ADS1299 (SPI, chip = master)
+    output wire        adc_convst,     // -> START
     input  wire        adc_drdy_n,
     output wire        adc_cs_n,
-    output wire        adc_sclk,
-    input  wire        adc_miso,       // <- DOUT of device 0
-    output wire        adc_mosi,       // -> DIN of all devices (setup commands)
+    output wire        adc_sclk,       // 500 kHz during a read or a command
+    input  wire        adc_miso,       // <- DOUT
+    output wire        adc_mosi,       // -> DIN (setup commands)
 
     // microcontroller (SPI, chip = slave)
     input  wire        mcu_cs_n,
@@ -60,10 +63,9 @@ module emg_top #(
     // -------------------------------------------------------------------------
     // Reset synchronisers
     // -------------------------------------------------------------------------
-    wire rst_sys_n, rst_spi_n;
+    wire rst_sys_n;
 
     rst_sync u_rst_sys (.clk(clk_sys), .arst_n(arst_n), .rst_n(rst_sys_n));
-    rst_sync u_rst_spi (.clk(clk_spi), .arst_n(arst_n), .rst_n(rst_spi_n));
 
     // -------------------------------------------------------------------------
     // Microcontroller link and settings (clk_sys)
@@ -77,7 +79,6 @@ module emg_top #(
     wire        [4:0]  cfg_n_ch;
     wire               core_en;
     wire               cfg_err;
-    wire        [3:0]  cfg_dev_ch;
     wire        [4:0]  cfg_shift;
     wire        [6:0]  cfg_bank_len;
     wire        [2:0]  cfg_n_banks;
@@ -107,7 +108,6 @@ module emg_top #(
         .cfg_n_ch     (cfg_n_ch),
         .core_en      (core_en),
         .cfg_err      (cfg_err),
-        .cfg_dev_ch   (cfg_dev_ch),
         .cfg_shift    (cfg_shift),
         .cfg_bank_len (cfg_bank_len),
         .cfg_n_banks  (cfg_n_banks),
@@ -171,26 +171,23 @@ module emg_top #(
     );
 
     // -------------------------------------------------------------------------
-    // ADC front-end (clk_spi) and frame CDC into clk_sys
+    // ADS1299 link (same clock: no crossing)
     // -------------------------------------------------------------------------
     wire [8*CMAX-1:0] rx_flat;
     wire [16*CMAX-1:0] rx16_flat;
     wire [CMAX-1:0]   lo_flat;
     wire [CMAX-1:0]   chg_flat;
     wire              hdr_err;
-    wire              frame_tog;
     wire              frame_start;
-    wire              miss_tog;
     wire              frame_miss;
 
     emg_spi_adc #(
         .CMAX       (CMAX),
         .SAMPLE_DIV (SAMPLE_DIV)
     ) u_adc (
-        .clk_spi    (clk_spi),
-        .rst_n      (rst_spi_n),
+        .clk        (clk_sys),
+        .rst_n      (rst_sys_n),
         .cfg_n_ch   (cfg_n_ch),
-        .cfg_dev_ch (cfg_dev_ch),
         .cfg_shift  (cfg_shift),
         .cfg_dead_low8 (cfg_dead_low8),
         .core_en    (core_en),
@@ -208,12 +205,9 @@ module emg_top #(
         .lo_flat    (lo_flat),
         .chg_flat   (chg_flat),
         .hdr_err    (hdr_err),
-        .frame_tog  (frame_tog),
-        .miss_tog   (miss_tog)
+        .frame_done (frame_start),
+        .frame_miss (frame_miss)
     );
-
-    cdc_toggle_sync u_cdc      (.clk(clk_sys), .rst_n(rst_sys_n), .tog_in(frame_tog), .pulse_out(frame_start));
-    cdc_toggle_sync u_cdc_miss (.clk(clk_sys), .rst_n(rst_sys_n), .tog_in(miss_tog),  .pulse_out(frame_miss));
 
     // -------------------------------------------------------------------------
     // Input filter (step 5)
@@ -329,7 +323,7 @@ module emg_top #(
 
     emg_tp_ram #(
         .W     (8),
-        .DEPTH (120),
+        .DEPTH (5*CMAX),
         .AW    (7)
     ) u_xq (
         .clk   (clk_sys),

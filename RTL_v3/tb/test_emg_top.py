@@ -1,6 +1,10 @@
 """
 Chip-level cocotb testbench for emg_top: the whole design, end to end (step 5, 1 Nov 2026).
 
+v3, Phase 3a (6 Dec 2026): ONE clock (clk_sys, 1 MHz; clk_spi is gone) and ONE ADS1299 per board
+(C = 1..8, no daisy chain, setting 0x7F2 gone). The ADS1299 is read at SCLK = 500 kHz: 216 bits at
+C = 8 take 432 us after the 504.4 us conversion, inside the 1 ms sample period.
+
 The chip extracts features; the microcontroller (tb/mcu_model.py) talks to it over SPI.
 
 Test "chip"
@@ -8,8 +12,8 @@ Test "chip"
      microcontroller writes every setting over SPI: C, ADC settings, bank size B, bank count N,
      warm-up W, the rest threshold T_REST, the 5C {k, mu'} words and the ADS1299 setup commands. It READS EVERY SETTING BACK
      (command 0x03) and checks it, then writes core_en = 1.
-  2. A Python model of the daisy-chained ADS1299 devices answers every CONVST (= START):
-     DRDY_N low 504.4 us later, then on CS_N low it shifts out, per device, the 24-bit status
+  2. A Python model of this board's ADS1299 answers every CONVST (= START): DRDY_N low
+     504.4 us later (EMG_T_CONV_NS to change it), then on CS_N low it shifts out the 24-bit status
      word 1100... and one 24-bit code per channel (SPI mode 1). The codes are made so that the
      chip's INT8 conversion, clip(code >> SHIFT, -128, 127), gives back the INT8 samples.
      The last channel freezes (same 24-bit code every sample) from the last sample of bank 0, so
@@ -41,7 +45,7 @@ Test "link"
                checksum inverted, so the frame fails the check
 
 Settings come from environment variables, read by lda_golden_model.py:
-  EMG_BANK_LEN (default 50), EMG_N_BANKS (3), EMG_WARMUP (2), EMG_CHANNELS (8; 8, 12, 16, 20, 24),
+  EMG_BANK_LEN (default 50), EMG_N_BANKS (3), EMG_WARMUP (2), EMG_CHANNELS (8; 1 .. 8),
   EMG_REQUANT=old (the old calibration rule, k >= 1), EMG_FILTER=1 (filter on in the chip test).
 Run (from the RTL folder):   python tb/test_emg_top.py [rtl_dir] [test]
                              EMG_BANK_LEN=7 EMG_N_BANKS=4 EMG_WARMUP=3 python tb/test_emg_top.py
@@ -65,15 +69,15 @@ from mcu_model import (Mcu, expected_frame, flags_byte, checksum,  # noqa: E402
 CHANNELS = int(os.environ.get("EMG_CHANNELS", 8))
 FILTER = os.environ.get("EMG_FILTER") == "1"     # step 5: the chip test runs with the filter on
 STRIDES = G.WARMUP + 3          # read-outs to check: the warm-up ones + 3 valid ones
-CLK_SYS_NS, CLK_SPI_NS = 1000, 125
+CLK_SYS_NS = 1000               # the chip's one clock, 1 MHz
 
-# ---- ADS1299 front end ----
-DEV_CH = 8                      # channels per ADS1299 device (config 0x7F2)
+# ---- ADS1299 front end (one device per board) ----
 SHIFT = 11                      # 24-bit code -> INT8 shift (config 0x7F3), see lda_golden_model.ads_code_to_int8
-T_CONV_NS = 504400              # single-shot conversion at the 8 kSPS setting: 1033 tCLK of 488.28 ns
+T_CONV_NS = float(os.environ.get("EMG_T_CONV_NS", 504400))   # single-shot conversion at the 8 kSPS
+                                # setting: tSETTLE = 1033 tCLK of 488.28 ns (datasheet Table 7)
 ADC_SETUP = [                   # setup commands, sent through config 0x7F4 before core_en
     [0x11],                                  # SDATAC: leave continuous-read mode so registers can be written
-    [0x41, 0x00, 0x91],                      # CONFIG1 = 91h: daisy-chain mode, clock output off, 8 kSPS
+    [0x41, 0x00, 0xD1],                      # CONFIG1 = D1h: one device (daisy chain off), clock output off, 8 kSPS
     [0x43, 0x00, 0xE0],                      # CONFIG3 = E0h: internal reference buffer on
     [0x45, 0x07] + [0x60] * 8,               # CH1SET..CH8SET = 60h: gain 24, normal electrode input
     [0x4F, 0x01, 0xFF, 0xFF],                # LOFF_SENSP, LOFF_SENSN = FFh: lead-off detection on every input
@@ -137,11 +141,11 @@ def build_case_filter(C, seed, n_strides=None):
     return mu, k, codes, sh
 
 
-async def load_config(mcu, C, mu, k, dev_ch=DEV_CH, shift=SHIFT, setup=ADC_SETUP, verify=True, start=True,
+async def load_config(mcu, C, mu, k, shift=SHIFT, setup=ADC_SETUP, verify=True, start=True,
                       t_rest=None, dead_low8=None, filt_on=None):
     """All settings over SPI, then (verify) every one read back, then core_en = 1.
     t_rest / dead_low8: written to 0x7F8 / 0x7F9 when not None (else they keep their reset value 0)."""
-    regs = {0x7F0: C, 0x7F2: dev_ch, 0x7F3: shift, 0x7F5: G.SUB_WIN, 0x7F6: G.N_BANKS, 0x7F7: G.WARMUP}
+    regs = {0x7F0: C, 0x7F3: shift, 0x7F5: G.SUB_WIN, 0x7F6: G.N_BANKS, 0x7F7: G.WARMUP}
     if t_rest is not None:
         regs[0x7F8] = t_rest
     if dead_low8 is not None:
@@ -155,9 +159,9 @@ async def load_config(mcu, C, mu, k, dev_ch=DEV_CH, shift=SHIFT, setup=ADC_SETUP
         await mcu.write(f, w)
     for cmd in setup:                                        # ADS1299 setup, one byte per write
         for j, byte in enumerate(cmd):                       # (an SPI write takes ~230 us, more than
-            await mcu.write(0x7F4, byte | (int(j == len(cmd) - 1) << 8))   # the 10 us the chip needs)
+            await mcu.write(0x7F4, byte | (int(j == len(cmd) - 1) << 8))   # the 25 us the chip needs)
     if verify:
-        width = {0x7F0: 5, 0x7F2: 4, 0x7F3: 5, 0x7F5: 7, 0x7F6: 3, 0x7F7: 6, 0x7F8: 21, 0x7F9: 1, 0x7FC: 1}
+        width = {0x7F0: 5, 0x7F3: 5, 0x7F5: 7, 0x7F6: 3, 0x7F7: 6, 0x7F8: 21, 0x7F9: 1, 0x7FC: 1}
         for a, v in regs.items():
             got = await mcu.read(a)
             assert got == v & ((1 << width[a]) - 1), f"READ-BACK: setting {a:#x} reads {got}, wrote {v}"
@@ -170,19 +174,16 @@ async def load_config(mcu, C, mu, k, dev_ch=DEV_CH, shift=SHIFT, setup=ADC_SETUP
             assert await mcu.read(0x7F1) == 1, "READ-BACK: core_en did not turn on"
 
 
-def ads_frame_bits(codes, C, dev_ch=DEV_CH, status=None):
-    """The bits the chip clocks in for C channels: per device a 24-bit status word, then its
-    channels' 24-bit codes, MSB first; the read stops after channel C-1."""
-    bits = []
-    for d in range(-(-C // dev_ch)):
-        st = 0xC00000 if status is None else status[d]
-        words = [st] + [int(codes[c]) & 0xFFFFFF for c in range(d * dev_ch, min(C, (d + 1) * dev_ch))]
-        bits += [(w >> (23 - i)) & 1 for w in words for i in range(24)]
-    return bits
+def ads_frame_bits(codes, C, status=None):
+    """The bits the chip clocks in for C channels: the 24-bit status word, then the channels'
+    24-bit codes, MSB first; the read stops after channel C-1."""
+    st = 0xC00000 if status is None else status
+    words = [st] + [int(codes[c]) & 0xFFFFFF for c in range(C)]
+    return [(w >> (23 - i)) & 1 for w in words for i in range(24)]
 
 
 async def adc_model(dut, stream, codes, sent):
-    """Python model of the ADS1299 chain (SPI mode 1: MISO changes on SCLK rising edges)."""
+    """Python model of this board's ADS1299 (SPI mode 1: MISO changes on SCLK rising edges)."""
     C = stream.shape[1]
     dut.adc_drdy_n.value = 1
     dut.adc_miso.value = 0
@@ -242,7 +243,6 @@ async def frame_reader(dut, mcu, C, frames, n, half_ns=None, rest_log=None):
 
 async def reset(dut):
     cocotb.start_soon(Clock(dut.clk_sys, CLK_SYS_NS, unit="ns").start())
-    cocotb.start_soon(Clock(dut.clk_spi, CLK_SPI_NS, unit="ns").start())
     mcu = Mcu(dut)
     dut.arst_n.value = 0
     dut.adc_drdy_n.value, dut.adc_miso.value = 1, 0
@@ -314,7 +314,7 @@ async def run_chip(dut, C, seed):
         await RisingEdge(dut.adc_convst)
         if len(frames) >= STRIDES:
             break
-    for _ in range(40):              # the last frame read takes up to 4 ms at C = 24 (126 bytes at 250 kHz)
+    for _ in range(40):              # the last frame read takes ~1.5 ms at C = 8 (46 bytes at 250 kHz)
         if len(frames) >= STRIDES:
             break
         await Timer(500, unit="us")
@@ -368,7 +368,7 @@ async def run_chip(dut, C, seed):
 
 @cocotb.test()
 async def chip(dut):
-    assert CHANNELS in (8, 12, 16, 20, 24), f"CHANNELS = {CHANNELS}: use 8, 12, 16, 20 or 24"
+    assert 1 <= CHANNELS <= 8, f"CHANNELS = {CHANNELS}: one ADS1299 per board, use 1 .. 8"
     await run_chip(dut, CHANNELS, seed=CHANNELS)
 
 
@@ -413,10 +413,17 @@ async def settings(dut):
     await mcu.xfer([0x02, 0x07, 0xF0, 0, 0, 0])
     assert await mcu.read(0x7F0) == before, "a write cut short changed C"
     assert await mcu.read(0x123) == 0 and await mcu.read(0x7FF) == 0, "an unused address did not read 0"
+    await mcu.write(0x7F2, 4)                                  # channels per device: gone in v3 (one ADS1299)
+    assert await mcu.read(0x7F2) == 0, "0x7F2 (channels per ADS1299 device) is gone in v3 but kept a value"
+    await mcu.write(0x7F0, 9)                                  # C = 9: more than one ADS1299 has
+    assert await mcu.status() & FLAG_CFG, "C = 9 (above one ADS1299's 8 channels) did not set the settings-error flag"
+    await mcu.write(0x7F0, 8)
+    assert not await mcu.status() & FLAG_CFG, "C = 8 did not clear the settings-error flag"
+    assert await mcu.read(0x28) == 0, "norm memory address 0x28 (feature 40, beyond 8 channels) reads a value"
     dut._log.info("settings: B = 0 / 101 and N = 0 / 5 set the settings-error flag and stop / refuse the core; "
                   "valid values clear it; reset values 98, 2, 1 and 0, 0, 0 (T_REST, dead rule, "
                   "rest sum), 0 (filter on) and the designed coefficients (0x7C0-0x7D0); T_REST keeps 21 bits, the dead rule 1 bit; the rest sum is read only; a wrong command and a cut-short write do nothing; "
-                  "unused addresses read 0")
+                  "unused addresses read 0; 0x7F2 is gone; C = 9 is refused (one ADS1299)")
 
 
 @cocotb.test()

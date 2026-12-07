@@ -857,11 +857,11 @@ def anchor_scaler(X, y):
 # RTL does, in Python ints, so the RTL can be checked against it bit for bit:
 #   board_partial   Stage 3 on one board        (emg_lda_mac)
 #   chain_sum       the board chain             (emg_chain_link, serial adders)
-#   head_decide     the head's decision unit    (per-row shift, argmax, rest gate, group table)
+#   head_decide     the head's decision unit    (per-row shift, argmax, strength gate, group table)
 #   ConfirmState    confirm-M on the group      (head)
 # The model (Wq, bq, e, cls) is quantize_rows(model, 1.0) above, unchanged: the chip's INT8
 # features enter with sx = 1, exactly as in processor_predict.
-WORD_BITS = 32                       # one board-chain word (a row sum or the rest sum)
+WORD_BITS = 32                       # one board-chain word (a row sum or the strength sum)
 WORD_MIN, WORD_MAX = -(1 << (WORD_BITS - 1)), (1 << (WORD_BITS - 1)) - 1
 SH_MAX = 15                          # per-row shift register: 4 bits
 K_MAX = 13                           # class rows on the chip (12 gestures + Rest)
@@ -910,9 +910,9 @@ def board_partial(q_j, Wq_j, bq, is_head):
     return out
 
 
-def chain_sum(partials, rests):
-    """The board chain: the tail sends its K row sums and its rest sum; each board towards the head
-    adds its own, word by word. partials[j] / rests[j] = board j (0 = head). Every running sum must
+def chain_sum(partials, strengths):
+    """The board chain: the tail sends its K row sums and its strength sum; each board towards the head
+    adds its own, word by word. partials[j] / strengths[j] = board j (0 = head). Every running sum must
     fit one 32-bit word (the serial adder has no extra bits). Returns (D, R) as the head holds them."""
     K = len(partials[0])
     D, R = [0] * K, 0
@@ -920,15 +920,15 @@ def chain_sum(partials, rests):
         for c in range(K):
             D[c] += partials[j][c]
             assert WORD_MIN <= D[c] <= WORD_MAX, "board-chain word overflow"
-        R += int(rests[j])
-        assert 0 <= R <= WORD_MAX, "rest sum overflow"
+        R += int(strengths[j])
+        assert 0 <= R <= WORD_MAX, "strength sum overflow"
     return D, R
 
 
 def head_decide(D, R, sh, t_rest, rest_gate, rest_row, group_of_row, rest_group):
     """The head's decision unit: S_c = D_c << sh_c; row = first largest S_c (strict >, ties to the
-    lower row); the rest gate (R < T_REST) overrides to Rest; group = table[row].
-    Returns (row, group, rest). row = rest_row on the rest override (None if the model has no Rest)."""
+    lower row); the strength gate (R < T_REST) overrides to Rest; group = table[row].
+    Returns (row, group, rest). row = rest_row on the strength-gate override (None if the model has no Rest)."""
     best_row, best = 0, int(D[0]) << int(sh[0])
     for c in range(1, len(D)):
         s = int(D[c]) << int(sh[c])
@@ -956,14 +956,15 @@ class ConfirmState:
         return self.state
 
 
-def chain_decide(q, be, split, rests, t_rest, rest_gate=True):
+def chain_decide(q, be, split, strengths, t_rest, rest_gate=True):
     """Everything after Stage 2 for one read-out, as 1-3 chained boards compute it.
-    q: (D,) INT8 features of all electrodes; be: chip_back_end_model(); rests: rest sum per board.
-    Returns (label, group, rest) with label = cls[row] (or REST on the rest override)."""
+    q: (D,) INT8 features of all electrodes; be: chip_back_end_model(); strengths: strength sum per board
+    (Stage 2's SABS window sum of its electrodes; the team's code calls it rest_sum).
+    Returns (label, group, rest) with label = cls[row] (or REST on the strength-gate override)."""
     parts = []
     for j, (f0, f1) in enumerate(split_features(len(q), split)):
         parts.append(board_partial(q[f0:f1], be["Wq"][:, f0:f1], be["bq"], j == 0))
-    D, R = chain_sum(parts, rests)
+    D, R = chain_sum(parts, strengths)
     row, group, rest = head_decide(D, R, be["sh"], t_rest, rest_gate, be["rest_row"],
                                    be["group_of_row"], be["rest_group"])
     label = REST if rest else int(be["cls"][row])

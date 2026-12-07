@@ -49,7 +49,7 @@ def windows(centres, n, spread=12.0):
 
 
 def rest_split(total, nb):
-    """Split one rest sum over nb boards (any split; only the total matters)."""
+    """Split one strength sum over nb boards (any split; only the total matters)."""
     cuts = sorted(RNG.integers(0, total + 1, nb - 1).tolist())
     parts = np.diff([0] + cuts + [total])
     return [int(v) for v in parts]
