@@ -154,8 +154,11 @@ gestures into Rest (21-36 % of gesture windows), so balanced accuracy falls (dow
 recognised by the model's Rest row (80 % of rest windows). Main metric for the paper: balanced accuracy,
 method C 55.9 % +/- 2.6 (no calibration 31.0 % +/- 2.2).
 
-Open (`--rest`): whether gestures drop to Rest at the CONFIRMED output (what the prosthesis does). If they
-do, the fix is hysteresis towards Rest in confirm-M (M_rest > M), a small chip change before Phase 5.
+At the CONFIRMED output (`--rest`, 40 subjects, gate off, confirm-4 = today's settings): missed gestures
+0.04 %, gesture dropout 9.3 % +/- 1.4, **false activation during rest 19.2 % +/- 4.0**, latency 403 ms
+(the slides' 405 ms), correct group during a gesture 62.4 %. Hysteresis towards Rest (M_rest 6-12) was
+measured and **rejected**: dropout 9.3 -> 4.6 % but false activation 19.2 -> 30.9 %; no chip change.
+Open: the operating point among the chip's own settings (gate rule x M), measured next.
 
 NinaPro needs registration: case files, the cache, `summary_v3.json`, `gates_v3.json` and `rest_v3.json`
 stay out of git (`.gitignore`).

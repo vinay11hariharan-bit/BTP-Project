@@ -56,10 +56,10 @@ Commands (in Colab, after copying golden_model.py and this file next to each oth
         uses the chosen rule.
   python3 make_case_v3.py --data /content/db2 --rest
         what the prosthesis would do: the chip's decisions over each user's WHOLE session in time order,
-        confirm-M on the group as on the chip (M = 4), measured on the test repetition's movements:
+        confirm-M on the group exactly as on the chip, measured on the test repetition's movements:
         gesture dropout (the confirmed output falls back to Rest during a held gesture), missed
-        gestures, latency, false activation during rest. Also for hysteresis towards Rest: the output
-        switches to Rest only after M_rest equal Rest decisions (M_rest = 4 is today's chip).
+        gestures, latency, false activation during rest. For the chip's own settings: gate off / team
+        rule / mean x 0.5, and M = 4, 6, 8.
   python3 make_case_v3.py --data /content/db2 --test 1 --rep 3 [--share 0.6] [--gate mean*1.5]
         the simulation case for subject 1: model calibrated (method C) on the repetition after the
         test repetition (rep 4), 1.5 s of each gesture of repetition 3 with 0.5 s of rest before it,
@@ -404,7 +404,10 @@ def gates(D, share):
 
 
 # ------------------------------------------------------------------ Rest at the confirmed output
-M_RESTS = (4, 6, 8, 10, 12)
+# The chip's own settings only (no chip change): the strength-gate rule (T_REST, from the calibration
+# windows) and M of confirm-M (setting 0x7E3). Hysteresis towards Rest (M_rest > M) was measured on
+# 7 Dec 2026 and rejected: each point of dropout it removed cost ~2.5 points of false activation.
+CONFIGS = [(g, m) for g in ("off", "team", "mean*0.5") for m in (4, 6, 8)]
 RELEASE = 10                                   # read-outs (0.5 s) after a movement ends: the output may still
                                                # show the gesture while the user relaxes; not counted as false
 
@@ -432,10 +435,10 @@ def segments(lab_end, rep_end):
     return [(a, b, int(lab_end[a]), int(rep_end[a])) for a, b in zip(starts, ends)]
 
 
-def rest_study(D, share, gate):
+def rest_study(D, share):
     users = sorted(D.files)
     keys = ("dropout", "missed", "latency", "false", "correct")
-    res = {m: {k: [] for k in keys} for m in M_RESTS}
+    res = {c: {k: [] for k in keys} for c in CONFIGS}
     for u in users:
         f = Fold(D, u)
         F, R, _, _ = f.W[u]
@@ -443,15 +446,16 @@ def rest_study(D, share, gate):
         ends = (np.arange(nb) + 1) * B - 1
         lab_end, rep_end = D.lab[u][ends], D.rep[u][ends]
         segs = segments(lab_end, rep_end)
-        per = {m: {k: [] for k in keys} for m in M_RESTS}
+        per = {c: {k: [] for k in keys} for c in CONFIGS}
         for i, t in enumerate(f.reps):
             cal = [f.reps[(i + 2) % len(f.reps)]]
             m = f.calibrated(cal, share)
-            T = t_rule(gate, m["Rr"], m["Rg"])
-            p = GM.processor_predict(m["mq"], GM.requant(F, m["mu"], m["k"]), R < T)
-            grp = GM.GROUP_OF[p]
-            for M_rest in M_RESTS:
-                c = confirm_hyst(grp, GM.CONFIRM_M, M_rest)
+            q = GM.requant(F, m["mu"], m["k"])
+            p0 = GM.processor_predict(m["mq"], q, None)
+            for gate, M in CONFIGS:
+                T = t_rule(gate, m["Rr"], m["Rg"])
+                grp = GM.GROUP_OF[np.where(R < T, GM.REST, p0)]
+                c = confirm_hyst(grp, M, M)                            # exactly the chip's confirm-M
                 drop, miss, lat, fals, corr = [], [], [], [], []
                 for a, b, lb, rp in segs:
                     if rp != t or lb < 0:
@@ -469,35 +473,34 @@ def rest_study(D, share, gate):
                     elif b - a > RELEASE:                              # rest, after the release time
                         rest_part = cs[RELEASE:]
                         fals.append(np.mean((rest_part != GM.REST_GROUP) & (rest_part != GM.GROUP_NONE)))
-                pr = per[M_rest]
+                pr = per[(gate, M)]
                 pr["dropout"].append(100 * np.mean(drop) if drop else 0)
                 pr["missed"].append(100 * np.mean(miss) if miss else 0)
                 pr["latency"].append(np.median(lat) if lat else np.nan)
                 pr["false"].append(100 * np.mean(fals) if fals else 0)
                 pr["correct"].append(100 * np.mean(corr) if corr else 0)
-        for M_rest in M_RESTS:
+        for cfg in CONFIGS:
             for k in keys:
-                res[M_rest][k].append(np.nanmean(per[M_rest][k]))
-        r4 = res[4]
-        print(f"user {u:2d}: today's chip (M_rest 4): gesture dropout {r4['dropout'][-1]:5.1f} %, missed "
-              f"{r4['missed'][-1]:4.1f} %, false activation {r4['false'][-1]:5.1f} %", flush=True)
+                res[cfg][k].append(np.nanmean(per[cfg][k]))
+        print(f"user {u:2d}: " + "  ".join(f"{g}/M{M}: drop {res[(g, M)]['dropout'][-1]:4.1f} false {res[(g, M)]['false'][-1]:4.1f}"
+                                         for g, M in (("off", 4), ("team", 4), ("off", 8))), flush=True)
     ci = lambda x: 1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x))) if len(x) > 1 else 0.0
-    print(f"\n{len(users)} subjects, method C (share {share}), gate {gate}, confirm-{GM.CONFIRM_M} on the group; "
-          f"measured on the test repetitions (all rotations), at the CONFIRMED output:")
-    print("  gesture dropout = time the output shows Rest during a held gesture, after it first showed a gesture")
+    print(f"\n{len(users)} subjects, method C (share {share}); measured on the test repetitions (all rotations), at "
+          f"the CONFIRMED output (confirm-M on the group, exactly as the chip):")
+    print("  dropout         = time the output shows Rest during a held gesture, after it first showed a gesture")
     print("  missed          = held gestures for which the output never left Rest")
     print("  latency         = movement start -> first gesture group on the output (median, ms)")
     print(f"  false activation= time a gesture group is shown during rest ({RELEASE * B} ms release excluded)")
     print("  correct group   = time the output shows the RIGHT group during a held gesture (onset included)")
-    print(f"{'M_rest':>7s} {'dropout':>14s} {'missed':>14s} {'latency':>12s} {'false act.':>14s} {'correct grp':>14s}")
-    for M_rest in M_RESTS:
-        z = res[M_rest]
-        print(f"{M_rest:7d} {np.mean(z['dropout']):7.2f}% +/-{ci(z['dropout']):4.2f} "
-              f"{np.mean(z['missed']):7.2f}% +/-{ci(z['missed']):4.2f} {np.nanmean(z['latency']):8.0f} ms "
+    print(f"{'gate':>9s} {'M':>3s} {'dropout':>14s} {'missed':>14s} {'latency':>10s} {'false act.':>14s} {'correct grp':>14s}")
+    for cfg in CONFIGS:
+        z = res[cfg]
+        print(f"{cfg[0]:>9s} {cfg[1]:3d} {np.mean(z['dropout']):7.2f}% +/-{ci(z['dropout']):4.2f} "
+              f"{np.mean(z['missed']):7.2f}% +/-{ci(z['missed']):4.2f} {np.nanmean(z['latency']):7.0f} ms "
               f"{np.mean(z['false']):7.2f}% +/-{ci(z['false']):4.2f} {np.mean(z['correct']):7.2f}% +/-{ci(z['correct']):4.2f}"
-              + ("   <- today's chip" if M_rest == GM.CONFIRM_M else ""))
-    out = {str(m): {k: [float(np.nanmean(v)), float(ci(v))] for k, v in res[m].items()} for m in M_RESTS}
-    Path("rest_v3.json").write_text(json.dumps(dict(share=share, gate=gate, M=GM.CONFIRM_M, results=out), indent=1))
+              + ("   <- today's settings" if cfg == ("off", GM.CONFIRM_M) else ""))
+    out = {f"{g}/M{M}": {k: [float(np.nanmean(v)), float(ci(v))] for k, v in res[(g, M)].items()} for g, M in CONFIGS}
+    Path("rest_v3.json").write_text(json.dumps(dict(share=share, results=out), indent=1))
     print("saved rest_v3.json")
 
 
@@ -564,9 +567,7 @@ def main():
     if a.gates:
         gates(D, share)
     if a.rest:
-        jg = Path("gates_v3.json")
-        gate = a.gate or (json.loads(jg.read_text())["chosen"] if jg.exists() else "off")
-        rest_study(D, share, gate)
+        rest_study(D, share)
     if a.test is not None:
         gate = a.gate
         if gate is None:
