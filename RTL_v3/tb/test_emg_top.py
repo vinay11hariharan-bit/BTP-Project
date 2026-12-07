@@ -34,7 +34,7 @@ Test "chip"
 Test "settings"
   B outside 1..100 or N outside 1..4: status bit "settings error" = 1 and the start is refused
   (0x7F1 reads 0); valid values clear it. Reset values 98, 2, 1 (B, N, W) and 0 (T_REST, dead
-  rule, rest sum). T_REST keeps 21 bits and the dead rule 1 bit. A wrong command does nothing and
+  rule, rest sum). T_REST keeps 32 bits (v3 Phase 3b) and the dead rule 1 bit. A wrong command does nothing and
   sends 0s; an unused address reads 0.
 Test "link"
   The skip rule and the mixed-frame guard:
@@ -161,7 +161,7 @@ async def load_config(mcu, C, mu, k, shift=SHIFT, setup=ADC_SETUP, verify=True, 
         for j, byte in enumerate(cmd):                       # (an SPI write takes ~230 us, more than
             await mcu.write(0x7F4, byte | (int(j == len(cmd) - 1) << 8))   # the 25 us the chip needs)
     if verify:
-        width = {0x7F0: 5, 0x7F3: 5, 0x7F5: 7, 0x7F6: 3, 0x7F7: 6, 0x7F8: 21, 0x7F9: 1, 0x7FC: 1}
+        width = {0x7F0: 5, 0x7F3: 5, 0x7F5: 7, 0x7F6: 3, 0x7F7: 6, 0x7F8: 32, 0x7F9: 1, 0x7FC: 1}
         for a, v in regs.items():
             got = await mcu.read(a)
             assert got == v & ((1 << width[a]) - 1), f"READ-BACK: setting {a:#x} reads {got}, wrote {v}"
@@ -388,7 +388,7 @@ async def settings(dut):
     assert await mcu.read(0x7FC) == 1, "the filter-on setting (0x7FC) does not keep 1 bit"
     got = [await mcu.read(a) for a in (0x7F8, 0x7F9, REST_SUM_ADDR)]
     assert got == [0, 0, 0], f"reset values of T_REST, dead rule, rest sum read {got}, expected [0, 0, 0]"
-    for addr, val, want in ((0x7F8, 0xFFFFFFFF, 0x1FFFFF), (0x7F8, 1228800, 1228800), (0x7F9, 3, 1), (0x7F9, 0, 0)):
+    for addr, val, want in ((0x7F8, 0xFFFFFFFF, 0xFFFFFFFF), (0x7F8, 1228800, 1228800), (0x7F9, 3, 1), (0x7F9, 0, 0)):
         await mcu.write(addr, val)
         assert await mcu.read(addr) == want, f"setting {addr:#x}: wrote {val:#x}, expected to read {want:#x}"
     await mcu.write(REST_SUM_ADDR, 5)
@@ -412,7 +412,23 @@ async def settings(dut):
     # a write cut short by CS rising does nothing
     await mcu.xfer([0x02, 0x07, 0xF0, 0, 0, 0])
     assert await mcu.read(0x7F0) == before, "a write cut short changed C"
-    assert await mcu.read(0x123) == 0 and await mcu.read(0x7FF) == 0, "an unused address did not read 0"
+    assert await mcu.read(0x500) == 0 and await mcu.read(0x7FF) == 0, "an unused address did not read 0"
+    # v3 Phase 3b: the classifier's settings, end to end through the SPI link (12-bit addresses)
+    for addr, val, want in ((0x7E0, 7, 7), (0x7E1, 0x6C, 0x6C), (0x7E2, 1, 1), (0x7E3, 0xFFFFFFF9, 9),
+                            (0x41C, 0x5F, 0x5F), (0x100, 0x80, 0x80), (0x307, 0x17F, 0x7F),
+                            (0x40C, 0x80000001, 0x80000001)):
+        await mcu.write(addr, val)
+        assert await mcu.read(addr) == want, f"classifier setting {addr:#x}: wrote {val:#x}, expected to read {want:#x}"
+    await mcu.write(0x7E0, 14)
+    assert await mcu.status() & FLAG_CFG, "K = 14 did not set the settings-error flag"
+    await mcu.write(0x7E0, 13)
+    await mcu.write(0x7F1, 1)                                  # core on: classifier settings locked
+    await mcu.write(0x7E3, 2)
+    await mcu.write(0x100, 0x11)
+    assert await mcu.read(0x7E3) == 9, "M (0x7E3) was changed while the core was running"
+    assert await mcu.read(0x100) == 0, "the weight memory did not read 0 while the core was running"
+    await mcu.write(0x7F1, 0)
+    assert await mcu.read(0x100) == 0x80, "a weight written while the core was running was not ignored"
     await mcu.write(0x7F2, 4)                                  # channels per device: gone in v3 (one ADS1299)
     assert await mcu.read(0x7F2) == 0, "0x7F2 (channels per ADS1299 device) is gone in v3 but kept a value"
     await mcu.write(0x7F0, 9)                                  # C = 9: more than one ADS1299 has
@@ -422,8 +438,10 @@ async def settings(dut):
     assert await mcu.read(0x28) == 0, "norm memory address 0x28 (feature 40, beyond 8 channels) reads a value"
     dut._log.info("settings: B = 0 / 101 and N = 0 / 5 set the settings-error flag and stop / refuse the core; "
                   "valid values clear it; reset values 98, 2, 1 and 0, 0, 0 (T_REST, dead rule, "
-                  "rest sum), 0 (filter on) and the designed coefficients (0x7C0-0x7D0); T_REST keeps 21 bits, the dead rule 1 bit; the rest sum is read only; a wrong command and a cut-short write do nothing; "
-                  "unused addresses read 0; 0x7F2 is gone; C = 9 is refused (one ADS1299)")
+                  "rest sum), 0 (filter on) and the designed coefficients (0x7C0-0x7D0); T_REST keeps 32 bits, the dead rule 1 bit; the rest sum is read only; a wrong command and a cut-short write do nothing; "
+                  "unused addresses read 0; 0x7F2 is gone; C = 9 is refused (one ADS1299); classifier settings (K, Rest, "
+                  "gate, M, row table, weights, biases) written and read back over SPI, K = 14 refused, locked while "
+                  "the core runs")
 
 
 @cocotb.test()

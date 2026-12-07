@@ -21,7 +21,7 @@
 //           bit 1  chan_fault    a channel was dead (dead_mask) in this window, or reported
 //                                lead-off by its ADS1299 in a frame since the previous read-out
 //           bit 2  link_err      a bad status header or a missing frame since the previous read-out
-//           bit 3  cfg_err       a setting (C, B or N) is out of range
+//           bit 3  cfg_err       a setting (C, B, N or K) is out of range
 //           bit 4  skipped       at least one read-out was skipped since the previous frame
 //           bit 5  valid         r >= cfg_warmup: the window is past the warm-up
 //           bit 6  overrun       an ADC frame arrived while Stage 1 was busy (since reset)
@@ -40,7 +40,7 @@ module emg_core_ctrl #(
     input  wire            rst_n,
     input  wire [5:0]      cfg_warmup,       // read-outs before the window is valid
     input  wire            cfg_err,
-    input  wire [20:0]     cfg_t_rest,       // rest threshold (0x7F8)
+    input  wire [31:0]     cfg_t_rest,       // rest threshold (0x7F8), 32 bits in v3 (Phase 3b)
     input  wire [20:0]     rest_sum,         // from emg_shift_norm (stable at norm_done)
     input  wire            overrun,          // from emg_feat_accum (sticky)
     input  wire            cs_low,           // from emg_spi_slave: a command is in progress
@@ -80,7 +80,7 @@ module emg_core_ctrl #(
     wire       fault_now = (|dead_mask) | lo_seen | lo_now;
     wire       link_now  = err_seen | err_now;
     wire       valid_now = (wcnt >= cfg_warmup);
-    wire       rest_now  = (rest_sum < cfg_t_rest);
+    wire       rest_now  = ({11'd0, rest_sum} < cfg_t_rest);   // this board's own sum (v3: T_REST 32 bits)
     wire [23:0]     dm   = dead_mask;                    // zero-extended to 24 channels
 
     assign status = {1'b0, overrun, valid_last, skipped, cfg_err, link_err, fault_last, rest_last};

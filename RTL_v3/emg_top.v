@@ -83,7 +83,7 @@ module emg_top #(
     wire        [6:0]  cfg_bank_len;
     wire        [2:0]  cfg_n_banks;
     wire        [5:0]  cfg_warmup;
-    wire        [20:0] cfg_t_rest;
+    wire        [31:0] cfg_t_rest;
     wire               cfg_dead_low8;
     wire               cfg_filt_on;
     wire   [17*16-1:0] coef_flat;
@@ -96,6 +96,13 @@ module emg_top #(
     wire        [23:0] norm_mu;
     wire signed [5:0]  norm_k;
     wire        [7:0]  status;
+    wire        [3:0]  cfg_k;
+    wire        [51:0] cfg_sh;
+    wire        [38:0] cfg_group;
+    wire        [3:0]  cfg_rest_row;
+    wire        [2:0]  cfg_rest_group;
+    wire               cfg_gate_en;
+    wire        [3:0]  cfg_confirm_m;
 
     emg_cfg_regs #(
         .CMAX      (CMAX)
@@ -127,7 +134,26 @@ module emg_top #(
         .rd_addr      (rd_addr),
         .rd_data      (rd_data),
         .status       (status),
-        .rest_sum     (f_rest_sum)
+        .rest_sum     (f_rest_sum),
+        // v3 Phase 3b: the classifier's settings. Phase 3c connects them to emg_lda_mac,
+        // emg_chain_link and emg_head_decide; until then the read ports are idle and the
+        // decision / chain-position registers read 0.
+        .cfg_lock      (core_en),
+        .cfg_k         (cfg_k),
+        .cfg_sh        (cfg_sh),
+        .cfg_group     (cfg_group),
+        .cfg_rest_row  (cfg_rest_row),
+        .cfg_rest_group(cfg_rest_group),
+        .cfg_gate_en   (cfg_gate_en),
+        .cfg_confirm_m (cfg_confirm_m),
+        .w_re          (1'b0),
+        .w_addr        (10'd0),
+        .w_data        (),
+        .b_re          (1'b0),
+        .b_addr        (4'd0),
+        .b_data        (),
+        .dec_info      (11'd0),
+        .chain_pos     (4'd0)
     );
 
     wire              cs_low;

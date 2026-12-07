@@ -48,6 +48,36 @@ This file records every design decision with its reason, the exact arithmetic, a
 The model is `quantize_rows(model, 1.0)` of the ML pipeline, unchanged; `chip_back_end_model` turns it
 into the numbers the microcontroller writes (Wq, bq, sh, group table, Rest row).
 
+## Settings of the classifier (Phase 3b, D11)
+
+Written by the microcontroller over SPI into `emg_cfg_regs`; `golden_model.board_writes(be, split, j,
+t_rest)` makes the exact list of (address, value) for board j, so the map lives in one place (tests,
+full-chip simulation, FPGA host).
+
+| Address | Setting | Bits | Storage | Reset |
+|---|---|---|---|---|
+| 0x100 + r·D_j + f | W[r][f] of this board (D_j = 5 x its electrodes; the order `emg_lda_mac` reads) | 8 | memory 520 x 8 | - |
+| 0x400 + r | bias b[r]: the model's on the head, 0 on the other boards | 32 | memory 13 x 32 | - |
+| 0x410 + r | row r: {group[6:4], shift[3:0]} | 7 | 13 registers (the head reads any row in one cycle) | 0 |
+| 0x7E0 | K, 1-13 (0 or above 13: settings error) | 4 | register | 13 |
+| 0x7E1 | {Rest group[6:4], Rest row[3:0]}, row 15 = no Rest row | 7 | register | group 6, row 15 |
+| 0x7E2 | strength gate on | 1 | register | 0 |
+| 0x7E3 | M, 1-15 (0 acts as 1) | 4 | register | 4 |
+| 0x7F8 | T_REST (the team's register, widened from 21 bits) | 32 | register | 0 |
+| 0x7E8 | last decision {conf_group, dec_rest, dec_group, dec_row}, read only | 11 | - (Phase 3c) | - |
+| 0x7E9 | chain position {is_head, is_tail, id}, read only | 4 | - (Phase 3c) | - |
+
+* Every board gets the head's settings too (rows, Rest, gate, M, T_REST): which board is the head is
+  set by the wiring, not by the model.
+* While the core runs (`cfg_lock` = `core_en` now, the chain's `run` in 3c) writes to 0x100-0x41C and
+  0x7E0-0x7E3 are ignored, so one decision never mixes two models; weights and biases then read 0 over
+  SPI because Stage 3 owns the memories' read port. The team's settings keep their old behaviour.
+* A full model is 551 writes on an 8-electrode board (520 weights + 13 biases + 13 rows + 5
+  registers): about 0.13 s at ~230 us per SPI write. Packing 4 weights per write is a possible later
+  saving.
+* The frame's rest flag (bit 0) compares this board's own 21-bit strength sum with the 32-bit T_REST,
+  zero-extended: the same result as before for every T_REST below 2^21.
+
 ## Widths
 
 | Quantity | Range | Bits |
@@ -104,7 +134,8 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 | 2d | `tb/test_head_decide.py`: `emg_head_decide` alone = `head_decide` + `ConfirmState` on 40 runs x 60 read-outs (random settings; row shifts 0, 15 and random; full-range 32-bit totals; ties after shifts; strength at T_REST - 1, T_REST, T_REST + 1; invalid read-outs). `tb/mutation_check.py head_decide`: 10 planted bugs, all caught | all pass |
 | 2d | `tb/test_backend.py`: the whole back end (`tb/tb_backend.v`: emg_lda_mac + emg_chain_link per board, emg_head_decide on the head) on 1, 2, 3 boards, splits 8, 5, 8+4, 4+8, 6+6, 4+4+4, 8+8+8, 8+2+2, a 13-class model quantized by `quantize_rows`: every decision = `processor_predict` (the ML team's model), confirm-4 = `ConfirmState`; 320 decisions | all pass |
 | 2 | `bash run_test_backend.sh`: all of the above in one run (~2-4 min) | all pass |
-| 3a | `bash run_test_frontend.sh` (~20 min): the team's front-end tests on one 1 MHz clock and one ADS1299 (C = 1-8): Stage 2 and the filter alone; the whole chip with the Python ADS1299 model (9 settings sets, 3 tests each: chip, settings incl. C = 9 refused and 0x7F2 gone, link); the whole chip with the Verilog ADS1299 model (ADS1299 / -6 / -4, missing channels, stuck / quiet / frozen electrodes, lead-off, lost sample, no DRDY, late DRDY, bad C, filter on); conversion 517 us (clock 2.5 % slow) and 555 us pass, 565 us must fail; DOUT 1.1 us late must fail. `tb/mutation_check.py spi_adc`: 7 planted bugs in the ADS1299 link | see SUMMARY |
+| 3a | `bash run_test_frontend.sh` (~20-40 min): the team's front-end tests on one 1 MHz clock and one ADS1299 (C = 1-8): Stage 2 and the filter alone; the whole chip with the Python ADS1299 model (9 settings sets, 3 tests each: chip, settings incl. C = 9 refused and 0x7F2 gone, link); the whole chip with the Verilog ADS1299 model (ADS1299 / -6 / -4, missing channels, stuck / quiet / frozen electrodes, lead-off, lost sample, no DRDY, late DRDY, bad C, filter on); conversion 517 us (clock 2.5 % slow) and 555 us pass, 565 us must fail; DOUT 1.1 us late must fail. `tb/mutation_check.py spi_adc`: 7 planted bugs in the ADS1299 link, all caught | all pass (laptop, 7 Dec 2026) |
+| 3b | `tb/test_cfg_regs.py` (`emg_cfg_regs` alone): reset values; 40 rounds of random values to every new register (exact widths on the outputs and the read-back); all 520 weights and 13 biases read back over SPI and through Stage 3's ports; lock while running (writes ignored, memories read 0 over SPI, Stage 3 unaffected, the team's settings still written); K = 0, 14, 15, 255, 65541 refused; a 13-class model loaded with `golden_model.board_writes` on every board of the splits 8, 8+4, 4+4+4 = `chip_back_end_model` as Stage 3 and the head see it. `test_emg_top.py settings`: the new settings over the real SPI link, K = 14 refused, lock. `tb/mutation_check.py cfg_regs`: 9 planted bugs | all pass |
 
 ## Open items
 

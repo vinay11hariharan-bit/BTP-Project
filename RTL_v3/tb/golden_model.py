@@ -971,6 +971,35 @@ def chain_decide(q, be, split, strengths, t_rest, rest_gate=True):
     return label, group, rest
 
 
+# Settings addresses of the classifier on the chip (emg_cfg_regs, v3 Phase 3b, DESIGN.md D11)
+ADDR_W, ADDR_B, ADDR_ROW = 0x100, 0x400, 0x410        # + r * D_j + f,  + r,  + r
+ADDR_K, ADDR_REST, ADDR_GATE, ADDR_M = 0x7E0, 0x7E1, 0x7E2, 0x7E3
+ADDR_T_REST = 0x7F8
+ADDR_DECISION, ADDR_CHAIN_POS = 0x7E8, 0x7E9           # read only
+
+
+def board_writes(be, split, j, t_rest, rest_gate=True, m=CONFIRM_M):
+    """The settings writes the microcontroller sends to board j of a chain with the given electrode
+    split, as a list of (address, 32-bit value), for emg_cfg_regs (v3 Phase 3b):
+      K; the row table {group, shift} of rows 0..K-1; Rest {group, row} (row 15 = no Rest row);
+      gate on/off; M; T_REST; board j's weight columns W[r][f] at 0x100 + r * D_j + f (INT8 as a byte);
+      the biases at 0x400 + r (the model's on board 0, the head; 0 on every other board).
+    Every board gets the head's settings too: which board is the head is decided by the wiring."""
+    K = len(be["cls"])
+    D_total = be["Wq"].shape[1]
+    f0, f1 = split_features(D_total, split)[j]
+    Dj = f1 - f0
+    assert K <= K_MAX and Dj <= 40 and K * Dj <= 520
+    out = [(ADDR_K, K)]
+    out += [(ADDR_ROW + r, (int(be["group_of_row"][r]) << 4) | int(be["sh"][r])) for r in range(K)]
+    rest_row = 15 if be["rest_row"] is None else int(be["rest_row"])
+    out += [(ADDR_REST, (int(be["rest_group"]) << 4) | rest_row), (ADDR_GATE, int(bool(rest_gate))),
+            (ADDR_M, int(m)), (ADDR_T_REST, int(t_rest) & 0xFFFFFFFF)]
+    out += [(ADDR_W + r * Dj + f, int(be["Wq"][r, f0 + f]) & 0xFF) for r in range(K) for f in range(Dj)]
+    out += [(ADDR_B + r, (int(be["bq"][r]) if j == 0 else 0) & 0xFFFFFFFF) for r in range(K)]
+    return out
+
+
 # =====================================================================================
 # Self test (synthetic data; FORS-EMG runs live in fors_chip_study.py)
 # =====================================================================================
