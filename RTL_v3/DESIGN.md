@@ -163,13 +163,17 @@ and confirm-4; the measured figure also contains the user's own activation ramp)
 measured and **rejected**: dropout 9.3 -> 4.6 % but false activation 19.2 -> 30.9 %; no chip change.
 Operating point among the chip's own settings (`--rest`, 40 subjects, confirmed output):
 
-| Gate | M | Dropout | Missed | False activation | Latency | Correct group |
-|---|---|---|---|---|---|---|
-| off | 4 | 9.3 % +/- 1.4 | 0.04 % | 19.2 % +/- 4.0 | 403 ms | 62.4 % |
-| off | 8 | 7.4 % | 0.62 % | 21.6 % | 828 ms | 61.0 % |
-| **team rule** | **4** | **10.6 % +/- 1.7** | **0.12 %** | **13.9 % +/- 2.4** | **469 ms** | **61.3 %** |
-| team rule | 8 | 9.0 % | 1.04 % | 16.3 % | 948 ms | 59.8 % |
-| mean x 0.5 | 4 | 10.1 % | 0.04 % | 15.2 % | 452 ms | 61.7 % |
+| Gate | M | Dropout | Missed | False activation | Latency | Correct group | Held accuracy (slides' format) |
+|---|---|---|---|---|---|---|---|
+| off | 4 | 9.3 % +/- 1.4 | 0.04 % | 19.2 % +/- 4.0 | 403 ms | 62.4 % | 75.2 % |
+| off | 8 | 7.4 % | 0.62 % | 21.6 % | 828 ms | 61.0 % | 74.3 % |
+| **team rule** | **4** | **10.6 % +/- 1.7** | **0.12 %** | **13.9 % +/- 2.4** | **469 ms** | **61.3 %** | **77.4 % +/- 2.9** |
+| team rule | 8 | 9.0 % | 1.04 % | 16.3 % | 948 ms | 59.8 % | 76.4 % |
+| mean x 0.5 | 4 | 10.1 % | 0.04 % | 15.2 % | 452 ms | 61.7 % | 76.9 % |
+
+Held accuracy: the confirmed output's group is right, over gestures and rest, from 0.5 s into each (the
+slides' "as it would ship" format: 76.8-80.3 % with 8 electrodes and confirm-3). The rerun on 8 Dec 2026,
+from a freshly built cache, reproduced every other number of the 7 Dec run exactly.
 
 **D17: team rule, M = 4.** The gate helps most where false activation is worst (users 7: 44 -> 13 %,
 12: 54 -> 20 %, 28: 31 -> 13 %); its cost is mostly small, but user 7's dropout rises 8.6 -> 26 %.

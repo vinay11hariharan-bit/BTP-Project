@@ -41,9 +41,11 @@ improved. **The chip reproduces the study within about one point.** Source: `tb/
 | Balanced accuracy (11 classes, every class equal) | 31.0 % +/- 2.2 | 55.9 % +/- 2.6 |
 | Window accuracy | 44.9 % +/- 4.8 | 70.1 % +/- 3.3 |
 | Group accuracy (6 + Rest, per window) | 50.9 % +/- 4.7 | 73.3 % +/- 3.0 |
-| Group accuracy, confirmed output, held (the slides' "as it would ship" format) | | pending (Colab `--rest`) |
+| **Group accuracy, confirmed output, held** (the slides' "as it would ship" format; D17) | | **77.4 % +/- 2.9** |
 
-Chance: 9.1 %. Cross-subject NinaPro is known to be hard; the slides' own LDA study gives 68.3 % for a new
+Chance: 9.1 %. In the slides' format (groups, confirmed output, from 0.5 s into each gesture or rest) the
+chip gives **77.4 %**, next to the slides' "as it would ship" 76.8-80.3 % (8 electrodes, confirm-3) and the
+"about 80 % papers report". Cross-subject NinaPro is known to be hard; the slides' own LDA study gives 68.3 % for a new
 user even with only 4 clean gestures. Source: `tb/make_case_v3.py --summary`.
 
 ### What the user experiences (confirmed output, NinaPro DB2, D17: gate on, confirm-4)
