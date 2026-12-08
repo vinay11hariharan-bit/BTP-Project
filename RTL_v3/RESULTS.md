@@ -16,9 +16,14 @@ float model on a PC. Status: **measured** = done; **pending** = planned phase.
 | Whole chip, **real EMG** | FORS-EMG, subject 6 trial 1 (12 gestures, no Rest row) | 1 (8), 2 (4+4) | 2 x 480 (+ 490 / 980 feature read-outs) | 0 | measured |
 | FPGA bench (simulated): chips configured over SPI, ADS1299 emulators, real EMG | FORS-EMG s6 t1 (3 s), NinaPro s1 r3 (2 s) | 1 (8), 2 (4+4, 8+4), 3 (4+4+4) | 2 x 50 + 2 x 30 | 0 | measured |
 | **FPGA hardware (PYNQ-Z2)**, real EMG, chips configured over SPI, 10 MHz and **1 MHz (real time)** | FORS-EMG s6 t1 (24.5 s, 12 gestures) | 1 (8), 2 (4+4) | 4 x 480 = 1,920 | 0 | measured on the board |
-| FPGA hardware, all subjects | NinaPro (40) + FORS-EMG (19) | 1-3 | all subjects' slices | - | pending (Phase 5c) |
+| **FPGA hardware, all 19 FORS-EMG subjects** (trial 1 slice, 24.5 s, 12 gestures, each subject's own calibrated model, share 0.9), 10 MHz | FORS-EMG | 1 (8), 2 (4+4) | 2 x 9,120 = **18,240** | **0** | measured on the board (19 of 19 PASS; groups 94.1 +/- 4.1 %, confirmed 91.5 +/- 4.3 % on these slices, identical on 1 and 2 chips) |
+| **FPGA hardware, all 19 FORS-EMG subjects at 1 MHz (real time)** | FORS-EMG | 2 (4+4) | **9,120** | **0** | measured on the board (19 of 19 PASS; 24.5 s of EMG in 25.6 s each; same answers as at 10 MHz) |
+| **FPGA hardware, NinaPro subjects 21-40** (rep. 3 slice, 20.5 s, 10 gestures + Rest, own model, share 0.8, gate D17) | NinaPro DB2 | 2 (8+4), 3 (4+4+4) at 10 MHz; 3 (4+4+4) at 1 MHz | 2 x 8,000 + 8,000 = **24,000** | **0** | measured on the board (20 of 20 PASS on every split and clock; the 10 MHz run repeated: identical output) |
+| FPGA hardware, NinaPro subjects 1-20 | NinaPro DB2 | 2, 3 | 24,000 | - | pending |
 
-In total **2,040 decisions and 3,520 feature read-outs on real EMG, 0 mismatches.** The same electrodes split
+In total **2,040 decisions and 3,520 feature read-outs on real EMG in RTL simulation, and 53,280 decisions on the FPGA hardware, 0 mismatches** (FORS-EMG subject 6 at 1 and 10 MHz: 1,920; all 19 FORS-EMG subjects on 1 and 2 chips at 10 MHz: 18,240, and on 2 chips at 1 MHz: 9,120; NinaPro subjects 21-40 on 2 and 3 chips at 10 MHz: 16,000, and on 3 chips at 1 MHz: 8,000).
+
+The accuracy printed by the board on these slices is **not** the accuracy to quote; quote section 2 (every window of the full data, golden model = chip). The slices are chosen to exercise the chip, not to measure accuracy: the FORS-EMG slice (rest orientation, 2 s of each gesture) is easier than the full data (board: groups 94.1 +/- 4.1 % over 19 subjects, full data 90.7 %); the NinaPro slice is every gesture's first 1.5 s after 0.5 s of rest, i.e. almost only onsets, and is harder (board: groups 61.5 +/- 11.5 %, confirmed 50.3 +/- 11.9 %, subjects 21-40; full data 73.3 %). For subject 1: whole test repetition 88.3 % groups, slice 68.5 %, slice gesture windows from 0.5 s after onset 81.5 %. The same electrodes split
 over a different number of chips give **identical** decisions (NinaPro 8+4 = 4+4+4; FORS-EMG 8 = 4+4): the
 split does not change the answer (exact integer sums). The FORS-EMG slice (24.5 s, 2 s of each gesture)
 gives 77.5 % gestures / 90.8 % groups on the chips; the whole test trial gives 77.3 % / 88.7 %.

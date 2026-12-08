@@ -289,6 +289,10 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 
 | 5c | **On the PYNQ-Z2** (`run_v3.py`, 8 Dec 2026): FORS-EMG subject 6 trial 1 (24.5 s, share 0.8), splits 8 and 4+4, at 10 MHz and at 1 MHz (real time: 24.5 s of EMG in 25.6 s): 4 x 480 decisions, 0 mismatches, ADS1299 setup, pins, no underrun / overlap / stall; groups 90.4 %, confirmed 90.8 % on both splits and both clocks. Negative control: 457 of 480 decisions differ on 8 and 4+4 | pass (bit-exact on hardware) |
 
+| 5c | **On the PYNQ-Z2, all 19 FORS-EMG subjects** (trial 1 slice, share 0.9, 10 MHz), splits 8 and 4+4: 19 of 19 PASS, 18,240 decisions, 0 mismatches, identical on 1 and 2 chips; groups 94.1 +/- 4.1 %, confirmed 91.5 +/- 4.3 % (slices). The board's serial console stopped answering afterwards (being investigated; not a chip result) | pass |
+
+| 5c | **On the PYNQ-Z2, real time and NinaPro**: all 19 FORS-EMG subjects on 4+4 at 1 MHz: 19 of 19 PASS, 9,120 decisions, 0 mismatches, 24.5 s of EMG in 25.6 s each. NinaPro subjects 21-40 (rep. 3 slice, gate D17): 8+4 and 4+4+4 at 10 MHz (run twice, identical) and 4+4+4 at 1 MHz (20.5 s in 21.8 s each): 20 of 20 PASS on every run, 24,000 decisions, 0 mismatches. Hardware total 53,280 decisions, 0 mismatches. Subjects 1-20 pending | pass (bit-exact on hardware) |
+
 ## Open items
 
 1. ~~One clock~~ done in Phase 3a (D7): checked against the datasheet and measured, see "The ADS1299
