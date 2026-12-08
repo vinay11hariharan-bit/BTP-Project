@@ -95,9 +95,43 @@ ramp. Source: `tb/make_case_v3.py --rest`.
 
 | Quantity | Status |
 |---|---|
-| FPGA utilisation (LUT, FF, BRAM, DSP) per chip | pending (Phase 5) |
+| FPGA utilisation per chip (LUT, FF, BRAM, DSP) | measured (Phase 5b), table below |
 | ASIC area and power (synthesis), energy per decision | pending (Phase 6) |
 | Comparison with EMG chips (Wei et al. 2020: 65 nm, ~10 uW, 18 gestures ~82 % on NinaPro; Wei, Chen & Gu 2022: ~163 uW, 5 gestures 82 %) | pending (needs Phase 6 numbers) |
+
+### FPGA implementation (Phase 5b: Vivado 2026.2, XC7Z020-1 on the PYNQ-Z2, placed and routed, 8 Dec 2026)
+
+One v3 chip (CMAX = 8, 13 rows), from the hierarchical utilisation report:
+
+| Block | LUTs | FFs | Memory | DSP |
+|---|---|---|---|---|
+| ADS1299 link (`emg_spi_adc`) | 649 | 712 | | |
+| 5-biquad filter (`emg_filter`) | 429 | 459 | 4 RAMB36 (filter state) | 1 |
+| Feature banks (`emg_feat_accum`) | 564 (184 as RAM) | 333 | | |
+| Normalisation (`emg_shift_norm`) | 31 | 57 | | |
+| Settings and model memory (`emg_cfg_regs`: 520 weights, 13 biases, 40 {k, mu'}) | 539 | 521 | 2 RAMB18 | |
+| MCU SPI (`emg_spi_slave`) | 230 | 153 | | |
+| Control (`emg_core_ctrl`) | 28 | 62 | | |
+| **Classifier: Stage 3 row sums (`emg_lda_mac`)** | **64** | **102** | | |
+| **Classifier: board chain (`emg_chain_link`)** | **258** (161 off the head) | **528** (460) | | |
+| **Classifier: head decision + confirm (`emg_head_decide`)** | **12** | **68** | | |
+| Wiring and muxes in `emg_top` | 746 | 1 | | |
+| **One chip, head** | **3,491** | **3,014** | 4 RAMB36 + 2 RAMB18 | 1 |
+| One chip, not the head | 3,278 | 2,878 | 4 RAMB36 + 2 RAMB18 | 1 |
+
+* **The classifier the team designed (row sums, chain, decision, confirm-M) costs 334 LUTs and 698 FFs on the
+  head chip: about 10 % of the chip's LUTs** (plus the weight memory). The front end (ADS1299 link, filter,
+  features) is most of the chip. Adding on-chip classification to an EMG front-end chip is cheap.
+* Three chips (24 electrodes) use 10,042 LUTs, about 19 % of the XC7Z020. The whole bench (3 chips, 3 ADS1299
+  emulators, MCU SPI, 4096-sample ring, AXI) uses 12,067 LUTs (22.7 %), 13,403 FFs (12.6 %), 80 of 140 BRAM
+  tiles (57 %, mostly the test ring buffer, not the chip) and 3 DSPs.
+* **Timing: met**, 0 failing endpoints. At the 10 MHz bench clock: worst setup slack +72.4 ns, worst hold
+  slack +0.016 ns. The longest path is in the filter (multiply + accumulate + saturate, 25.8 ns, 20 logic
+  levels), so this FPGA could clock the chip at about 36 MHz; the chip needs 1 MHz (**~36x margin**). Lower
+  clocks only add setup slack, and hold does not depend on the clock period, so 1 MHz is met as well.
+* Vivado methodology: 5 "LUT drives async reset" warnings: the reset inverter after each chip's reset
+  synchroniser (`rst_sync`) and the bench's reset gate. Both are driven by flip-flops and released
+  synchronously by `rst_sync`, so they are harmless; in an ASIC they are the reset buffer tree.
 
 ## Notes for writing
 

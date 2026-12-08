@@ -40,6 +40,8 @@ class PynqBus:
             print(f"could not set FCLK0 ({e}); using the bitstream's 10 MHz")
         base = self.ol.ip_dict["emg"]["phys_addr"] if "emg" in self.ol.ip_dict else 0x40000000
         self.mm = MMIO(base, 0x80000)
+        ident = self.mm.read(0x14)
+        assert ident == 0x454D4733, f"ID {ident:#x}: not the v3 bench; load emg_v3.bit (with emg_v3.hwh beside it)"
 
     async def read(self, addr):
         return int(self.mm.read(addr))
@@ -48,7 +50,13 @@ class PynqBus:
         self.mm.write(addr, int(value) & 0xFFFFFFFF)
 
     async def write_block(self, addr, words):
-        self.mm.array[addr // 4: addr // 4 + len(words)] = np.asarray(words, np.uint32)
+        words = np.asarray(words, np.uint32)
+        arr = getattr(self.mm, "array", None)                   # numpy view of the mapping (as run_trial.py)
+        if arr is not None and arr.dtype == np.uint32:
+            arr[addr // 4: addr // 4 + len(words)] = words
+        else:
+            for i, v in enumerate(words):
+                self.mm.write(addr + 4 * i, int(v))
 
 
 async def main():

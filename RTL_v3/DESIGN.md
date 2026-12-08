@@ -285,6 +285,8 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 
 | 5a | **FPGA bench in simulation** (`fpga_v3/sim/test_fpga_v3.py`: the whole FPGA design, `emg_axi_v3` with 3 unmodified v3 chips, 3 ADS1299 emulators, the MCU SPI master, a 256-sample ring, driven over AXI by the same host code as the PYNQ): every chip configured over SPI (299-581 writes each, C and K read back), real EMG streamed, every decision read from 0x7E8 by the bench. FORS-EMG subject 6 trial 1, 3 s, splits 8 and 4+4: 2 x 50 decisions; NinaPro DB2 subject 1 rep. 3, 2 s, splits 8+4 and 4+4+4: 2 x 30 decisions. All = golden model (row, group, rest, confirmed group), pins = register, ADS1299 setup bytes received byte for byte, no underrun / overlap / chain stall. Negative control (one bias broken on the head): 20 of 20 decisions differ on 8 and 4+4, as predicted | all pass (bit-exact) |
 
+| 5b | **Vivado build** (`fpga_v3/build.tcl`, Vivado 2026.2, XC7Z020-1): placed and routed, all timing met (setup +72.4 ns, hold +0.016 ns at 10 MHz; longest path in the filter, ~36 MHz possible). One chip: 3,491 LUTs, 3,014 FFs, 4 RAMB36 + 2 RAMB18, 1 DSP (head); the classifier (Stage 3, chain, head) 334 LUTs / 698 FFs. Laptop rerun of 5a (FORS 1.5 s, split 8) and the negative control: identical to here | pass |
+
 ## Open items
 
 1. ~~One clock~~ done in Phase 3a (D7): checked against the datasheet and measured, see "The ADS1299
