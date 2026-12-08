@@ -293,6 +293,8 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 
 | 5c | **On the PYNQ-Z2, real time and NinaPro**: all 19 FORS-EMG subjects on 4+4 at 1 MHz: 19 of 19 PASS, 9,120 decisions, 0 mismatches, 24.5 s of EMG in 25.6 s each. NinaPro subjects 21-40 (rep. 3 slice, gate D17): 8+4 and 4+4+4 at 10 MHz (run twice, identical) and 4+4+4 at 1 MHz (20.5 s in 21.8 s each): 20 of 20 PASS on every run, 24,000 decisions, 0 mismatches. Hardware total 53,280 decisions, 0 mismatches. Subjects 1-20 pending | pass (bit-exact on hardware) |
 
+| 5c | **Phase 5 complete** (9 Dec 2026): NinaPro subjects 1-20 on 8+4 and 4+4+4 at 10 MHz (with 21-40 again: 40 of 40 PASS, 32,000 decisions, 0 mismatches; groups on the slice 59.8 +/- 11.2 %) and on 4+4+4 at 1 MHz (20 of 20 PASS, 8,000). **Hardware total: 77,280 decisions (each subject, split and clock once), 0 mismatches**: FORS-EMG 19 subjects x {8 @ 10 MHz, 4+4 @ 10 MHz, 4+4 @ 1 MHz} + subject 6 (share 0.8); NinaPro 40 subjects x {8+4 @ 10 MHz, 4+4+4 @ 10 MHz, 4+4+4 @ 1 MHz} | pass (bit-exact on hardware) |
+
 ## Open items
 
 1. ~~One clock~~ done in Phase 3a (D7): checked against the datasheet and measured, see "The ADS1299
