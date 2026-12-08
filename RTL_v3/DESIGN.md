@@ -287,6 +287,8 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 
 | 5b | **Vivado build** (`fpga_v3/build.tcl`, Vivado 2026.2, XC7Z020-1): placed and routed, all timing met (setup +72.4 ns, hold +0.016 ns at 10 MHz; longest path in the filter, ~36 MHz possible). One chip: 3,491 LUTs, 3,014 FFs, 4 RAMB36 + 2 RAMB18, 1 DSP (head); the classifier (Stage 3, chain, head) 334 LUTs / 698 FFs. Laptop rerun of 5a (FORS 1.5 s, split 8) and the negative control: identical to here | pass |
 
+| 5c | **On the PYNQ-Z2** (`run_v3.py`, 8 Dec 2026): FORS-EMG subject 6 trial 1 (24.5 s, share 0.8), splits 8 and 4+4, at 10 MHz and at 1 MHz (real time: 24.5 s of EMG in 25.6 s): 4 x 480 decisions, 0 mismatches, ADS1299 setup, pins, no underrun / overlap / stall; groups 90.4 %, confirmed 90.8 % on both splits and both clocks. Negative control: 457 of 480 decisions differ on 8 and 4+4 | pass (bit-exact on hardware) |
+
 ## Open items
 
 1. ~~One clock~~ done in Phase 3a (D7): checked against the datasheet and measured, see "The ADS1299

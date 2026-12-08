@@ -74,6 +74,7 @@ async def main():
     print(f"FCLK0 = {bus.mhz} MHz ({mode}); the chips' decisions do not depend on the clock")
     bench = H.Bench(bus, log=(lambda *_: None) if a.quiet else print)
     all_ok = True
+    tot = {}                                                    # split -> per-file results (for the TOTAL lines)
     with open("results_v3.txt", "a") as log:
         for path in a.trials:
             trial = dict(np.load(path))
@@ -105,6 +106,16 @@ async def main():
                     all_ok = False
                 print(line)
                 log.write(time.strftime("%Y-%m-%d %H:%M ") + line + "\n")
+                tot.setdefault(s, []).append(res)
+        for s, rs in tot.items():                               # one TOTAL line per split, over all the files
+            g = np.array([r["group_accuracy"] for r in rs])
+            c = np.array([r["confirmed_accuracy"] for r in rs])
+            line = (f"TOTAL split {s} ({mode}): {sum(r['ok'] for r in rs)} of {len(rs)} runs PASS, "
+                    f"{sum(r['decisions'] for r in rs)} decisions (golden {sum(r['expected'] for r in rs)}), "
+                    f"{sum(r['mismatches'] for r in rs)} mismatches; groups {np.nanmean(g):.1f} +/- {np.nanstd(g):.1f} %, "
+                    f"confirmed {np.nanmean(c):.1f} +/- {np.nanstd(c):.1f} % (mean +/- sd over {len(rs)} files)")
+            print(line)
+            log.write(time.strftime("%Y-%m-%d %H:%M ") + line + "\n")
     print(("CONTROL AS PREDICTED" if all_ok else "CONTROL FAILED") if a.control else
           ("ALL PASS" if all_ok else "SOME RUNS FAILED"))
 

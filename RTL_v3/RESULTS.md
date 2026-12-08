@@ -15,7 +15,8 @@ float model on a PC. Status: **measured** = done; **pending** = planned phase.
 | Whole chip, chained, **real EMG** | NinaPro DB2, subject 1 | 2 (8+4), 3 (4+4+4) | 2 x 400 (+ 820 / 1,230 feature read-outs) | 0 | measured |
 | Whole chip, **real EMG** | FORS-EMG, subject 6 trial 1 (12 gestures, no Rest row) | 1 (8), 2 (4+4) | 2 x 480 (+ 490 / 980 feature read-outs) | 0 | measured |
 | FPGA bench (simulated): chips configured over SPI, ADS1299 emulators, real EMG | FORS-EMG s6 t1 (3 s), NinaPro s1 r3 (2 s) | 1 (8), 2 (4+4, 8+4), 3 (4+4+4) | 2 x 50 + 2 x 30 | 0 | measured |
-| FPGA (PYNQ-Z2), real EMG, 1 MHz and 10 MHz | NinaPro + FORS-EMG | 1-3 | all subjects' slices | - | pending (Phase 5c) |
+| **FPGA hardware (PYNQ-Z2)**, real EMG, chips configured over SPI, 10 MHz and **1 MHz (real time)** | FORS-EMG s6 t1 (24.5 s, 12 gestures) | 1 (8), 2 (4+4) | 4 x 480 = 1,920 | 0 | measured on the board |
+| FPGA hardware, all subjects | NinaPro (40) + FORS-EMG (19) | 1-3 | all subjects' slices | - | pending (Phase 5c) |
 
 In total **2,040 decisions and 3,520 feature read-outs on real EMG, 0 mismatches.** The same electrodes split
 over a different number of chips give **identical** decisions (NinaPro 8+4 = 4+4+4; FORS-EMG 8 = 4+4): the
@@ -65,7 +66,8 @@ ramp. Source: `tb/make_case_v3.py --rest`.
 
 | Quantity | Value | Status |
 |---|---|---|
-| Clock | one clock, 1 MHz | measured (simulation) |
+| Clock | one clock, 1 MHz | measured (simulation and FPGA) |
+| Real time on the FPGA | 24.5 s of EMG classified in 25.6 s at 1 MHz (the extra 1.1 s is the host's SPI configuration before arming), 480 decisions bit-exact | measured (PYNQ-Z2) |
 | ADS1299 read finished after START | 943 us of the 1 ms sample period (57 us spare); works down to an ADS1299 clock 11 % slow (datasheet internal clock: +-2.5 %) | measured |
 | Decision compute after the window's last sample | ~1.03 ms (Stage 2 42 + Stage 3 534 + chain ~453 cycles, 13 rows, 3 chips) | measured |
 | Decisions | every 50 ms (150 ms windows) | design |
@@ -86,7 +88,8 @@ ramp. Source: `tb/make_case_v3.py --rest`.
 | Item | Value |
 |---|---|
 | Regression | 47 chip runs + 8 back-end groups, all pass (laptop and here) |
-| Negative control on the FPGA bench | one bias broken on the head: 20 of 20 decisions differ (splits 8 and 4+4); the comparison is not blind |
+| Negative control on the FPGA hardware | one bias broken on the head: 457 of 480 decisions differ on 1 and on 2 chips |
+| Negative control on the FPGA bench (simulation) | one bias broken on the head: 20 of 20 decisions differ (splits 8 and 4+4); the comparison is not blind |
 | Planted bugs (mutation testing) | 53 of 53 caught: Stage 3 8, board chain 9, head decision 10, ADS1299 link 7, settings 9, chip wiring 6, MCU link 1, chain wiring 3 |
 | ADS1299 datasheet rules | checked on every SPI edge in simulation; none broken |
 | Faults reported | dead electrode, lead-off, lost sample, bad ADS1299 header, settings out of range, chain stall |
