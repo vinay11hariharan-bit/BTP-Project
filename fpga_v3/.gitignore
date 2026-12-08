@@ -1,0 +1,12 @@
+# Vivado build (build.tcl): keep the reports in out/, not the project or the bitstream
+vivado_proj/
+.Xil/
+*.jou
+*.log
+*.str
+out/*.bit
+out/*.hwh
+# NinaPro-derived trial files must never be committed (registration)
+*ninapro*.npz
+host/trials/
+results_v3.txt

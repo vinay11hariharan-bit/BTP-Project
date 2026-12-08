@@ -228,6 +228,33 @@ One 1 ms sample period, C = 8, from the ADS1299 datasheet (SBAS499C, Jan 2017) a
 * The rest of the front end already ran on the 1 MHz clock: the filter needs 20 cycles per
   channel (160 for 8 channels) and runs during the next conversion; Stage 2 takes 42 cycles.
 
+## The FPGA bench (Phase 5, `../fpga_v3/`)
+
+The FPGA holds 1-3 **unmodified** v3 chips (`emg_top.v` and its modules, the same files) and, around
+each, what the real board has: an ADS1299 (`ads1299_emu.v`, synthesizable: single-shot conversion of
+504 clocks, RDATA, 24-bit status + 8 channels, the chip's setup commands logged) and the
+microcontroller's SPI (`mcu_spi_master.v`, one CS per chip, the timing of `tb/mcu_model.py`). The
+Zynq's ARM core plays the microcontroller and the electrodes (`fpga_v3/host/fpga_host_v3.py`):
+
+1. reset; set the number of chips; configure every chip over its own CS with exactly the writes the
+   MCU will send (the trial's 500-600 writes per chip: front end, {k, mu'}, classifier, ADS1299 setup);
+   read back C and K
+2. stream real EMG (16-bit codes; the emulator sends {code, 00h}) into a 4096-sample ring buffer that
+   feeds the head's START edges; an underrun (sample not there in time) is flagged, never hidden
+3. arm the chips, the head last; after every `dec_valid` the bench itself reads 0x7E8 over SPI (as the
+   MCU's interrupt routine would) and logs it with the decision pins and the sample index
+4. compare every decision (row, group, rest, confirmed group) with the golden model
+   (`make_fpga_trial.golden`: ChipRef per chip -> board_partial -> chain_sum -> head_decide ->
+   ConfirmState), check the pins = the register, the ADS1299 setup bytes byte for byte, no overlap,
+   no chain stall (0x7FA bit 7)
+
+Everything runs on one clock (FCLK0): 1 MHz = real time, 10 MHz = 10x faster. A negative control
+(`--control`, `EMG_CONTROL=1`) breaks one bias on the head and must produce mismatches, so a PASS
+cannot come from a blind comparison. The same host code runs in simulation (cocotb AXI master,
+`fpga_v3/sim/test_fpga_v3.py`, ring of 256 samples so the refill wraps many times) and on the board
+(PYNQ MMIO, `fpga_v3/host/run_v3.py`). Transfer: serial console only (`fpga/host/send_serial.py`), files
+kept on the board's SD card between claims.
+
 ## Board-chain traffic
 
 K + 1 = 14 words x 32 bits = 448 bits per decision, every 50 ms, whatever the number of electrodes.
@@ -255,6 +282,8 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 | 4 | `run_test_ninapro.sh dry` (synthetic DB2-format data, 3 s, 2 chips) and a 20.5 s synthetic case on 2 chips (8+4) and 3 chips (4+4+4): features of every chip = `ChipRef` ("target": filter on, B 50, N 3, warm-up 10), every decision = `chain_decide` = `processor_predict`, confirm-4 | all pass |
 | 4 | **Real NinaPro DB2**, subject 1 repetition 3 (method C), 20.5 s on 2 chips (8+4) and 3 chips (4+4+4): 820 / 1,230 feature read-outs = `ChipRef`, 400 decisions = `processor_predict`, confirm-4 = `ConfirmState`, ADS1299 rules kept | all pass (bit-exact) |
 | 4 | **Real FORS-EMG** (`tb/fors_v3.py`), subject 6 trial 1, 12 gestures (12 rows, no Rest row, gate off), 24.5 s on 1 chip (8) and 2 chips (4+4): 490 / 980 feature read-outs = `ChipRef`, 480 decisions = `processor_predict`, confirm-4 = `ConfirmState`. LOSO over 19 subjects with the chip's arithmetic: groups 70.6 % -> 90.7 % after one calibration trial (the team's slides: 71.5 % -> 91.9 %) | all pass (bit-exact) |
+
+| 5a | **FPGA bench in simulation** (`fpga_v3/sim/test_fpga_v3.py`: the whole FPGA design, `emg_axi_v3` with 3 unmodified v3 chips, 3 ADS1299 emulators, the MCU SPI master, a 256-sample ring, driven over AXI by the same host code as the PYNQ): every chip configured over SPI (299-581 writes each, C and K read back), real EMG streamed, every decision read from 0x7E8 by the bench. FORS-EMG subject 6 trial 1, 3 s, splits 8 and 4+4: 2 x 50 decisions; NinaPro DB2 subject 1 rep. 3, 2 s, splits 8+4 and 4+4+4: 2 x 30 decisions. All = golden model (row, group, rest, confirmed group), pins = register, ADS1299 setup bytes received byte for byte, no underrun / overlap / chain stall. Negative control (one bias broken on the head): 20 of 20 decisions differ on 8 and 4+4, as predicted | all pass (bit-exact) |
 
 ## Open items
 
