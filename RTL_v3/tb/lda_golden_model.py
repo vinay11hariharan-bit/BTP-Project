@@ -135,7 +135,8 @@ class LdaCoreRef:
         if CFG.chip_classes:
             self.cycles += N_CLASSES * (self.D + 1) + 1           # Stage 3 (old chip only)
         res = dict(q=out["q"], full=self.strides >= CFG.n_banks, valid=out["valid"], dead=out["dead"],
-                   rest=bool(out["rest"]), rest_sum=int(out["rest_sum"]), peak_cycles=self.cycles - start)
+                   rest=bool(out["rest"]), rest_sum=int(out["rest_sum"]), peak_cycles=self.cycles - start,
+                   F=[int(v) for v in out["F"]])                   # window sums (v3 Phase 5d raw frame)
         if CFG.chip_classes:                                      # the old on-chip LDA
             res.update(cls=out["cls"], scores=out["scores"])
         return res

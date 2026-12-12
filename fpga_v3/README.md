@@ -41,6 +41,8 @@ j's slots and sends each board its own settings over its own chip select. The bi
 | `host/fpga_host_v3.py` | PYNQ and simulation | the "microcontroller": configure, arm, feed, collect, compare |
 | `host/run_v3.py` | PYNQ | runs trial files, prints and logs the results (`results_v3.txt`) |
 | `sim/test_fpga_v3.py` | laptop / lab server | the whole FPGA design in Icarus, driven by the same `fpga_host_v3.py` |
+| `host/make_calib_trial.py` | laptop / Colab | (Phase 5d) a calibration-in-the-loop trial: calibration recording + prompts, the general model, the firmware's calibration pack, the test recording, the expected settings and decisions |
+| `host/calib_fw.py` | PYNQ and simulation | (Phase 5d) the MCU firmware (`../mcu_fw/calib.c`), compiled with gcc where it runs, as a Python callable |
 
 `../fpga/host/send_serial.py` and `../fpga/host/term.py` (serial transfer and console) are reused as is.
 
@@ -88,6 +90,24 @@ python3 run_v3.py *_fpga.npz --quiet                    # one line per run
 model's, the ADS1299 setup bytes arrived, no underrun, no decision overlap, no chain stall.
 Every result line is appended to `results_v3.txt` (bring it back with `term.py` / `cat`).
 
+## 6. Calibration in the loop (Phase 5d)
+
+The chips run the calibration recording (the prompts the user would follow) with the general model loaded.
+After every read-out the ARM, playing the microcontroller, reads every chip's raw frame (SPI 0x04: the window
+sums before the 8-bit scaling), labels the window from the prompts and gives the windows to the MCU firmware
+(`mcu_fw/calib.c`, compiled on the board with gcc); the firmware's settings are written to the chips and the
+test recording runs with them. PASS = the firmware's settings equal the Python pipeline's, no raw frame lost,
+and every test decision equals the golden model's with that model.
+
+```
+python3 fpga_v3/host/make_calib_trial.py fors RTL_v3/tb/cases/fors_s6_t1.npz --subject 6 --splits 8 4+4
+python3 fpga_v3/sim/test_fpga_v3.py --calib <a short trial: --cal-prompts 3 --cal-seconds 1.5 --seconds 1.5> 4+4
+```
+On the board (copy `calib.c`, `calib.h`, `calib_host.c`, `calib_fw.py` and the `*_calib.npz` too):
+```
+python3 run_v3.py fors_s6_t1_calib.npz --calibrate --real
+```
+
 ## Registers (byte offsets in the 512 KB block at 0x40000000)
 
 | Address | Access | Contents |
@@ -98,10 +118,12 @@ Every result line is appended to `results_v3.txt` (bring it back with `term.py` 
 | 0x0C | r | IDX: samples sent to the chips so far |
 | 0x10 | r | NDEC: decisions logged |
 | 0x14 | r | ID = 0x454D4733 ("EMG3") |
-| 0x18 | rw | SPI: [4:0] bytes (1-16), [9:8] board, [16] start; read [0] busy |
-| 0x20-0x2C | rw | SPI TX bytes (first byte in bits 31:24 of 0x20) |
+| 0x18 | rw | SPI: [7:0] bytes (1-255), [9:8] board, [16] start; read [0] busy |
+| 0x20-0x2C | rw | SPI TX bytes 0-15 (first byte in bits 31:24 of 0x20); later bytes are 0 |
 | 0x30-0x3C | r | SPI RX bytes |
 | 0x40 | r | log2 of the ring size |
+| 0x44 | r | DRDY: [2:0] the chips' data-ready pins (a read-out is published; a read on that chip clears it) |
+| 0x3000 + 4 i | r | every byte received in the last host transfer, 4 per word, byte 4i in bits 31:24 (a raw frame) |
 | 0x1000 + 0x100 j + 4 i | r | ADS1299 emulator j: command bytes received (4 per word) |
 | 0x1080 + 0x100 j | r | emulator j: number of command bytes |
 | 0x2000 + 4 i | r | decision i mod 1024: [31] valid, [30:28] conf pins, [27] rest pin, [26:24] confirmed group, [23] rest, [22:20] group, [19:16] row, [15:0] sample index |

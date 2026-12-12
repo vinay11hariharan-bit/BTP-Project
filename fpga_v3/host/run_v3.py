@@ -9,6 +9,11 @@ files (*_fpga.npz, made by make_fpga_trial.py). Then (as root, in the pynq-venv)
     python3 run_v3.py *.npz --real                           real time: the chips at 1 MHz
     python3 run_v3.py *.npz --quiet                          one summary line per run
     python3 run_v3.py fors_s6_t1_fpga.npz --control          negative control: one bias broken, must FAIL
+    python3 run_v3.py fors_s6_t1_calib.npz --calibrate --real   calibration in the loop (Phase 5d): the chips
+                                                             run the calibration recording, the ARM reads
+                                                             their raw frames and runs the MCU firmware
+                                                             (calib.c, compiled here), loads its settings,
+                                                             then runs the test recording
 
 Every run: the chips are reset, every board is configured over its own SPI chip select (exactly the
 writes a microcontroller would send), the samples are streamed into the ring buffer, the boards are armed
@@ -66,6 +71,8 @@ async def main():
     ap.add_argument("--real", action="store_true", help="the chips at 1 MHz (real time) instead of 10 MHz")
     ap.add_argument("--bit", default="emg_v3.bit")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--calibrate", action="store_true",
+                    help="calibration in the loop: needs a *_calib.npz trial and calib.c, calib.h, calib_host.c, calib_fw.py")
     ap.add_argument("--control", action="store_true",
                     help="negative control: break one bias on the head; every run must then show mismatches")
     a = ap.parse_args()
@@ -74,6 +81,10 @@ async def main():
     print(f"FCLK0 = {bus.mhz} MHz ({mode}); the chips' decisions do not depend on the clock")
     bench = H.Bench(bus, log=(lambda *_: None) if a.quiet else print)
     all_ok = True
+    fw_lib = None
+    if a.calibrate:
+        import calib_fw
+        fw_lib = calib_fw.load_lib()
     tot = {}                                                    # split -> per-file results (for the TOTAL lines)
     with open("results_v3.txt", "a") as log:
         for path in a.trials:
@@ -82,6 +93,26 @@ async def main():
             for s in splits:
                 split = tuple(int(c) for c in s.split("+"))
                 t0 = time.time()
+                if a.calibrate:
+                    import calib_fw
+                    fw = calib_fw.firmware(trial, fw_lib)
+                    c = await bench.calibrate(trial, split, fw)
+                    tc = time.time() - t0
+                    same = all(np.array_equal(c["writes"][j], trial[f"cal_expected_{s}_{j}"]) for j in range(len(split)))
+                    res = await bench.run(H.calib_test_trial(trial, split, c["writes"]), split)
+                    ok = (same and res["ok"] and c["lost"] == 0 and not c["underrun"]
+                          and sum(l >= 0 for l in c["labels"]) == int(trial["cal_windows"]))
+                    line = (f"{Path(path).name} split {s} CALIBRATION IN THE LOOP: {'PASS' if ok else 'FAIL'} - "
+                            f"{len(trial['cal_codes16']) / 1000:.1f} s of calibration EMG, {c['frames']} raw frames "
+                            f"read ({c['lost']} lost), {sum(l >= 0 for l in c['labels'])} labelled windows; firmware "
+                            f"settings = Python pipeline: {same} ({fw.info.get('double_ops', 0) / 1e6:.2f} M double ops); "
+                            f"test: {res['decisions']} decisions (golden {res['expected']}), {res['mismatches']} "
+                            f"mismatches, groups {res['group_accuracy']:.1f} %, confirmed {res['confirmed_accuracy']:.1f} %; "
+                            f"calibration {tc:.1f} s, total {time.time() - t0:.1f} s ({mode})")
+                    all_ok &= ok
+                    print(line)
+                    log.write(time.strftime("%Y-%m-%d %H:%M ") + line + "\n")
+                    continue
                 if a.control:
                     bad, row = H.control_trial(trial, split)
                     res = await bench.run(bad, split)
@@ -116,6 +147,9 @@ async def main():
                     f"confirmed {np.nanmean(c):.1f} +/- {np.nanstd(c):.1f} % (mean +/- sd over {len(rs)} files)")
             print(line)
             log.write(time.strftime("%Y-%m-%d %H:%M ") + line + "\n")
+    if a.calibrate:
+        print("CALIBRATION IN THE LOOP: ALL PASS" if all_ok else "CALIBRATION IN THE LOOP: FAILED")
+        return
     print(("CONTROL AS PREDICTED" if all_ok else "CONTROL FAILED") if a.control else
           ("ALL PASS" if all_ok else "SOME RUNS FAILED"))
 

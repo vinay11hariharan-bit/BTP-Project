@@ -1,0 +1,3414 @@
+# Copyright (C) 2022-2024, Altair Engineering Inc.
+# Copyright (C) 1994-2022, Concept Engineering GmbH.
+# All Rights Reserved.  Cmd=logfile.
+# Nlview 7.8.0 2024-04-26 e1825d835c VDI=44 GEI=38 GUI=JA:24.0
+# License cookie [G|T|S|B|*] for HR="Xilinx Inc."
+# -----------------------------------------------------------------------------
+# dbg -netnet 10
+# property -colorscheme lightblue
+# property attrfontsize 8
+# property autobundle 3
+# property boxcolor0 #575d6c
+# property boxcolor1 #ffffff
+# property boxcolor2 #575d6c
+# property boxcolor3 #000000
+# property boxcolor4 #1c1f28
+# property boxinstcolor #1c1f28
+# property boxpincolor #1c1f28
+# property closeenough 15
+# property decorate 19
+# property fillcolor2 #cde5ff
+# property fillcolor3 #cde5ff
+# property fillcolor4 #cde5ff
+# property fillcolor5 #e5c7ff
+# property gatecellname 2
+# property marksize 12
+# property maxfontsize 28
+# property maxzoom 5
+# property minchannelwidth 40
+# property netcolor #8bc34a
+# property nethidedetails 1
+# property nohiernegpins 0
+# property objecthighlight0 #fe00f6
+# property objecthighlight1 #ffea00
+# property objecthighlight2 #84e413
+# property objecthighlight3 #1661ff
+# property objecthighlight4 #d9b7ff
+# property objecthighlight5 #ffa358
+# property objecthighlight6 #ff2b2b
+# property objecthighlight7 #00e0ff
+# property objecthighlight8 #c0ca33
+# property objecthighlight9 #b16eff
+# property objecthighlight10 #46a466
+# property objecthighlight11 #caff78
+# property objecthighlight12 #ab47bc
+# property objecthighlight13 #b4602c
+# property objecthighlight14 #c20f8c
+# property objecthighlight15 #00ffaa
+# property objecthighlight16 #ff9fe4
+# property objecthighlight17 #ff8019
+# property objecthighlight18 #26b3ff
+# property objecthighlight19 #e5551c
+# property objecthighlight69 #c89900
+# property pbuscolor #000000
+# property pbusnamecolor #1c1f28
+# property pinattrmax 15
+# property pinpermute 0
+# property portcolor #000000
+# property portnamecolor #1c1f28
+# property reducejogs 100
+# property ripindexfontsize 3
+# property rubberbandcolor #1c1f28
+# property rubberbandfontsize 16
+# property selectattr 80
+# property selectionappearance 14
+# property selectioncolor #396cef
+# property sheetheight 44
+# property sheetwidth 68
+# property showlevels 128
+# property showmarks 1
+# property showripindex 1
+# property timelimit 1
+# -----------------------------------------------------------------------------
+property decorate 531
+property elidetext 0
+property pinpermute 0
+property netindicators 0
+dbg -netnet 10
+module new emg_imp -nosplit
+#  * Current module is emg_imp 
+show
+# Starting Split Pages                                                   70.42
+# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   70.42
+# End of Split Pages                                                     70.42
+# Generating  Page 1:    0 Comps,    0 Nets                              70.42
+# End of Generating  Page 1                                              70.42
+scrollpos 25 40
+selection -ignore {}
+selection
+highlight {}
+fullfit
+zoom
+#R 0.8
+#CMD gsave -string -flagsOSRD
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+scrollpos 25 40
+#CMD save -string
+#CMD restore -string #\ String\ saved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e1825d83
+restore -log_init -string ...
+dbg -netnet 10
+property -colorscheme lightblue
+property attrfontsize 8
+property autobundle 3
+property boxcolor0 #575d6c
+property boxcolor1 #ffffff
+property boxcolor2 #575d6c
+property boxcolor3 #000000
+property boxcolor4 #1c1f28
+property boxinstcolor #1c1f28
+property boxpincolor #1c1f28
+property closeenough 15
+property decorate 531
+property fillcolor2 #cde5ff
+property fillcolor3 #cde5ff
+property fillcolor4 #cde5ff
+property fillcolor5 #e5c7ff
+property gatecellname 2
+property marksize 12
+property maxfontsize 28
+property maxzoom 5
+property minchannelwidth 40
+property netcolor #8bc34a
+property nethidedetails 1
+property nohiernegpins 0
+property objecthighlight0 #fe00f6
+property objecthighlight1 #ffea00
+property objecthighlight2 #84e413
+property objecthighlight3 #1661ff
+property objecthighlight4 #d9b7ff
+property objecthighlight5 #ffa358
+property objecthighlight6 #ff2b2b
+property objecthighlight7 #00e0ff
+property objecthighlight8 #c0ca33
+property objecthighlight9 #b16eff
+property objecthighlight10 #46a466
+property objecthighlight11 #caff78
+property objecthighlight12 #ab47bc
+property objecthighlight13 #b4602c
+property objecthighlight14 #c20f8c
+property objecthighlight15 #00ffaa
+property objecthighlight16 #ff9fe4
+property objecthighlight17 #ff8019
+property objecthighlight18 #26b3ff
+property objecthighlight19 #e5551c
+property objecthighlight69 #c89900
+property pbuscolor #000000
+property pbusnamecolor #1c1f28
+property pinattrmax 15
+property pinpermute 0
+property portcolor #000000
+property portnamecolor #1c1f28
+property reducejogs 100
+property ripindexfontsize 3
+property rubberbandcolor #1c1f28
+property rubberbandfontsize 16
+property selectattr 80
+property selectionappearance 14
+property selectioncolor #396cef
+property sheetheight 44
+property sheetwidth 68
+property showlevels 128
+property showmarks 1
+property showripindex 1
+property timelimit 1
+module new emg_imp {} -nosplit
+#  * Current module is emg_imp 
+levelinfo -pg 1 0 10
+pagesize -pg 1 -db -bbox -sgen 0 0 10 10
+show
+# Starting Split Pages                                                   70.94
+# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   70.94
+# End of Split Pages                                                     70.94
+# Generating  Page 1:    0 Comps,    0 Nets                              70.94
+# End of Generating  Page 1                                              70.94
+scrollpos -537 -139
+scrollpos 25 40
+restore -log_finit
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+property elidetext 0
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+clear
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+property pinpermute 0
+property netindicators 0
+dbg -netnet 10
+module new emg_imp -nosplit
+#  * Current module is emg_imp 
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+show
+# Starting Split Pages                                                   70.94
+# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   70.94
+# End of Split Pages                                                     70.94
+# Generating  Page 1:    0 Comps,    0 Nets                              70.94
+# End of Generating  Page 1                                              70.94
+scrollpos -537 -139
+selection -ignore {}
+selection
+highlight {}
+fullfit
+zoom
+#R 0.8
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+increment
+#CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
+levelinfo -pg 1 0 10
+pagesize -pg 1 -db -bbox -sgen 0 0 10 10
+show
+# Starting Split Pages                                                   70.94
+# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   70.94
+# End of Split Pages                                                     70.94
+# Generating  Page 1:    0 Comps,    0 Nets                              70.94
+# End of Generating  Page 1                                              70.94
+fullfit
+zoom
+#R 0.8
+fullfit
+zoom
+#R 0.8
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+scrollpos -537 -139
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+zoom
+#R 0.8
+pagesize
+#R 0 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+pagesize
+#R 0 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+#CMD bind -delete_all
+pagesize
+#R 0 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+#CMD bind -delete_all
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+#CMD bind -delete_all
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+#CMD bind -delete_all
+pagesize
+#R 0 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+#CMD bind -delete_all
+#CMD bind -reset
+#CMD bind ctrl-stroke-1 -action pan
+#CMD bind stroke-1 -action {}
+#CMD bind stroke-2 -action {}
+#CMD bind stroke-1 -action {}
+#CMD bind stroke-nw-1 -action callback -echo_type line -echo_text {Zoom fit} -format (#1C1F28,#FFFFFF,1.0)
+pagesize
+#R 0 0
+#CMD bind stroke-ne-1 -action {}
+#CMD bind stroke-se-1 -action callback -echo_type rectangle -autoscroll -echo_text {Zoom area} -format (#1C1F28,#FFFFFF,1.0)
+#CMD bind stroke-sw-1 -action zoom_in2 -echo_type line -echo_text {Zoom +%z} -format (#1C1F28,#FFFFFF,1.0)
+property rubberbandfontsize 16
+property rubberbandcolor #1c1f28
+#CMD bind click-1 -action selection_hier
+#CMD bind click-3 -action selection
+#CMD bind ctrl-click-1 -action selection_append
+#CMD bind shift-click-1 -action {}
+#CMD bind {click-1-button @iexplode} -action iexplode-obj-const
+#CMD bind {click-1-button @iexplode2} -action iexplode-obj-const
+#CMD bind {click-1-button @icollapse} -action icollapse-obj-const
+#CMD bind {click-1-button @icollapse2} -action icollapse-obj-const
+#CMD bind {stroke-1-button @resize_ll} -action callback -autoscroll -echo_type resize
+#CMD bind {stroke-1-button @resize_lr} -action callback -autoscroll -echo_type resize
+#CMD bind {stroke-1-button @resize_ul} -action callback -autoscroll -echo_type resize
+#CMD bind {stroke-1-button @resize_ur} -action callback -autoscroll -echo_type resize
+#CMD bind {click-1-button @hier_fold} -action callback
+#CMD bind {click-1-button @hier_unfold} -action callback
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+clear
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+property pinpermute 0
+property netindicators 0
+dbg -netnet 10
+module new emg_imp -nosplit
+#  * Current module is emg_imp 
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+load symbol emg_ps7_0 v IGEN pin DDR out pinprop iface {DDR.DDR_Addr DDR.DDR_BankAddr DDR.DDR_CAS_n DDR.DDR_CKE DDR.DDR_Clk_n DDR.DDR_Clk DDR.DDR_CS_n DDR.DDR_DM DDR.DDR_DQ DDR.DDR_DQS_n DDR.DDR_DQS DDR.DDR_ODT DDR.DDR_RAS_n DDR.DDR_DRSTB DDR.DDR_WEB} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin DDR.DDR_Addr inout pinlinewidth 3 pin DDR.DDR_BankAddr inout pinlinewidth 3 pin DDR.DDR_CAS_n inout pinlinewidth 2 pin DDR.DDR_CKE inout pinlinewidth 2 pin DDR.DDR_Clk_n inout pinlinewidth 2 pin DDR.DDR_Clk inout pinlinewidth 2 pin DDR.DDR_CS_n inout pinlinewidth 2 pin DDR.DDR_DM inout pinlinewidth 3 pin DDR.DDR_DQ inout pinlinewidth 3 pin DDR.DDR_DQS_n inout pinlinewidth 3 pin DDR.DDR_DQS inout pinlinewidth 3 pin DDR.DDR_ODT inout pinlinewidth 2 pin DDR.DDR_RAS_n inout pinlinewidth 2 pin DDR.DDR_DRSTB inout pinlinewidth 2 pin DDR.DDR_WEB inout pinlinewidth 2 pin FIXED_IO out pinprop iface {FIXED_IO.DDR_VRN FIXED_IO.DDR_VRP FIXED_IO.MIO FIXED_IO.PS_CLK FIXED_IO.PS_PORB FIXED_IO.PS_SRSTB} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin FIXED_IO.DDR_VRN inout pinlinewidth 2 pin FIXED_IO.DDR_VRP inout pinlinewidth 2 pin FIXED_IO.MIO inout pinlinewidth 3 pin FIXED_IO.PS_CLK inout pinlinewidth 2 pin FIXED_IO.PS_PORB inout pinlinewidth 2 pin FIXED_IO.PS_SRSTB inout pinlinewidth 2 pin M_AXI_GP0 out pinprop iface {M_AXI_GP0.M_AXI_GP0_ARADDR M_AXI_GP0.M_AXI_GP0_ARBURST M_AXI_GP0.M_AXI_GP0_ARCACHE M_AXI_GP0.M_AXI_GP0_ARID M_AXI_GP0.M_AXI_GP0_ARLEN M_AXI_GP0.M_AXI_GP0_ARLOCK M_AXI_GP0.M_AXI_GP0_ARPROT M_AXI_GP0.M_AXI_GP0_ARQOS M_AXI_GP0.M_AXI_GP0_ARREADY M_AXI_GP0.M_AXI_GP0_ARSIZE M_AXI_GP0.M_AXI_GP0_ARVALID M_AXI_GP0.M_AXI_GP0_AWADDR M_AXI_GP0.M_AXI_GP0_AWBURST M_AXI_GP0.M_AXI_GP0_AWCACHE M_AXI_GP0.M_AXI_GP0_AWID M_AXI_GP0.M_AXI_GP0_AWLEN M_AXI_GP0.M_AXI_GP0_AWLOCK M_AXI_GP0.M_AXI_GP0_AWPROT M_AXI_GP0.M_AXI_GP0_AWQOS M_AXI_GP0.M_AXI_GP0_AWREADY M_AXI_GP0.M_AXI_GP0_AWSIZE M_AXI_GP0.M_AXI_GP0_AWVALID M_AXI_GP0.M_AXI_GP0_BID M_AXI_GP0.M_AXI_GP0_BREADY M_AXI_GP0.M_AXI_GP0_BRESP M_AXI_GP0.M_AXI_GP0_BVALID M_AXI_GP0.M_AXI_GP0_RDATA M_AXI_GP0.M_AXI_GP0_RID M_AXI_GP0.M_AXI_GP0_RLAST M_AXI_GP0.M_AXI_GP0_RREADY M_AXI_GP0.M_AXI_GP0_RRESP M_AXI_GP0.M_AXI_GP0_RVALID M_AXI_GP0.M_AXI_GP0_WDATA M_AXI_GP0.M_AXI_GP0_WID M_AXI_GP0.M_AXI_GP0_WLAST M_AXI_GP0.M_AXI_GP0_WREADY M_AXI_GP0.M_AXI_GP0_WSTRB M_AXI_GP0.M_AXI_GP0_WVALID} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin M_AXI_GP0.M_AXI_GP0_ARADDR out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARBURST out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARCACHE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARID out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARLEN out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARLOCK out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARPROT out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARQOS out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARREADY in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_ARSIZE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARVALID out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_AWADDR out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWBURST out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWCACHE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWID out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWLEN out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWLOCK out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWPROT out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWQOS out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWREADY in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_AWSIZE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWVALID out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_BID in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_BREADY out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_BRESP in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_BVALID in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_RDATA in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_RID in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_RLAST in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_RREADY out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_RRESP in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_RVALID in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_WDATA out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_WID out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_WLAST out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_WREADY in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_WSTRB out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_WVALID out pinlinewidth 2 pin M_AXI_GP0_ACLK in pinlinewidth 3 pin FCLK_CLK0 out pinlinewidth 3 pin FCLK_RESET0_N out.neg pinlinewidth 3 fillcolor 5 imagedsp zynq -cc 0 0 100 30r centered
+load inst ps7 emg_ps7_0 v -attr @name ps7 -attr @cell {ZYNQ7 Processing System}
+attribute {pin ps7 DDR} -attr if GenericMaster
+attribute {pin ps7 DDR.DDR_Addr} -attr @name DDR_Addr[14:0]
+attribute {pin ps7 DDR.DDR_BankAddr} -attr @name DDR_BankAddr[2:0]
+attribute {pin ps7 DDR.DDR_CAS_n} -attr @name DDR_CAS_n
+attribute {pin ps7 DDR.DDR_CKE} -attr @name DDR_CKE
+attribute {pin ps7 DDR.DDR_Clk_n} -attr @name DDR_Clk_n
+attribute {pin ps7 DDR.DDR_Clk} -attr @name DDR_Clk
+attribute {pin ps7 DDR.DDR_CS_n} -attr @name DDR_CS_n
+attribute {pin ps7 DDR.DDR_DM} -attr @name DDR_DM[3:0]
+attribute {pin ps7 DDR.DDR_DQ} -attr @name DDR_DQ[31:0]
+attribute {pin ps7 DDR.DDR_DQS_n} -attr @name DDR_DQS_n[3:0]
+attribute {pin ps7 DDR.DDR_DQS} -attr @name DDR_DQS[3:0]
+attribute {pin ps7 DDR.DDR_ODT} -attr @name DDR_ODT
+attribute {pin ps7 DDR.DDR_RAS_n} -attr @name DDR_RAS_n
+attribute {pin ps7 DDR.DDR_DRSTB} -attr @name DDR_DRSTB
+attribute {pin ps7 DDR.DDR_WEB} -attr @name DDR_WEB
+attribute {pin ps7 FIXED_IO} -attr if GenericMaster
+attribute {pin ps7 FIXED_IO.DDR_VRN} -attr @name DDR_VRN
+attribute {pin ps7 FIXED_IO.DDR_VRP} -attr @name DDR_VRP
+attribute {pin ps7 FIXED_IO.MIO} -attr @name MIO[53:0]
+attribute {pin ps7 FIXED_IO.PS_CLK} -attr @name PS_CLK
+attribute {pin ps7 FIXED_IO.PS_PORB} -attr @name PS_PORB
+attribute {pin ps7 FIXED_IO.PS_SRSTB} -attr @name PS_SRSTB
+attribute {pin ps7 M_AXI_GP0} -attr if AXIMMMaster
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR} -attr @name M_AXI_GP0_ARADDR[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARBURST} -attr @name M_AXI_GP0_ARBURST[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARCACHE} -attr @name M_AXI_GP0_ARCACHE[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARID} -attr @name M_AXI_GP0_ARID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLEN} -attr @name M_AXI_GP0_ARLEN[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLOCK} -attr @name M_AXI_GP0_ARLOCK[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARPROT} -attr @name M_AXI_GP0_ARPROT[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARQOS} -attr @name M_AXI_GP0_ARQOS[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARREADY} -attr @name M_AXI_GP0_ARREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARSIZE} -attr @name M_AXI_GP0_ARSIZE[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARVALID} -attr @name M_AXI_GP0_ARVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWADDR} -attr @name M_AXI_GP0_AWADDR[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWBURST} -attr @name M_AXI_GP0_AWBURST[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWCACHE} -attr @name M_AXI_GP0_AWCACHE[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWID} -attr @name M_AXI_GP0_AWID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLEN} -attr @name M_AXI_GP0_AWLEN[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLOCK} -attr @name M_AXI_GP0_AWLOCK[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWPROT} -attr @name M_AXI_GP0_AWPROT[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWQOS} -attr @name M_AXI_GP0_AWQOS[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWREADY} -attr @name M_AXI_GP0_AWREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWSIZE} -attr @name M_AXI_GP0_AWSIZE[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWVALID} -attr @name M_AXI_GP0_AWVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BID} -attr @name M_AXI_GP0_BID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BREADY} -attr @name M_AXI_GP0_BREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BRESP} -attr @name M_AXI_GP0_BRESP[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BVALID} -attr @name M_AXI_GP0_BVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RDATA} -attr @name M_AXI_GP0_RDATA[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RID} -attr @name M_AXI_GP0_RID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RLAST} -attr @name M_AXI_GP0_RLAST
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RREADY} -attr @name M_AXI_GP0_RREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RRESP} -attr @name M_AXI_GP0_RRESP[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RVALID} -attr @name M_AXI_GP0_RVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WDATA} -attr @name M_AXI_GP0_WDATA[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WID} -attr @name M_AXI_GP0_WID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WLAST} -attr @name M_AXI_GP0_WLAST
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WREADY} -attr @name M_AXI_GP0_WREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WSTRB} -attr @name M_AXI_GP0_WSTRB[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WVALID} -attr @name M_AXI_GP0_WVALID
+load symbol emg_emg_0 v IGEN pin s_axi in pinprop iface {s_axi.s_axi_awaddr s_axi.s_axi_awprot s_axi.s_axi_awvalid s_axi.s_axi_awready s_axi.s_axi_wdata s_axi.s_axi_wstrb s_axi.s_axi_wvalid s_axi.s_axi_wready s_axi.s_axi_bresp s_axi.s_axi_bvalid s_axi.s_axi_bready s_axi.s_axi_araddr s_axi.s_axi_arprot s_axi.s_axi_arvalid s_axi.s_axi_arready s_axi.s_axi_rdata s_axi.s_axi_rresp s_axi.s_axi_rvalid s_axi.s_axi_rready} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin s_axi.s_axi_awaddr in pinlinewidth 3 pin s_axi.s_axi_awprot in pinlinewidth 3 pin s_axi.s_axi_awvalid in pinlinewidth 2 pin s_axi.s_axi_awready out pinlinewidth 2 pin s_axi.s_axi_wdata in pinlinewidth 3 pin s_axi.s_axi_wstrb in pinlinewidth 3 pin s_axi.s_axi_wvalid in pinlinewidth 2 pin s_axi.s_axi_wready out pinlinewidth 2 pin s_axi.s_axi_bresp out pinlinewidth 3 pin s_axi.s_axi_bvalid out pinlinewidth 2 pin s_axi.s_axi_bready in pinlinewidth 2 pin s_axi.s_axi_araddr in pinlinewidth 3 pin s_axi.s_axi_arprot in pinlinewidth 3 pin s_axi.s_axi_arvalid in pinlinewidth 2 pin s_axi.s_axi_arready out pinlinewidth 2 pin s_axi.s_axi_rdata out pinlinewidth 3 pin s_axi.s_axi_rresp out pinlinewidth 3 pin s_axi.s_axi_rvalid out pinlinewidth 2 pin s_axi.s_axi_rready in pinlinewidth 2 pin s_axi_aclk in pinlinewidth 3 pin s_axi_aresetn in.neg pinlinewidth 3 pinBus led out 1 led:0 pinlinewidth 5 fillcolor 5 imagedsp xilinx.com:module_ref:emg_axi_v3:1.0 -cc 0 0 32 32r centered
+load inst emg emg_emg_0 v -attr @name emg -attr @cell emg_axi_v3_v1_0
+attribute {pinBus emg led} -attr @name led[3:0]
+attribute {pin emg s_axi} -attr if AXIMMLiteSlave
+attribute {pin emg s_axi.s_axi_awaddr} -attr @name s_axi_awaddr[18:0]
+attribute {pin emg s_axi.s_axi_awprot} -attr @name s_axi_awprot[2:0]
+attribute {pin emg s_axi.s_axi_awvalid} -attr @name s_axi_awvalid
+attribute {pin emg s_axi.s_axi_awready} -attr @name s_axi_awready
+attribute {pin emg s_axi.s_axi_wdata} -attr @name s_axi_wdata[31:0]
+attribute {pin emg s_axi.s_axi_wstrb} -attr @name s_axi_wstrb[3:0]
+attribute {pin emg s_axi.s_axi_wvalid} -attr @name s_axi_wvalid
+attribute {pin emg s_axi.s_axi_wready} -attr @name s_axi_wready
+attribute {pin emg s_axi.s_axi_bresp} -attr @name s_axi_bresp[1:0]
+attribute {pin emg s_axi.s_axi_bvalid} -attr @name s_axi_bvalid
+attribute {pin emg s_axi.s_axi_bready} -attr @name s_axi_bready
+attribute {pin emg s_axi.s_axi_araddr} -attr @name s_axi_araddr[18:0]
+attribute {pin emg s_axi.s_axi_arprot} -attr @name s_axi_arprot[2:0]
+attribute {pin emg s_axi.s_axi_arvalid} -attr @name s_axi_arvalid
+attribute {pin emg s_axi.s_axi_arready} -attr @name s_axi_arready
+attribute {pin emg s_axi.s_axi_rdata} -attr @name s_axi_rdata[31:0]
+attribute {pin emg s_axi.s_axi_rresp} -attr @name s_axi_rresp[1:0]
+attribute {pin emg s_axi.s_axi_rvalid} -attr @name s_axi_rvalid
+attribute {pin emg s_axi.s_axi_rready} -attr @name s_axi_rready
+load symbol ps7_axi_periph_imp v HIERIGEN pin S00_AXI in pinprop iface {S00_AXI.S00_AXI_araddr S00_AXI.S00_AXI_arburst S00_AXI.S00_AXI_arcache S00_AXI.S00_AXI_arid S00_AXI.S00_AXI_arlen S00_AXI.S00_AXI_arlock S00_AXI.S00_AXI_arprot S00_AXI.S00_AXI_arqos S00_AXI.S00_AXI_arready S00_AXI.S00_AXI_arsize S00_AXI.S00_AXI_arvalid S00_AXI.S00_AXI_awaddr S00_AXI.S00_AXI_awburst S00_AXI.S00_AXI_awcache S00_AXI.S00_AXI_awid S00_AXI.S00_AXI_awlen S00_AXI.S00_AXI_awlock S00_AXI.S00_AXI_awprot S00_AXI.S00_AXI_awqos S00_AXI.S00_AXI_awready S00_AXI.S00_AXI_awsize S00_AXI.S00_AXI_awvalid S00_AXI.S00_AXI_bid S00_AXI.S00_AXI_bready S00_AXI.S00_AXI_bresp S00_AXI.S00_AXI_bvalid S00_AXI.S00_AXI_rdata S00_AXI.S00_AXI_rid S00_AXI.S00_AXI_rlast S00_AXI.S00_AXI_rready S00_AXI.S00_AXI_rresp S00_AXI.S00_AXI_rvalid S00_AXI.S00_AXI_wdata S00_AXI.S00_AXI_wid S00_AXI.S00_AXI_wlast S00_AXI.S00_AXI_wready S00_AXI.S00_AXI_wstrb S00_AXI.S00_AXI_wvalid} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin S00_AXI.S00_AXI_araddr in pinlinewidth 2 pin S00_AXI.S00_AXI_arburst in pinlinewidth 2 pin S00_AXI.S00_AXI_arcache in pinlinewidth 2 pin S00_AXI.S00_AXI_arid in pinlinewidth 2 pin S00_AXI.S00_AXI_arlen in pinlinewidth 2 pin S00_AXI.S00_AXI_arlock in pinlinewidth 2 pin S00_AXI.S00_AXI_arprot in pinlinewidth 2 pin S00_AXI.S00_AXI_arqos in pinlinewidth 2 pin S00_AXI.S00_AXI_arready out pinlinewidth 2 pin S00_AXI.S00_AXI_arsize in pinlinewidth 2 pin S00_AXI.S00_AXI_arvalid in pinlinewidth 2 pin S00_AXI.S00_AXI_awaddr in pinlinewidth 2 pin S00_AXI.S00_AXI_awburst in pinlinewidth 2 pin S00_AXI.S00_AXI_awcache in pinlinewidth 2 pin S00_AXI.S00_AXI_awid in pinlinewidth 2 pin S00_AXI.S00_AXI_awlen in pinlinewidth 2 pin S00_AXI.S00_AXI_awlock in pinlinewidth 2 pin S00_AXI.S00_AXI_awprot in pinlinewidth 2 pin S00_AXI.S00_AXI_awqos in pinlinewidth 2 pin S00_AXI.S00_AXI_awready out pinlinewidth 2 pin S00_AXI.S00_AXI_awsize in pinlinewidth 2 pin S00_AXI.S00_AXI_awvalid in pinlinewidth 2 pin S00_AXI.S00_AXI_bid out pinlinewidth 2 pin S00_AXI.S00_AXI_bready in pinlinewidth 2 pin S00_AXI.S00_AXI_bresp out pinlinewidth 2 pin S00_AXI.S00_AXI_bvalid out pinlinewidth 2 pin S00_AXI.S00_AXI_rdata out pinlinewidth 2 pin S00_AXI.S00_AXI_rid out pinlinewidth 2 pin S00_AXI.S00_AXI_rlast out pinlinewidth 2 pin S00_AXI.S00_AXI_rready in pinlinewidth 2 pin S00_AXI.S00_AXI_rresp out pinlinewidth 2 pin S00_AXI.S00_AXI_rvalid out pinlinewidth 2 pin S00_AXI.S00_AXI_wdata in pinlinewidth 2 pin S00_AXI.S00_AXI_wid in pinlinewidth 2 pin S00_AXI.S00_AXI_wlast in pinlinewidth 2 pin S00_AXI.S00_AXI_wready out pinlinewidth 2 pin S00_AXI.S00_AXI_wstrb in pinlinewidth 2 pin S00_AXI.S00_AXI_wvalid in pinlinewidth 2 pin M00_AXI out pinprop iface {M00_AXI.M00_AXI_araddr M00_AXI.M00_AXI_arburst M00_AXI.M00_AXI_arcache M00_AXI.M00_AXI_arid M00_AXI.M00_AXI_arlen M00_AXI.M00_AXI_arlock M00_AXI.M00_AXI_arprot M00_AXI.M00_AXI_arqos M00_AXI.M00_AXI_arready M00_AXI.M00_AXI_arsize M00_AXI.M00_AXI_arvalid M00_AXI.M00_AXI_awaddr M00_AXI.M00_AXI_awburst M00_AXI.M00_AXI_awcache M00_AXI.M00_AXI_awid M00_AXI.M00_AXI_awlen M00_AXI.M00_AXI_awlock M00_AXI.M00_AXI_awprot M00_AXI.M00_AXI_awqos M00_AXI.M00_AXI_awready M00_AXI.M00_AXI_awsize M00_AXI.M00_AXI_awvalid M00_AXI.M00_AXI_bid M00_AXI.M00_AXI_bready M00_AXI.M00_AXI_bresp M00_AXI.M00_AXI_bvalid M00_AXI.M00_AXI_rdata M00_AXI.M00_AXI_rid M00_AXI.M00_AXI_rlast M00_AXI.M00_AXI_rready M00_AXI.M00_AXI_rresp M00_AXI.M00_AXI_rvalid M00_AXI.M00_AXI_wdata M00_AXI.M00_AXI_wid M00_AXI.M00_AXI_wlast M00_AXI.M00_AXI_wready M00_AXI.M00_AXI_wstrb M00_AXI.M00_AXI_wvalid} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin M00_AXI.M00_AXI_araddr out pinlinewidth 2 pin M00_AXI.M00_AXI_arburst out pinlinewidth 2 pin M00_AXI.M00_AXI_arcache out pinlinewidth 2 pin M00_AXI.M00_AXI_arid out pinlinewidth 2 pin M00_AXI.M00_AXI_arlen out pinlinewidth 2 pin M00_AXI.M00_AXI_arlock out pinlinewidth 2 pin M00_AXI.M00_AXI_arprot out pinlinewidth 2 pin M00_AXI.M00_AXI_arqos out pinlinewidth 2 pin M00_AXI.M00_AXI_arready in pinlinewidth 2 pin M00_AXI.M00_AXI_arsize out pinlinewidth 2 pin M00_AXI.M00_AXI_arvalid out pinlinewidth 2 pin M00_AXI.M00_AXI_awaddr out pinlinewidth 2 pin M00_AXI.M00_AXI_awburst out pinlinewidth 2 pin M00_AXI.M00_AXI_awcache out pinlinewidth 2 pin M00_AXI.M00_AXI_awid out pinlinewidth 2 pin M00_AXI.M00_AXI_awlen out pinlinewidth 2 pin M00_AXI.M00_AXI_awlock out pinlinewidth 2 pin M00_AXI.M00_AXI_awprot out pinlinewidth 2 pin M00_AXI.M00_AXI_awqos out pinlinewidth 2 pin M00_AXI.M00_AXI_awready in pinlinewidth 2 pin M00_AXI.M00_AXI_awsize out pinlinewidth 2 pin M00_AXI.M00_AXI_awvalid out pinlinewidth 2 pin M00_AXI.M00_AXI_bid in pinlinewidth 2 pin M00_AXI.M00_AXI_bready out pinlinewidth 2 pin M00_AXI.M00_AXI_bresp in pinlinewidth 2 pin M00_AXI.M00_AXI_bvalid in pinlinewidth 2 pin M00_AXI.M00_AXI_rdata in pinlinewidth 2 pin M00_AXI.M00_AXI_rid in pinlinewidth 2 pin M00_AXI.M00_AXI_rlast in pinlinewidth 2 pin M00_AXI.M00_AXI_rready out pinlinewidth 2 pin M00_AXI.M00_AXI_rresp in pinlinewidth 2 pin M00_AXI.M00_AXI_rvalid in pinlinewidth 2 pin M00_AXI.M00_AXI_wdata out pinlinewidth 2 pin M00_AXI.M00_AXI_wid out pinlinewidth 2 pin M00_AXI.M00_AXI_wlast out pinlinewidth 2 pin M00_AXI.M00_AXI_wready in pinlinewidth 2 pin M00_AXI.M00_AXI_wstrb out pinlinewidth 2 pin M00_AXI.M00_AXI_wvalid out pinlinewidth 2 pin ACLK in pinlinewidth 3 pin ARESETN in pinlinewidth 3 pin S00_ACLK in pinlinewidth 3 pin S00_ARESETN in pinlinewidth 3 pin M00_ACLK in pinlinewidth 3 pin M00_ARESETN in pinlinewidth 3 fillcolor 5 imagedsp nlview/interconnect -cc 0 0 48 60r centered
+load inst ps7_axi_periph ps7_axi_periph_imp v -attr @name ps7_axi_periph -attr @cell {AXI Interconnect (Discontinued)}
+attribute {pin ps7_axi_periph S00_AXI} -attr if AXIMMSlave
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_araddr} -attr @name S00_AXI_araddr
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arburst} -attr @name S00_AXI_arburst
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arcache} -attr @name S00_AXI_arcache
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arid} -attr @name S00_AXI_arid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlen} -attr @name S00_AXI_arlen
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlock} -attr @name S00_AXI_arlock
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arprot} -attr @name S00_AXI_arprot
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arqos} -attr @name S00_AXI_arqos
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arready} -attr @name S00_AXI_arready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arsize} -attr @name S00_AXI_arsize
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arvalid} -attr @name S00_AXI_arvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awaddr} -attr @name S00_AXI_awaddr
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awburst} -attr @name S00_AXI_awburst
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awcache} -attr @name S00_AXI_awcache
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awid} -attr @name S00_AXI_awid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlen} -attr @name S00_AXI_awlen
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlock} -attr @name S00_AXI_awlock
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awprot} -attr @name S00_AXI_awprot
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awqos} -attr @name S00_AXI_awqos
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awready} -attr @name S00_AXI_awready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awsize} -attr @name S00_AXI_awsize
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awvalid} -attr @name S00_AXI_awvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bid} -attr @name S00_AXI_bid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bready} -attr @name S00_AXI_bready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bresp} -attr @name S00_AXI_bresp
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bvalid} -attr @name S00_AXI_bvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rdata} -attr @name S00_AXI_rdata
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rid} -attr @name S00_AXI_rid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rlast} -attr @name S00_AXI_rlast
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rready} -attr @name S00_AXI_rready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rresp} -attr @name S00_AXI_rresp
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rvalid} -attr @name S00_AXI_rvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wdata} -attr @name S00_AXI_wdata
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wid} -attr @name S00_AXI_wid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wlast} -attr @name S00_AXI_wlast
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wready} -attr @name S00_AXI_wready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wstrb} -attr @name S00_AXI_wstrb
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wvalid} -attr @name S00_AXI_wvalid
+attribute {pin ps7_axi_periph M00_AXI} -attr if AXIMMMaster
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_araddr} -attr @name M00_AXI_araddr
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arburst} -attr @name M00_AXI_arburst
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arcache} -attr @name M00_AXI_arcache
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arid} -attr @name M00_AXI_arid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arlen} -attr @name M00_AXI_arlen
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arlock} -attr @name M00_AXI_arlock
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arprot} -attr @name M00_AXI_arprot
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arqos} -attr @name M00_AXI_arqos
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arready} -attr @name M00_AXI_arready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arsize} -attr @name M00_AXI_arsize
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arvalid} -attr @name M00_AXI_arvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awaddr} -attr @name M00_AXI_awaddr
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awburst} -attr @name M00_AXI_awburst
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awcache} -attr @name M00_AXI_awcache
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awid} -attr @name M00_AXI_awid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awlen} -attr @name M00_AXI_awlen
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awlock} -attr @name M00_AXI_awlock
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awprot} -attr @name M00_AXI_awprot
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awqos} -attr @name M00_AXI_awqos
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awready} -attr @name M00_AXI_awready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awsize} -attr @name M00_AXI_awsize
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awvalid} -attr @name M00_AXI_awvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bid} -attr @name M00_AXI_bid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bready} -attr @name M00_AXI_bready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bresp} -attr @name M00_AXI_bresp
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bvalid} -attr @name M00_AXI_bvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rdata} -attr @name M00_AXI_rdata
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rid} -attr @name M00_AXI_rid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rlast} -attr @name M00_AXI_rlast
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rready} -attr @name M00_AXI_rready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rresp} -attr @name M00_AXI_rresp
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rvalid} -attr @name M00_AXI_rvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wdata} -attr @name M00_AXI_wdata
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wid} -attr @name M00_AXI_wid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wlast} -attr @name M00_AXI_wlast
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wready} -attr @name M00_AXI_wready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wstrb} -attr @name M00_AXI_wstrb
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wvalid} -attr @name M00_AXI_wvalid
+load symbol emg_rst_ps7_10M_0 v IGEN pin slowest_sync_clk in pinlinewidth 3 pin ext_reset_in in.neg pinlinewidth 3 pin aux_reset_in in.neg pinlinewidth 3 pin mb_debug_sys_rst in pinlinewidth 3 pin dcm_locked in pinlinewidth 3 pin mb_reset out pinlinewidth 3 pinBus bus_struct_reset out 1 bus_struct_reset:0 pinlinewidth 5 pinBus peripheral_reset out 1 peripheral_reset:0 pinlinewidth 5 pinBus interconnect_aresetn out.neg 1 interconnect_aresetn:0 pinlinewidth 5 pinBus peripheral_aresetn out.neg 1 peripheral_aresetn:0 pinlinewidth 5 fillcolor 5 centered
+load inst rst_ps7_10M emg_rst_ps7_10M_0 v -attr @name rst_ps7_10M -attr @cell {Processor System Reset}
+attribute {pinBus rst_ps7_10M bus_struct_reset} -attr @name bus_struct_reset[0:0]
+attribute {pinBus rst_ps7_10M peripheral_reset} -attr @name peripheral_reset[0:0]
+attribute {pinBus rst_ps7_10M interconnect_aresetn} -attr @name interconnect_aresetn[0:0]
+attribute {pinBus rst_ps7_10M peripheral_aresetn} -attr @name peripheral_aresetn[0:0]
+load port DDR out -attr @color #2a5e6f -attr @width 3 -attr @fillcolor #ddd4d0
+load port FIXED_IO out -attr @color #2a5e6f -attr @width 3 -attr @fillcolor #ddd4d0
+load symbol neginport neg DEF fpath -21 -7 -11 -7 -5 0 -11 7 -21 7 -21 -7 path 0 0 -5a 0a 0 0 attrdsp @name -cr -26 0 12 pin {} out -loc 0 0 0 0 place port
+load symbol negoutport neg DEF fpath 0 -7 10 -7 17 0 10 7 0 7 0 -7 path 17 0 22a 0a 17 0 attrdsp @name -cl 20 0 12 pin {} in.left -loc 0 0 0 0 place port
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7 M_AXI_GP0_ACLK
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7_axi_periph S00_ACLK
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin rst_ps7_10M slowest_sync_clk
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin emg s_axi_aclk
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7_axi_periph M00_ACLK
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7_axi_periph ACLK
+attribute {net ps7_FCLK_CLK0} -attr @color #8bc34a
+load net ps7_FCLK_RESET0_N -pin ps7 FCLK_RESET0_N
+load net ps7_FCLK_RESET0_N -pin ps7 FCLK_RESET0_N -pin rst_ps7_10M ext_reset_in
+attribute {net ps7_FCLK_RESET0_N} -attr @color #8bc34a
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -attr @width 3
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin ps7_axi_periph S00_ARESETN
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin emg s_axi_aresetn
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin ps7_axi_periph M00_ARESETN
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin ps7_axi_periph ARESETN
+attribute {net rst_ps7_10M_peripheral_aresetn} -attr @color #8bc34a
+load net ps7_DDR -port DDR -pin ps7 DDR -priority -attr @color #94979a -attr @width 4
+load net ps7_FIXED_IO -port FIXED_IO -pin ps7 FIXED_IO -priority -attr @color #94979a -attr @width 4
+load net ps7_M_AXI_GP0 -pin ps7 M_AXI_GP0 -pin ps7_axi_periph S00_AXI -priority -attr @color #94979a -attr @width 4
+load net ps7_axi_periph_M00_AXI -pin ps7_axi_periph M00_AXI -pin emg s_axi -priority -attr @color #94979a -attr @width 4
+property boxcolor3
+#R #000000
+property boxcolor4
+#R #1c1f28
+#CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
+levelinfo -pg 1 0 10
+pagesize -pg 1 -db -bbox -sgen 0 0 10 10
+state -mode
+#R PPLOADING
+search -curpage -exact inst ps7_axi_periph
+#ERR search: no current page
+show
+# Starting Split Pages                                                   80.22
+# NoSplit 6 Comps, 7 Nets 0 NetBundles                                   80.22
+# End of Split Pages                                                     80.22
+# Generating  Page 1:    6 Comps,    7 Nets                              80.22
+# End of Generating  Page 1                                              80.22
+scrollpos -110 4
+increment
+#CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
+levelinfo -pg 1 0 10
+pagesize -pg 1 -db -bbox -sgen 0 0 10 10
+show
+# Starting Split Pages                                                   80.22
+# NoSplit 6 Comps, 7 Nets 0 NetBundles                                   80.22
+# End of Split Pages                                                     80.22
+# Generating  Page 1:    6 Comps,    7 Nets                              80.22
+# End of Generating  Page 1                                              80.22
+selection -ignore {}
+selection
+highlight {}
+attribute {port DDR} -attr @color #2a5e6f
+attribute {port DDR} -attr @fillcolor #ddd4d0
+attribute {port DDR} -attr @name DDR -format (#1c1f28,,)
+attribute {port FIXED_IO} -attr @color #2a5e6f
+attribute {port FIXED_IO} -attr @fillcolor #ddd4d0
+attribute {port FIXED_IO} -attr @name FIXED_IO -format (#1c1f28,,)
+fullfit
+scrollpos -57 0
+zoom
+#R 0.891139
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_FCLK_CLK0
+#R {net ps7_FCLK_CLK0}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_FCLK_RESET0_N
+#R {net ps7_FCLK_RESET0_N}
+state -mode
+#R SPLITTED
+search -curpage -exact net rst_ps7_10M_peripheral_aresetn
+#R {net rst_ps7_10M_peripheral_aresetn}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_DDR
+#R {net ps7_DDR}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_FIXED_IO
+#R {net ps7_FIXED_IO}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_M_AXI_GP0
+#R {net ps7_M_AXI_GP0}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_axi_periph_M00_AXI
+#R {net ps7_axi_periph_M00_AXI}
+increment -reroute
+preplace -clearpre_ports
+#CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
+levelinfo -pg 1 0 10
+pagesize -pg 1 -db -bbox -sgen 0 0 10 10
+preplace -clearpre_nets
+show
+# Starting Split Pages                                                   80.22
+# NoSplit 6 Comps, 7 Nets 0 NetBundles                                   80.22
+# End of Split Pages                                                     80.22
+# Generating  Page 1:    6 Comps,    7 Nets                              80.22
+# End of Generating  Page 1                                              80.22
+search -exists inst *
+#R 1
+search pin * *
+#R {pin ps7 DDR output} {pin ps7 DDR.DDR_Addr inout} {pin ps7 DDR.DDR_BankAddr inout} {pin ps7 DDR.DDR_CAS_n inout} {pin ps7 DDR.DDR_CKE inout} {pin ps7 DDR.DDR_Clk_n inout} {pin ps7 DDR.DDR_Clk inout} {pin ps7 DDR.DDR_CS_n inout} {pin ps7 DDR.DDR_DM inout} {pin ps7 DDR.DDR_DQ inout} {pin ps7 DDR.DDR_DQS_n inout} {pin ps7 DDR.DDR_DQS inout} {pin ps7 DDR.DDR_ODT inout} {pin ps7 DDR.DDR_RAS_n inout} {pin ps7 DDR.DDR_DRSTB inout} {pin ps7 DDR.DDR_WEB inout} {pin ps7 FIXED_IO output} {pin ps7 FIXED_IO.DDR_VRN inout} {pin ps7 FIXED_IO.DDR_VRP inout} {pin ps7 FIXED_IO.MIO inout} {pin ps7 FIXED_IO.PS_CLK inout} {pin ps7 FIXED_IO.PS_PORB inout} {pin ps7 FIXED_IO.PS_SRSTB inout} {pin ps7 M_AXI_GP0 output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARBURST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARCACHE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLEN output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLOCK output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARPROT output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARQOS output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARSIZE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARVALID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWADDR output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWBURST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWCACHE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLEN output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLOCK output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWPROT output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWQOS output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWSIZE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWVALID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_BID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_BREADY output} {pin ps7 M_AXI_GP0.M_AXI_GP0_BRESP input} {pin ps7 M_AXI_GP0.M_AXI_GP0_BVALID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RDATA input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RLAST input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RREADY output} {pin ps7 M_AXI_GP0.M_AXI_GP0_RRESP input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RVALID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_WDATA output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WLAST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_WSTRB output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WVALID output} {pin ps7 M_AXI_GP0_ACLK input} {pin ps7 FCLK_CLK0 output} {pin ps7 FCLK_RESET0_N output} {pin emg s_axi input} {pin emg s_axi.s_axi_awaddr input} {pin emg s_axi.s_axi_awprot input} {pin emg s_axi.s_axi_awvalid input} {pin emg s_axi.s_axi_awready output} {pin emg s_axi.s_axi_wdata input} {pin emg s_axi.s_axi_wstrb input} {pin emg s_axi.s_axi_wvalid input} {pin emg s_axi.s_axi_wready output} {pin emg s_axi.s_axi_bresp output} {pin emg s_axi.s_axi_bvalid output} {pin emg s_axi.s_axi_bready input} {pin emg s_axi.s_axi_araddr input} {pin emg s_axi.s_axi_arprot input} {pin emg s_axi.s_axi_arvalid input} {pin emg s_axi.s_axi_arready output} {pin emg s_axi.s_axi_rdata output} {pin emg s_axi.s_axi_rresp output} {pin emg s_axi.s_axi_rvalid output} {pin emg s_axi.s_axi_rready input} {pin emg s_axi_aclk input} {pin emg s_axi_aresetn input} {pin ps7_axi_periph S00_AXI input} {pin ps7_axi_periph S00_AXI.S00_AXI_araddr input} {pin ps7_axi_periph S00_AXI.S00_AXI_arburst input} {pin ps7_axi_periph S00_AXI.S00_AXI_arcache input} {pin ps7_axi_periph S00_AXI.S00_AXI_arid input} {pin ps7_axi_periph S00_AXI.S00_AXI_arlen input} {pin ps7_axi_periph S00_AXI.S00_AXI_arlock input} {pin ps7_axi_periph S00_AXI.S00_AXI_arprot input} {pin ps7_axi_periph S00_AXI.S00_AXI_arqos input} {pin ps7_axi_periph S00_AXI.S00_AXI_arready output} {pin ps7_axi_periph S00_AXI.S00_AXI_arsize input} {pin ps7_axi_periph S00_AXI.S00_AXI_arvalid input} {pin ps7_axi_periph S00_AXI.S00_AXI_awaddr input} {pin ps7_axi_periph S00_AXI.S00_AXI_awburst input} {pin ps7_axi_periph S00_AXI.S00_AXI_awcache input} {pin ps7_axi_periph S00_AXI.S00_AXI_awid input} {pin ps7_axi_periph S00_AXI.S00_AXI_awlen input} {pin ps7_axi_periph S00_AXI.S00_AXI_awlock input} {pin ps7_axi_periph S00_AXI.S00_AXI_awprot input} {pin ps7_axi_periph S00_AXI.S00_AXI_awqos input} {pin ps7_axi_periph S00_AXI.S00_AXI_awready output} {pin ps7_axi_periph S00_AXI.S00_AXI_awsize input} {pin ps7_axi_periph S00_AXI.S00_AXI_awvalid input} {pin ps7_axi_periph S00_AXI.S00_AXI_bid output} {pin ps7_axi_periph S00_AXI.S00_AXI_bready input} {pin ps7_axi_periph S00_AXI.S00_AXI_bresp output} {pin ps7_axi_periph S00_AXI.S00_AXI_bvalid output} {pin ps7_axi_periph S00_AXI.S00_AXI_rdata output} {pin ps7_axi_periph S00_AXI.S00_AXI_rid output} {pin ps7_axi_periph S00_AXI.S00_AXI_rlast output} {pin ps7_axi_periph S00_AXI.S00_AXI_rready input} {pin ps7_axi_periph S00_AXI.S00_AXI_rresp output} {pin ps7_axi_periph S00_AXI.S00_AXI_rvalid output} {pin ps7_axi_periph S00_AXI.S00_AXI_wdata input} {pin ps7_axi_periph S00_AXI.S00_AXI_wid input} {pin ps7_axi_periph S00_AXI.S00_AXI_wlast input} {pin ps7_axi_periph S00_AXI.S00_AXI_wready output} {pin ps7_axi_periph S00_AXI.S00_AXI_wstrb input} {pin ps7_axi_periph S00_AXI.S00_AXI_wvalid input} {pin ps7_axi_periph M00_AXI output} {pin ps7_axi_periph M00_AXI.M00_AXI_araddr output} {pin ps7_axi_periph M00_AXI.M00_AXI_arburst output} {pin ps7_axi_periph M00_AXI.M00_AXI_arcache output} {pin ps7_axi_periph M00_AXI.M00_AXI_arid output} {pin ps7_axi_periph M00_AXI.M00_AXI_arlen output} {pin ps7_axi_periph M00_AXI.M00_AXI_arlock output} {pin ps7_axi_periph M00_AXI.M00_AXI_arprot output} {pin ps7_axi_periph M00_AXI.M00_AXI_arqos output} {pin ps7_axi_periph M00_AXI.M00_AXI_arready input} {pin ps7_axi_periph M00_AXI.M00_AXI_arsize output} {pin ps7_axi_periph M00_AXI.M00_AXI_arvalid output} {pin ps7_axi_periph M00_AXI.M00_AXI_awaddr output} {pin ps7_axi_periph M00_AXI.M00_AXI_awburst output} {pin ps7_axi_periph M00_AXI.M00_AXI_awcache output} {pin ps7_axi_periph M00_AXI.M00_AXI_awid output} {pin ps7_axi_periph M00_AXI.M00_AXI_awlen output} {pin ps7_axi_periph M00_AXI.M00_AXI_awlock output} {pin ps7_axi_periph M00_AXI.M00_AXI_awprot output} {pin ps7_axi_periph M00_AXI.M00_AXI_awqos output} {pin ps7_axi_periph M00_AXI.M00_AXI_awready input} {pin ps7_axi_periph M00_AXI.M00_AXI_awsize output} {pin ps7_axi_periph M00_AXI.M00_AXI_awvalid output} {pin ps7_axi_periph M00_AXI.M00_AXI_bid input} {pin ps7_axi_periph M00_AXI.M00_AXI_bready output} {pin ps7_axi_periph M00_AXI.M00_AXI_bresp input} {pin ps7_axi_periph M00_AXI.M00_AXI_bvalid input} {pin ps7_axi_periph M00_AXI.M00_AXI_rdata input} {pin ps7_axi_periph M00_AXI.M00_AXI_rid input} {pin ps7_axi_periph M00_AXI.M00_AXI_rlast input} {pin ps7_axi_periph M00_AXI.M00_AXI_rready output} {pin ps7_axi_periph M00_AXI.M00_AXI_rresp input} {pin ps7_axi_periph M00_AXI.M00_AXI_rvalid input} {pin ps7_axi_periph M00_AXI.M00_AXI_wdata output} {pin ps7_axi_periph M00_AXI.M00_AXI_wid output} {pin ps7_axi_periph M00_AXI.M00_AXI_wlast output} {pin ps7_axi_periph M00_AXI.M00_AXI_wready input} {pin ps7_axi_periph M00_AXI.M00_AXI_wstrb output} {pin ps7_axi_periph M00_AXI.M00_AXI_wvalid output} {pin ps7_axi_periph ACLK input} {pin ps7_axi_periph ARESETN input} {pin ps7_axi_periph S00_ACLK input} {pin ps7_axi_periph S00_ARESETN input} {pin ps7_axi_periph M00_ACLK input} {pin ps7_axi_periph M00_ARESETN input} {pin rst_ps7_10M slowest_sync_clk input} {pin rst_ps7_10M ext_reset_in input} {pin rst_ps7_10M aux_reset_in input} {pin rst_ps7_10M mb_debug_sys_rst input} {pin rst_ps7_10M dcm_locked input} {pin rst_ps7_10M mb_reset output}
+search pinBus * *
+#R {pinBus emg led output 1 led:0} {pinBus rst_ps7_10M bus_struct_reset output 1 bus_struct_reset:0} {pinBus rst_ps7_10M peripheral_reset output 1 peripheral_reset:0} {pinBus rst_ps7_10M interconnect_aresetn output 1 interconnect_aresetn:0} {pinBus rst_ps7_10M peripheral_aresetn output 1 peripheral_aresetn:0}
+attribute {pin ps7 DDR.DDR_Addr} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_BankAddr} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_CAS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_CKE} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_Clk_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_Clk} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_CS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DM} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DQ} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DQS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DQS} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_ODT} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_RAS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DRSTB} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_WEB} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.DDR_VRN} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.DDR_VRP} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.MIO} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.PS_CLK} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.PS_PORB} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.PS_SRSTB} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARBURST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARCACHE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLEN} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLOCK} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARPROT} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARQOS} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARSIZE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWADDR} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWBURST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWCACHE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLEN} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLOCK} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWPROT} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWQOS} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWSIZE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BRESP} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RDATA} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RLAST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RRESP} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WDATA} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WLAST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WSTRB} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0_ACLK} -attr @attr -remove
+attribute {pin ps7 FCLK_CLK0} -attr @attr -remove
+attribute {pin ps7 FCLK_RESET0_N} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awaddr} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awprot} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wdata} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wstrb} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_bresp} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_bvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_bready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_araddr} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_arprot} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_arvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_arready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rdata} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rresp} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rready} -attr @attr -remove
+attribute {pin emg s_axi_aclk} -attr @attr -remove
+attribute {pin emg s_axi_aresetn} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_araddr} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arburst} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arcache} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlen} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlock} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arprot} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arqos} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arsize} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awaddr} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awburst} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awcache} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlen} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlock} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awprot} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awqos} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awsize} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bresp} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rdata} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rlast} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rresp} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wdata} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wlast} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wstrb} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_araddr} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arburst} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arcache} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arlen} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arlock} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arprot} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arqos} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arsize} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awaddr} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awburst} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awcache} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awlen} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awlock} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awprot} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awqos} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awsize} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bresp} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rdata} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rlast} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rresp} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wdata} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wlast} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wstrb} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph ACLK} -attr @attr -remove
+attribute {pin ps7_axi_periph ARESETN} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_ACLK} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_ARESETN} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_ACLK} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_ARESETN} -attr @attr -remove
+attribute {pin rst_ps7_10M slowest_sync_clk} -attr @attr -remove
+attribute {pin rst_ps7_10M ext_reset_in} -attr @attr -remove
+attribute {pin rst_ps7_10M aux_reset_in} -attr @attr -remove
+attribute {pin rst_ps7_10M mb_debug_sys_rst} -attr @attr -remove
+attribute {pin rst_ps7_10M dcm_locked} -attr @attr -remove
+attribute {pin rst_ps7_10M mb_reset} -attr @attr -remove
+attribute {pinBus emg led} -attr @attr -remove
+attribute {pinBus rst_ps7_10M bus_struct_reset} -attr @attr -remove
+attribute {pinBus rst_ps7_10M peripheral_reset} -attr @attr -remove
+attribute {pinBus rst_ps7_10M interconnect_aresetn} -attr @attr -remove
+attribute {pinBus rst_ps7_10M peripheral_aresetn} -attr @attr -remove
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+pagesize
+#R 969 352
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+page
+#R 1
+#CMD gsave -string -flagsOSRD
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+#CMD gsave -string -flagsOSRD
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+#CMD gsave -string -flagsOSRD
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+#CMD bind -reset
+#CMD bind ctrl-stroke-1 -action pan
+#CMD bind stroke-1 -action {}
+#CMD bind stroke-2 -action {}
+#CMD bind stroke-1 -action {}
+#CMD bind stroke-nw-1 -action callback -echo_type line -echo_text {Zoom fit} -format (#1C1F28,#FFFFFF,1.0)
+pagesize
+#R 969 352
+#CMD bind stroke-ne-1 -action zoom_out -echo_type line -echo_text {Zoom -%z} -format (#1C1F28,#FFFFFF,1.0)
+#CMD bind stroke-se-1 -action callback -echo_type rectangle -autoscroll -echo_text {Zoom area} -format (#1C1F28,#FFFFFF,1.0)
+#CMD bind stroke-sw-1 -action zoom_in2 -echo_type line -echo_text {Zoom +%z} -format (#1C1F28,#FFFFFF,1.0)
+property rubberbandfontsize 16
+property rubberbandcolor #1c1f28
+#CMD bind click-1 -action selection_hier
+#CMD bind click-3 -action selection
+#CMD bind ctrl-click-1 -action selection_append
+#CMD bind shift-click-1 -action {}
+#CMD bind {click-1-button @iexplode} -action iexplode-obj-const
+#CMD bind {click-1-button @iexplode2} -action iexplode-obj-const
+#CMD bind {click-1-button @icollapse} -action icollapse-obj-const
+#CMD bind {click-1-button @icollapse2} -action icollapse-obj-const
+#CMD bind {stroke-1-button @resize_ll} -action callback -autoscroll -echo_type resize
+#CMD bind {stroke-1-button @resize_lr} -action callback -autoscroll -echo_type resize
+#CMD bind {stroke-1-button @resize_ul} -action callback -autoscroll -echo_type resize
+#CMD bind {stroke-1-button @resize_ur} -action callback -autoscroll -echo_type resize
+#CMD bind {click-1-button @hier_fold} -action callback
+#CMD bind {click-1-button @hier_unfold} -action callback
+search -exists inst *
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7
+#R {inst ps7 emg_ps7_0 v}
+state -mode
+#R SPLITTED
+search -curpage -exact pin ps7 DDR.DDR_Addr
+#R {pin ps7 DDR.DDR_Addr inout}
+ishidden {pin ps7 DDR.DDR_Addr}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact pin ps7 FIXED_IO.DDR_VRN
+#R {pin ps7 FIXED_IO.DDR_VRN inout}
+ishidden {pin ps7 FIXED_IO.DDR_VRN}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR
+#R {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR output}
+ishidden {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact inst emg
+#R {inst emg emg_emg_0 v}
+state -mode
+#R SPLITTED
+search -curpage -exact pin emg s_axi.s_axi_awaddr
+#R {pin emg s_axi.s_axi_awaddr input}
+ishidden {pin emg s_axi.s_axi_awaddr}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -mode
+#R SPLITTED
+search -curpage -exact pin ps7_axi_periph S00_AXI.S00_AXI_araddr
+#R {pin ps7_axi_periph S00_AXI.S00_AXI_araddr input}
+ishidden {pin ps7_axi_periph S00_AXI.S00_AXI_araddr}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact pin ps7_axi_periph M00_AXI.M00_AXI_araddr
+#R {pin ps7_axi_periph M00_AXI.M00_AXI_araddr output}
+ishidden {pin ps7_axi_periph M00_AXI.M00_AXI_araddr}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact inst rst_ps7_10M
+#R {inst rst_ps7_10M emg_rst_ps7_10M_0 v}
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+#CMD gsave -string -flagsOSRD
+pagesize
+#R 969 352
+clear
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+property pinpermute 0
+property netindicators 0
+dbg -netnet 10
+module new emg_imp -nosplit
+#  * Current module is emg_imp 
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+load symbol emg_ps7_0 v IGEN pin DDR out pinprop iface {DDR.DDR_Addr DDR.DDR_BankAddr DDR.DDR_CAS_n DDR.DDR_CKE DDR.DDR_Clk_n DDR.DDR_Clk DDR.DDR_CS_n DDR.DDR_DM DDR.DDR_DQ DDR.DDR_DQS_n DDR.DDR_DQS DDR.DDR_ODT DDR.DDR_RAS_n DDR.DDR_DRSTB DDR.DDR_WEB} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin DDR.DDR_Addr inout pinlinewidth 3 pin DDR.DDR_BankAddr inout pinlinewidth 3 pin DDR.DDR_CAS_n inout pinlinewidth 2 pin DDR.DDR_CKE inout pinlinewidth 2 pin DDR.DDR_Clk_n inout pinlinewidth 2 pin DDR.DDR_Clk inout pinlinewidth 2 pin DDR.DDR_CS_n inout pinlinewidth 2 pin DDR.DDR_DM inout pinlinewidth 3 pin DDR.DDR_DQ inout pinlinewidth 3 pin DDR.DDR_DQS_n inout pinlinewidth 3 pin DDR.DDR_DQS inout pinlinewidth 3 pin DDR.DDR_ODT inout pinlinewidth 2 pin DDR.DDR_RAS_n inout pinlinewidth 2 pin DDR.DDR_DRSTB inout pinlinewidth 2 pin DDR.DDR_WEB inout pinlinewidth 2 pin FIXED_IO out pinprop iface {FIXED_IO.DDR_VRN FIXED_IO.DDR_VRP FIXED_IO.MIO FIXED_IO.PS_CLK FIXED_IO.PS_PORB FIXED_IO.PS_SRSTB} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin FIXED_IO.DDR_VRN inout pinlinewidth 2 pin FIXED_IO.DDR_VRP inout pinlinewidth 2 pin FIXED_IO.MIO inout pinlinewidth 3 pin FIXED_IO.PS_CLK inout pinlinewidth 2 pin FIXED_IO.PS_PORB inout pinlinewidth 2 pin FIXED_IO.PS_SRSTB inout pinlinewidth 2 pin M_AXI_GP0 out pinprop iface {M_AXI_GP0.M_AXI_GP0_ARADDR M_AXI_GP0.M_AXI_GP0_ARBURST M_AXI_GP0.M_AXI_GP0_ARCACHE M_AXI_GP0.M_AXI_GP0_ARID M_AXI_GP0.M_AXI_GP0_ARLEN M_AXI_GP0.M_AXI_GP0_ARLOCK M_AXI_GP0.M_AXI_GP0_ARPROT M_AXI_GP0.M_AXI_GP0_ARQOS M_AXI_GP0.M_AXI_GP0_ARREADY M_AXI_GP0.M_AXI_GP0_ARSIZE M_AXI_GP0.M_AXI_GP0_ARVALID M_AXI_GP0.M_AXI_GP0_AWADDR M_AXI_GP0.M_AXI_GP0_AWBURST M_AXI_GP0.M_AXI_GP0_AWCACHE M_AXI_GP0.M_AXI_GP0_AWID M_AXI_GP0.M_AXI_GP0_AWLEN M_AXI_GP0.M_AXI_GP0_AWLOCK M_AXI_GP0.M_AXI_GP0_AWPROT M_AXI_GP0.M_AXI_GP0_AWQOS M_AXI_GP0.M_AXI_GP0_AWREADY M_AXI_GP0.M_AXI_GP0_AWSIZE M_AXI_GP0.M_AXI_GP0_AWVALID M_AXI_GP0.M_AXI_GP0_BID M_AXI_GP0.M_AXI_GP0_BREADY M_AXI_GP0.M_AXI_GP0_BRESP M_AXI_GP0.M_AXI_GP0_BVALID M_AXI_GP0.M_AXI_GP0_RDATA M_AXI_GP0.M_AXI_GP0_RID M_AXI_GP0.M_AXI_GP0_RLAST M_AXI_GP0.M_AXI_GP0_RREADY M_AXI_GP0.M_AXI_GP0_RRESP M_AXI_GP0.M_AXI_GP0_RVALID M_AXI_GP0.M_AXI_GP0_WDATA M_AXI_GP0.M_AXI_GP0_WID M_AXI_GP0.M_AXI_GP0_WLAST M_AXI_GP0.M_AXI_GP0_WREADY M_AXI_GP0.M_AXI_GP0_WSTRB M_AXI_GP0.M_AXI_GP0_WVALID} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin M_AXI_GP0.M_AXI_GP0_ARADDR out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARBURST out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARCACHE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARID out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARLEN out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARLOCK out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARPROT out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARQOS out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARREADY in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_ARSIZE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARVALID out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_AWADDR out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWBURST out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWCACHE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWID out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWLEN out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWLOCK out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWPROT out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWQOS out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWREADY in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_AWSIZE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWVALID out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_BID in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_BREADY out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_BRESP in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_BVALID in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_RDATA in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_RID in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_RLAST in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_RREADY out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_RRESP in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_RVALID in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_WDATA out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_WID out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_WLAST out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_WREADY in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_WSTRB out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_WVALID out pinlinewidth 2 pin M_AXI_GP0_ACLK in pinlinewidth 3 pin FCLK_CLK0 out pinlinewidth 3 pin FCLK_RESET0_N out.neg pinlinewidth 3 fillcolor 5 imagedsp zynq -cc 0 0 100 30r centered
+load inst ps7 emg_ps7_0 v -attr @name ps7 -attr @cell {ZYNQ7 Processing System}
+attribute {pin ps7 DDR} -attr if GenericMaster
+attribute {pin ps7 DDR.DDR_Addr} -attr @name DDR_Addr[14:0]
+attribute {pin ps7 DDR.DDR_BankAddr} -attr @name DDR_BankAddr[2:0]
+attribute {pin ps7 DDR.DDR_CAS_n} -attr @name DDR_CAS_n
+attribute {pin ps7 DDR.DDR_CKE} -attr @name DDR_CKE
+attribute {pin ps7 DDR.DDR_Clk_n} -attr @name DDR_Clk_n
+attribute {pin ps7 DDR.DDR_Clk} -attr @name DDR_Clk
+attribute {pin ps7 DDR.DDR_CS_n} -attr @name DDR_CS_n
+attribute {pin ps7 DDR.DDR_DM} -attr @name DDR_DM[3:0]
+attribute {pin ps7 DDR.DDR_DQ} -attr @name DDR_DQ[31:0]
+attribute {pin ps7 DDR.DDR_DQS_n} -attr @name DDR_DQS_n[3:0]
+attribute {pin ps7 DDR.DDR_DQS} -attr @name DDR_DQS[3:0]
+attribute {pin ps7 DDR.DDR_ODT} -attr @name DDR_ODT
+attribute {pin ps7 DDR.DDR_RAS_n} -attr @name DDR_RAS_n
+attribute {pin ps7 DDR.DDR_DRSTB} -attr @name DDR_DRSTB
+attribute {pin ps7 DDR.DDR_WEB} -attr @name DDR_WEB
+attribute {pin ps7 FIXED_IO} -attr if GenericMaster
+attribute {pin ps7 FIXED_IO.DDR_VRN} -attr @name DDR_VRN
+attribute {pin ps7 FIXED_IO.DDR_VRP} -attr @name DDR_VRP
+attribute {pin ps7 FIXED_IO.MIO} -attr @name MIO[53:0]
+attribute {pin ps7 FIXED_IO.PS_CLK} -attr @name PS_CLK
+attribute {pin ps7 FIXED_IO.PS_PORB} -attr @name PS_PORB
+attribute {pin ps7 FIXED_IO.PS_SRSTB} -attr @name PS_SRSTB
+attribute {pin ps7 M_AXI_GP0} -attr if AXIMMMaster
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR} -attr @name M_AXI_GP0_ARADDR[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARBURST} -attr @name M_AXI_GP0_ARBURST[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARCACHE} -attr @name M_AXI_GP0_ARCACHE[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARID} -attr @name M_AXI_GP0_ARID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLEN} -attr @name M_AXI_GP0_ARLEN[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLOCK} -attr @name M_AXI_GP0_ARLOCK[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARPROT} -attr @name M_AXI_GP0_ARPROT[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARQOS} -attr @name M_AXI_GP0_ARQOS[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARREADY} -attr @name M_AXI_GP0_ARREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARSIZE} -attr @name M_AXI_GP0_ARSIZE[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARVALID} -attr @name M_AXI_GP0_ARVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWADDR} -attr @name M_AXI_GP0_AWADDR[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWBURST} -attr @name M_AXI_GP0_AWBURST[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWCACHE} -attr @name M_AXI_GP0_AWCACHE[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWID} -attr @name M_AXI_GP0_AWID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLEN} -attr @name M_AXI_GP0_AWLEN[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLOCK} -attr @name M_AXI_GP0_AWLOCK[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWPROT} -attr @name M_AXI_GP0_AWPROT[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWQOS} -attr @name M_AXI_GP0_AWQOS[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWREADY} -attr @name M_AXI_GP0_AWREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWSIZE} -attr @name M_AXI_GP0_AWSIZE[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWVALID} -attr @name M_AXI_GP0_AWVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BID} -attr @name M_AXI_GP0_BID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BREADY} -attr @name M_AXI_GP0_BREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BRESP} -attr @name M_AXI_GP0_BRESP[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BVALID} -attr @name M_AXI_GP0_BVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RDATA} -attr @name M_AXI_GP0_RDATA[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RID} -attr @name M_AXI_GP0_RID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RLAST} -attr @name M_AXI_GP0_RLAST
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RREADY} -attr @name M_AXI_GP0_RREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RRESP} -attr @name M_AXI_GP0_RRESP[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RVALID} -attr @name M_AXI_GP0_RVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WDATA} -attr @name M_AXI_GP0_WDATA[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WID} -attr @name M_AXI_GP0_WID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WLAST} -attr @name M_AXI_GP0_WLAST
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WREADY} -attr @name M_AXI_GP0_WREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WSTRB} -attr @name M_AXI_GP0_WSTRB[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WVALID} -attr @name M_AXI_GP0_WVALID
+load symbol emg_emg_0 v IGEN pin s_axi in pinprop iface {s_axi.s_axi_awaddr s_axi.s_axi_awprot s_axi.s_axi_awvalid s_axi.s_axi_awready s_axi.s_axi_wdata s_axi.s_axi_wstrb s_axi.s_axi_wvalid s_axi.s_axi_wready s_axi.s_axi_bresp s_axi.s_axi_bvalid s_axi.s_axi_bready s_axi.s_axi_araddr s_axi.s_axi_arprot s_axi.s_axi_arvalid s_axi.s_axi_arready s_axi.s_axi_rdata s_axi.s_axi_rresp s_axi.s_axi_rvalid s_axi.s_axi_rready} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin s_axi.s_axi_awaddr in pinlinewidth 3 pin s_axi.s_axi_awprot in pinlinewidth 3 pin s_axi.s_axi_awvalid in pinlinewidth 2 pin s_axi.s_axi_awready out pinlinewidth 2 pin s_axi.s_axi_wdata in pinlinewidth 3 pin s_axi.s_axi_wstrb in pinlinewidth 3 pin s_axi.s_axi_wvalid in pinlinewidth 2 pin s_axi.s_axi_wready out pinlinewidth 2 pin s_axi.s_axi_bresp out pinlinewidth 3 pin s_axi.s_axi_bvalid out pinlinewidth 2 pin s_axi.s_axi_bready in pinlinewidth 2 pin s_axi.s_axi_araddr in pinlinewidth 3 pin s_axi.s_axi_arprot in pinlinewidth 3 pin s_axi.s_axi_arvalid in pinlinewidth 2 pin s_axi.s_axi_arready out pinlinewidth 2 pin s_axi.s_axi_rdata out pinlinewidth 3 pin s_axi.s_axi_rresp out pinlinewidth 3 pin s_axi.s_axi_rvalid out pinlinewidth 2 pin s_axi.s_axi_rready in pinlinewidth 2 pin s_axi_aclk in pinlinewidth 3 pin s_axi_aresetn in.neg pinlinewidth 3 pinBus led out 1 led:0 pinlinewidth 5 fillcolor 5 imagedsp xilinx.com:module_ref:emg_axi_v3:1.0 -cc 0 0 32 32r centered
+load inst emg emg_emg_0 v -attr @name emg -attr @cell emg_axi_v3_v1_0
+attribute {pinBus emg led} -attr @name led[3:0]
+attribute {pin emg s_axi} -attr if AXIMMLiteSlave
+attribute {pin emg s_axi.s_axi_awaddr} -attr @name s_axi_awaddr[18:0]
+attribute {pin emg s_axi.s_axi_awprot} -attr @name s_axi_awprot[2:0]
+attribute {pin emg s_axi.s_axi_awvalid} -attr @name s_axi_awvalid
+attribute {pin emg s_axi.s_axi_awready} -attr @name s_axi_awready
+attribute {pin emg s_axi.s_axi_wdata} -attr @name s_axi_wdata[31:0]
+attribute {pin emg s_axi.s_axi_wstrb} -attr @name s_axi_wstrb[3:0]
+attribute {pin emg s_axi.s_axi_wvalid} -attr @name s_axi_wvalid
+attribute {pin emg s_axi.s_axi_wready} -attr @name s_axi_wready
+attribute {pin emg s_axi.s_axi_bresp} -attr @name s_axi_bresp[1:0]
+attribute {pin emg s_axi.s_axi_bvalid} -attr @name s_axi_bvalid
+attribute {pin emg s_axi.s_axi_bready} -attr @name s_axi_bready
+attribute {pin emg s_axi.s_axi_araddr} -attr @name s_axi_araddr[18:0]
+attribute {pin emg s_axi.s_axi_arprot} -attr @name s_axi_arprot[2:0]
+attribute {pin emg s_axi.s_axi_arvalid} -attr @name s_axi_arvalid
+attribute {pin emg s_axi.s_axi_arready} -attr @name s_axi_arready
+attribute {pin emg s_axi.s_axi_rdata} -attr @name s_axi_rdata[31:0]
+attribute {pin emg s_axi.s_axi_rresp} -attr @name s_axi_rresp[1:0]
+attribute {pin emg s_axi.s_axi_rvalid} -attr @name s_axi_rvalid
+attribute {pin emg s_axi.s_axi_rready} -attr @name s_axi_rready
+load symbol ps7_axi_periph_imp v HIERIGEN pin S00_AXI in pinprop iface {S00_AXI.S00_AXI_araddr S00_AXI.S00_AXI_arburst S00_AXI.S00_AXI_arcache S00_AXI.S00_AXI_arid S00_AXI.S00_AXI_arlen S00_AXI.S00_AXI_arlock S00_AXI.S00_AXI_arprot S00_AXI.S00_AXI_arqos S00_AXI.S00_AXI_arready S00_AXI.S00_AXI_arsize S00_AXI.S00_AXI_arvalid S00_AXI.S00_AXI_awaddr S00_AXI.S00_AXI_awburst S00_AXI.S00_AXI_awcache S00_AXI.S00_AXI_awid S00_AXI.S00_AXI_awlen S00_AXI.S00_AXI_awlock S00_AXI.S00_AXI_awprot S00_AXI.S00_AXI_awqos S00_AXI.S00_AXI_awready S00_AXI.S00_AXI_awsize S00_AXI.S00_AXI_awvalid S00_AXI.S00_AXI_bid S00_AXI.S00_AXI_bready S00_AXI.S00_AXI_bresp S00_AXI.S00_AXI_bvalid S00_AXI.S00_AXI_rdata S00_AXI.S00_AXI_rid S00_AXI.S00_AXI_rlast S00_AXI.S00_AXI_rready S00_AXI.S00_AXI_rresp S00_AXI.S00_AXI_rvalid S00_AXI.S00_AXI_wdata S00_AXI.S00_AXI_wid S00_AXI.S00_AXI_wlast S00_AXI.S00_AXI_wready S00_AXI.S00_AXI_wstrb S00_AXI.S00_AXI_wvalid} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin S00_AXI.S00_AXI_araddr in pinlinewidth 3 pin S00_AXI.S00_AXI_arburst in pinlinewidth 3 pin S00_AXI.S00_AXI_arcache in pinlinewidth 3 pin S00_AXI.S00_AXI_arid in pinlinewidth 3 pin S00_AXI.S00_AXI_arlen in pinlinewidth 3 pin S00_AXI.S00_AXI_arlock in pinlinewidth 3 pin S00_AXI.S00_AXI_arprot in pinlinewidth 3 pin S00_AXI.S00_AXI_arqos in pinlinewidth 3 pin S00_AXI.S00_AXI_arready out pinlinewidth 2 pin S00_AXI.S00_AXI_arsize in pinlinewidth 3 pin S00_AXI.S00_AXI_arvalid in pinlinewidth 2 pin S00_AXI.S00_AXI_awaddr in pinlinewidth 3 pin S00_AXI.S00_AXI_awburst in pinlinewidth 3 pin S00_AXI.S00_AXI_awcache in pinlinewidth 3 pin S00_AXI.S00_AXI_awid in pinlinewidth 3 pin S00_AXI.S00_AXI_awlen in pinlinewidth 3 pin S00_AXI.S00_AXI_awlock in pinlinewidth 3 pin S00_AXI.S00_AXI_awprot in pinlinewidth 3 pin S00_AXI.S00_AXI_awqos in pinlinewidth 3 pin S00_AXI.S00_AXI_awready out pinlinewidth 2 pin S00_AXI.S00_AXI_awsize in pinlinewidth 3 pin S00_AXI.S00_AXI_awvalid in pinlinewidth 2 pin S00_AXI.S00_AXI_bid out pinlinewidth 3 pin S00_AXI.S00_AXI_bready in pinlinewidth 2 pin S00_AXI.S00_AXI_bresp out pinlinewidth 3 pin S00_AXI.S00_AXI_bvalid out pinlinewidth 2 pin S00_AXI.S00_AXI_rdata out pinlinewidth 3 pin S00_AXI.S00_AXI_rid out pinlinewidth 3 pin S00_AXI.S00_AXI_rlast out pinlinewidth 2 pin S00_AXI.S00_AXI_rready in pinlinewidth 2 pin S00_AXI.S00_AXI_rresp out pinlinewidth 3 pin S00_AXI.S00_AXI_rvalid out pinlinewidth 2 pin S00_AXI.S00_AXI_wdata in pinlinewidth 3 pin S00_AXI.S00_AXI_wid in pinlinewidth 3 pin S00_AXI.S00_AXI_wlast in pinlinewidth 2 pin S00_AXI.S00_AXI_wready out pinlinewidth 2 pin S00_AXI.S00_AXI_wstrb in pinlinewidth 3 pin S00_AXI.S00_AXI_wvalid in pinlinewidth 2 pin M00_AXI out pinprop iface {M00_AXI.M00_AXI_araddr M00_AXI.M00_AXI_arprot M00_AXI.M00_AXI_arready M00_AXI.M00_AXI_arvalid M00_AXI.M00_AXI_awaddr M00_AXI.M00_AXI_awprot M00_AXI.M00_AXI_awready M00_AXI.M00_AXI_awvalid M00_AXI.M00_AXI_bready M00_AXI.M00_AXI_bresp M00_AXI.M00_AXI_bvalid M00_AXI.M00_AXI_rdata M00_AXI.M00_AXI_rready M00_AXI.M00_AXI_rresp M00_AXI.M00_AXI_rvalid M00_AXI.M00_AXI_wdata M00_AXI.M00_AXI_wready M00_AXI.M00_AXI_wstrb M00_AXI.M00_AXI_wvalid} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin M00_AXI.M00_AXI_araddr out pinlinewidth 3 pin M00_AXI.M00_AXI_arprot out pinlinewidth 3 pin M00_AXI.M00_AXI_arready in pinlinewidth 2 pin M00_AXI.M00_AXI_arvalid out pinlinewidth 2 pin M00_AXI.M00_AXI_awaddr out pinlinewidth 3 pin M00_AXI.M00_AXI_awprot out pinlinewidth 3 pin M00_AXI.M00_AXI_awready in pinlinewidth 2 pin M00_AXI.M00_AXI_awvalid out pinlinewidth 2 pin M00_AXI.M00_AXI_bready out pinlinewidth 2 pin M00_AXI.M00_AXI_bresp in pinlinewidth 3 pin M00_AXI.M00_AXI_bvalid in pinlinewidth 2 pin M00_AXI.M00_AXI_rdata in pinlinewidth 3 pin M00_AXI.M00_AXI_rready out pinlinewidth 2 pin M00_AXI.M00_AXI_rresp in pinlinewidth 3 pin M00_AXI.M00_AXI_rvalid in pinlinewidth 2 pin M00_AXI.M00_AXI_wdata out pinlinewidth 3 pin M00_AXI.M00_AXI_wready in pinlinewidth 2 pin M00_AXI.M00_AXI_wstrb out pinlinewidth 3 pin M00_AXI.M00_AXI_wvalid out pinlinewidth 2 pin ACLK in pinlinewidth 3 pin ARESETN in pinlinewidth 3 pin S00_ACLK in pinlinewidth 3 pin S00_ARESETN in pinlinewidth 3 pin M00_ACLK in pinlinewidth 3 pin M00_ARESETN in pinlinewidth 3 fillcolor 5 imagedsp nlview/interconnect -cc 0 0 48 60r centered
+load inst ps7_axi_periph ps7_axi_periph_imp v -attr @name ps7_axi_periph -attr @cell {AXI Interconnect (Discontinued)}
+attribute {pin ps7_axi_periph S00_AXI} -attr if AXIMMSlave
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_araddr} -attr @name S00_AXI_araddr[31:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arburst} -attr @name S00_AXI_arburst[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arcache} -attr @name S00_AXI_arcache[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arid} -attr @name S00_AXI_arid[11:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlen} -attr @name S00_AXI_arlen[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlock} -attr @name S00_AXI_arlock[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arprot} -attr @name S00_AXI_arprot[2:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arqos} -attr @name S00_AXI_arqos[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arready} -attr @name S00_AXI_arready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arsize} -attr @name S00_AXI_arsize[2:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arvalid} -attr @name S00_AXI_arvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awaddr} -attr @name S00_AXI_awaddr[31:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awburst} -attr @name S00_AXI_awburst[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awcache} -attr @name S00_AXI_awcache[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awid} -attr @name S00_AXI_awid[11:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlen} -attr @name S00_AXI_awlen[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlock} -attr @name S00_AXI_awlock[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awprot} -attr @name S00_AXI_awprot[2:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awqos} -attr @name S00_AXI_awqos[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awready} -attr @name S00_AXI_awready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awsize} -attr @name S00_AXI_awsize[2:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awvalid} -attr @name S00_AXI_awvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bid} -attr @name S00_AXI_bid[11:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bready} -attr @name S00_AXI_bready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bresp} -attr @name S00_AXI_bresp[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bvalid} -attr @name S00_AXI_bvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rdata} -attr @name S00_AXI_rdata[31:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rid} -attr @name S00_AXI_rid[11:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rlast} -attr @name S00_AXI_rlast
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rready} -attr @name S00_AXI_rready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rresp} -attr @name S00_AXI_rresp[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rvalid} -attr @name S00_AXI_rvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wdata} -attr @name S00_AXI_wdata[31:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wid} -attr @name S00_AXI_wid[11:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wlast} -attr @name S00_AXI_wlast
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wready} -attr @name S00_AXI_wready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wstrb} -attr @name S00_AXI_wstrb[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wvalid} -attr @name S00_AXI_wvalid
+attribute {pin ps7_axi_periph M00_AXI} -attr if AXIMMMaster
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_araddr} -attr @name M00_AXI_araddr[31:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arburst} -attr @name M00_AXI_arburst
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arburst
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arcache} -attr @name M00_AXI_arcache
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arcache
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arid} -attr @name M00_AXI_arid
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arlen} -attr @name M00_AXI_arlen
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arlen
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arlock} -attr @name M00_AXI_arlock
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arlock
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arprot} -attr @name M00_AXI_arprot[2:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arqos} -attr @name M00_AXI_arqos
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arqos
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arready} -attr @name M00_AXI_arready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arsize} -attr @name M00_AXI_arsize
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arsize
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arvalid} -attr @name M00_AXI_arvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awaddr} -attr @name M00_AXI_awaddr[31:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awburst} -attr @name M00_AXI_awburst
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awburst
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awcache} -attr @name M00_AXI_awcache
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awcache
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awid} -attr @name M00_AXI_awid
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awlen} -attr @name M00_AXI_awlen
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awlen
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awlock} -attr @name M00_AXI_awlock
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awlock
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awprot} -attr @name M00_AXI_awprot[2:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awqos} -attr @name M00_AXI_awqos
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awqos
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awready} -attr @name M00_AXI_awready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awsize} -attr @name M00_AXI_awsize
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awsize
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awvalid} -attr @name M00_AXI_awvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bid} -attr @name M00_AXI_bid
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_bid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bready} -attr @name M00_AXI_bready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bresp} -attr @name M00_AXI_bresp[1:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bvalid} -attr @name M00_AXI_bvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rdata} -attr @name M00_AXI_rdata[31:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rid} -attr @name M00_AXI_rid
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_rid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rlast} -attr @name M00_AXI_rlast
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_rlast
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rready} -attr @name M00_AXI_rready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rresp} -attr @name M00_AXI_rresp[1:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rvalid} -attr @name M00_AXI_rvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wdata} -attr @name M00_AXI_wdata[31:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wid} -attr @name M00_AXI_wid
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_wid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wlast} -attr @name M00_AXI_wlast
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_wlast
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wready} -attr @name M00_AXI_wready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wstrb} -attr @name M00_AXI_wstrb[3:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wvalid} -attr @name M00_AXI_wvalid
+load symbol emg_rst_ps7_10M_0 v IGEN pin slowest_sync_clk in pinlinewidth 3 pin ext_reset_in in.neg pinlinewidth 3 pin aux_reset_in in.neg pinlinewidth 3 pin mb_debug_sys_rst in pinlinewidth 3 pin dcm_locked in pinlinewidth 3 pin mb_reset out pinlinewidth 3 pinBus bus_struct_reset out 1 bus_struct_reset:0 pinlinewidth 5 pinBus peripheral_reset out 1 peripheral_reset:0 pinlinewidth 5 pinBus interconnect_aresetn out.neg 1 interconnect_aresetn:0 pinlinewidth 5 pinBus peripheral_aresetn out.neg 1 peripheral_aresetn:0 pinlinewidth 5 fillcolor 5 centered
+load inst rst_ps7_10M emg_rst_ps7_10M_0 v -attr @name rst_ps7_10M -attr @cell {Processor System Reset}
+attribute {pinBus rst_ps7_10M bus_struct_reset} -attr @name bus_struct_reset[0:0]
+attribute {pinBus rst_ps7_10M peripheral_reset} -attr @name peripheral_reset[0:0]
+attribute {pinBus rst_ps7_10M interconnect_aresetn} -attr @name interconnect_aresetn[0:0]
+attribute {pinBus rst_ps7_10M peripheral_aresetn} -attr @name peripheral_aresetn[0:0]
+load port DDR out -attr @color #2a5e6f -attr @width 3 -attr @fillcolor #ddd4d0
+load port FIXED_IO out -attr @color #2a5e6f -attr @width 3 -attr @fillcolor #ddd4d0
+load symbol neginport neg DEF fpath -21 -7 -11 -7 -5 0 -11 7 -21 7 -21 -7 path 0 0 -5a 0a 0 0 attrdsp @name -cr -26 0 12 pin {} out -loc 0 0 0 0 place port
+load symbol negoutport neg DEF fpath 0 -7 10 -7 17 0 10 7 0 7 0 -7 path 17 0 22a 0a 17 0 attrdsp @name -cl 20 0 12 pin {} in.left -loc 0 0 0 0 place port
+load portBus led out 1 led:0 -attr @fillcolor #ddd4d0 -attr @name led[3:0]
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7 M_AXI_GP0_ACLK
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7_axi_periph S00_ACLK
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin rst_ps7_10M slowest_sync_clk
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin emg s_axi_aclk
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7_axi_periph M00_ACLK
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7_axi_periph ACLK
+attribute {net ps7_FCLK_CLK0} -attr @color #8bc34a
+load net ps7_FCLK_RESET0_N -pin ps7 FCLK_RESET0_N
+load net ps7_FCLK_RESET0_N -pin ps7 FCLK_RESET0_N -pin rst_ps7_10M ext_reset_in
+attribute {net ps7_FCLK_RESET0_N} -attr @color #8bc34a
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -attr @width 3
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin ps7_axi_periph S00_ARESETN
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin emg s_axi_aresetn
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin ps7_axi_periph M00_ARESETN
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin ps7_axi_periph ARESETN
+attribute {net rst_ps7_10M_peripheral_aresetn} -attr @color #8bc34a
+load net emg_led -pin emg led:0 -attr @width 3
+load net emg_led -pin emg led:0 -port led:0 -attr @width 3
+attribute {net emg_led} -attr @color #8bc34a
+load net ps7_DDR -port DDR -pin ps7 DDR -priority -attr @color #94979a -attr @width 4
+load net ps7_FIXED_IO -port FIXED_IO -pin ps7 FIXED_IO -priority -attr @color #94979a -attr @width 4
+load net ps7_M_AXI_GP0 -pin ps7 M_AXI_GP0 -pin ps7_axi_periph S00_AXI -priority -attr @color #94979a -attr @width 4
+load net ps7_axi_periph_M00_AXI -pin ps7_axi_periph M00_AXI -pin emg s_axi -priority -attr @color #94979a -attr @width 4
+property boxcolor3
+#R #000000
+property boxcolor4
+#R #1c1f28
+#CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
+preplace port DDR -pg 1 -lvl 4 -x 990 -y 260 -defaultsOSRD
+preplace port FIXED_IO -pg 1 -lvl 4 -x 990 -y 280 -defaultsOSRD
+preplace inst ps7 -pg 1 -lvl 1 -x 220 -y 300 -defaultsOSRD
+preplace inst emg -pg 1 -lvl 3 -x 850 -y 140 -defaultsOSRD
+preplace inst ps7_axi_periph -pg 1 -lvl 2 -x 580 -y 120 -defaultsOSRD
+preplace inst rst_ps7_10M -pg 1 -lvl 1 -x 220 -y 120 -defaultsOSRD
+preplace netloc ps7_FCLK_CLK0 1 0 3 20 10 430 250 720J
+preplace netloc ps7_FCLK_RESET0_N 1 0 2 30 20 410
+preplace netloc rst_ps7_10M_peripheral_aresetn 1 1 2 420 240 730J
+preplace netloc ps7_DDR 1 1 3 NJ 260 NJ 260 NJ
+preplace netloc ps7_FIXED_IO 1 1 3 NJ 280 NJ 280 NJ
+preplace netloc ps7_M_AXI_GP0 1 1 1 440 60n
+preplace netloc ps7_axi_periph_M00_AXI 1 2 1 N 120
+levelinfo -pg 1 0 220 580 850 990
+pagesize -pg 1 -db -bbox -sgen 0 0 1100 390
+state -mode
+#R PPLOADING
+search -curpage -exact inst ps7_axi_periph
+#ERR search: no current page
+show
+# Starting Split Pages                                                   84.41
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                   84.41
+# End of Split Pages                                                     84.41
+# Generating Regions for Page 1:    7 Comps,    8 Nets                   84.41
+# End of Generating Regions for Page 1                                   84.42
+scrollpos -110 4
+increment
+#CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
+preplace port DDR -pg 1 -lvl 4 -x 990 -y 260 -defaultsOSRD
+preplace port FIXED_IO -pg 1 -lvl 4 -x 990 -y 280 -defaultsOSRD
+preplace inst ps7 -pg 1 -lvl 1 -x 220 -y 300 -defaultsOSRD
+preplace inst emg -pg 1 -lvl 3 -x 850 -y 140 -defaultsOSRD
+preplace inst ps7_axi_periph -pg 1 -lvl 2 -x 580 -y 120 -defaultsOSRD
+preplace inst rst_ps7_10M -pg 1 -lvl 1 -x 220 -y 120 -defaultsOSRD
+preplace netloc ps7_FCLK_CLK0 1 0 3 20 10 430 250 720J
+preplace netloc ps7_FCLK_RESET0_N 1 0 2 30 20 410
+preplace netloc rst_ps7_10M_peripheral_aresetn 1 1 2 420 240 730J
+preplace netloc ps7_DDR 1 1 3 NJ 260 NJ 260 NJ
+preplace netloc ps7_FIXED_IO 1 1 3 NJ 280 NJ 280 NJ
+preplace netloc ps7_M_AXI_GP0 1 1 1 440 60n
+preplace netloc ps7_axi_periph_M00_AXI 1 2 1 N 120
+levelinfo -pg 1 0 220 580 850 990
+pagesize -pg 1 -db -bbox -sgen 0 0 1100 390
+show
+# Starting Split Pages                                                   84.42
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                   84.42
+# End of Split Pages                                                     84.42
+# Generating Regions for Page 1:    7 Comps,    8 Nets                   84.42
+# End of Generating Regions for Page 1                                   84.42
+selection -ignore {}
+selection
+highlight {}
+attribute {port DDR} -attr @color #2a5e6f
+attribute {port DDR} -attr @fillcolor #ddd4d0
+attribute {port DDR} -attr @name DDR -format (#1c1f28,,)
+attribute {port FIXED_IO} -attr @color #2a5e6f
+attribute {port FIXED_IO} -attr @fillcolor #ddd4d0
+attribute {port FIXED_IO} -attr @name FIXED_IO -format (#1c1f28,,)
+attribute {portBus led} -attr @fillcolor #ddd4d0
+fullfit
+scrollpos -57 0
+zoom
+#R 0.891139
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_FCLK_CLK0
+#R {net ps7_FCLK_CLK0}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_FCLK_RESET0_N
+#R {net ps7_FCLK_RESET0_N}
+state -mode
+#R SPLITTED
+search -curpage -exact net rst_ps7_10M_peripheral_aresetn
+#R {net rst_ps7_10M_peripheral_aresetn}
+state -mode
+#R SPLITTED
+search -curpage -exact net emg_led
+#R {net emg_led}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_DDR
+#R {net ps7_DDR}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_FIXED_IO
+#R {net ps7_FIXED_IO}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_M_AXI_GP0
+#R {net ps7_M_AXI_GP0}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_axi_periph_M00_AXI
+#R {net ps7_axi_periph_M00_AXI}
+increment -reroute
+preplace -clearpre_ports
+#CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
+preplace port DDR -pg 1 -lvl 4 -x 990 -y 260 -defaultsOSRD
+preplace port FIXED_IO -pg 1 -lvl 4 -x 990 -y 280 -defaultsOSRD
+preplace inst ps7 -pg 1 -lvl 1 -x 220 -y 300 -defaultsOSRD
+preplace inst emg -pg 1 -lvl 3 -x 850 -y 140 -defaultsOSRD
+preplace inst ps7_axi_periph -pg 1 -lvl 2 -x 580 -y 120 -defaultsOSRD
+preplace inst rst_ps7_10M -pg 1 -lvl 1 -x 220 -y 120 -defaultsOSRD
+preplace netloc ps7_FCLK_CLK0 1 0 3 20 10 430 250 720J
+preplace netloc ps7_FCLK_RESET0_N 1 0 2 30 20 410
+preplace netloc rst_ps7_10M_peripheral_aresetn 1 1 2 420 240 730J
+preplace netloc ps7_DDR 1 1 3 NJ 260 NJ 260 NJ
+preplace netloc ps7_FIXED_IO 1 1 3 NJ 280 NJ 280 NJ
+preplace netloc ps7_M_AXI_GP0 1 1 1 440 60n
+preplace netloc ps7_axi_periph_M00_AXI 1 2 1 N 120
+levelinfo -pg 1 0 220 580 850 990
+pagesize -pg 1 -db -bbox -sgen 0 0 1100 390
+preplace -clearpre_nets
+show
+# Starting Split Pages                                                   84.44
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                   84.44
+# End of Split Pages                                                     84.44
+# Generating Regions for Page 1:    7 Comps,    8 Nets                   84.44
+# End of Generating Regions for Page 1                                   84.44
+search -exists inst *
+#R 1
+search pin * *
+#R {pin ps7 DDR output} {pin ps7 DDR.DDR_Addr inout} {pin ps7 DDR.DDR_BankAddr inout} {pin ps7 DDR.DDR_CAS_n inout} {pin ps7 DDR.DDR_CKE inout} {pin ps7 DDR.DDR_Clk_n inout} {pin ps7 DDR.DDR_Clk inout} {pin ps7 DDR.DDR_CS_n inout} {pin ps7 DDR.DDR_DM inout} {pin ps7 DDR.DDR_DQ inout} {pin ps7 DDR.DDR_DQS_n inout} {pin ps7 DDR.DDR_DQS inout} {pin ps7 DDR.DDR_ODT inout} {pin ps7 DDR.DDR_RAS_n inout} {pin ps7 DDR.DDR_DRSTB inout} {pin ps7 DDR.DDR_WEB inout} {pin ps7 FIXED_IO output} {pin ps7 FIXED_IO.DDR_VRN inout} {pin ps7 FIXED_IO.DDR_VRP inout} {pin ps7 FIXED_IO.MIO inout} {pin ps7 FIXED_IO.PS_CLK inout} {pin ps7 FIXED_IO.PS_PORB inout} {pin ps7 FIXED_IO.PS_SRSTB inout} {pin ps7 M_AXI_GP0 output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARBURST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARCACHE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLEN output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLOCK output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARPROT output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARQOS output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARSIZE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARVALID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWADDR output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWBURST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWCACHE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLEN output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLOCK output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWPROT output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWQOS output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWSIZE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWVALID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_BID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_BREADY output} {pin ps7 M_AXI_GP0.M_AXI_GP0_BRESP input} {pin ps7 M_AXI_GP0.M_AXI_GP0_BVALID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RDATA input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RLAST input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RREADY output} {pin ps7 M_AXI_GP0.M_AXI_GP0_RRESP input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RVALID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_WDATA output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WLAST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_WSTRB output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WVALID output} {pin ps7 M_AXI_GP0_ACLK input} {pin ps7 FCLK_CLK0 output} {pin ps7 FCLK_RESET0_N output} {pin emg s_axi input} {pin emg s_axi.s_axi_awaddr input} {pin emg s_axi.s_axi_awprot input} {pin emg s_axi.s_axi_awvalid input} {pin emg s_axi.s_axi_awready output} {pin emg s_axi.s_axi_wdata input} {pin emg s_axi.s_axi_wstrb input} {pin emg s_axi.s_axi_wvalid input} {pin emg s_axi.s_axi_wready output} {pin emg s_axi.s_axi_bresp output} {pin emg s_axi.s_axi_bvalid output} {pin emg s_axi.s_axi_bready input} {pin emg s_axi.s_axi_araddr input} {pin emg s_axi.s_axi_arprot input} {pin emg s_axi.s_axi_arvalid input} {pin emg s_axi.s_axi_arready output} {pin emg s_axi.s_axi_rdata output} {pin emg s_axi.s_axi_rresp output} {pin emg s_axi.s_axi_rvalid output} {pin emg s_axi.s_axi_rready input} {pin emg s_axi_aclk input} {pin emg s_axi_aresetn input} {pin ps7_axi_periph S00_AXI input} {pin ps7_axi_periph S00_AXI.S00_AXI_araddr input} {pin ps7_axi_periph S00_AXI.S00_AXI_arburst input} {pin ps7_axi_periph S00_AXI.S00_AXI_arcache input} {pin ps7_axi_periph S00_AXI.S00_AXI_arid input} {pin ps7_axi_periph S00_AXI.S00_AXI_arlen input} {pin ps7_axi_periph S00_AXI.S00_AXI_arlock input} {pin ps7_axi_periph S00_AXI.S00_AXI_arprot input} {pin ps7_axi_periph S00_AXI.S00_AXI_arqos input} {pin ps7_axi_periph S00_AXI.S00_AXI_arready output} {pin ps7_axi_periph S00_AXI.S00_AXI_arsize input} {pin ps7_axi_periph S00_AXI.S00_AXI_arvalid input} {pin ps7_axi_periph S00_AXI.S00_AXI_awaddr input} {pin ps7_axi_periph S00_AXI.S00_AXI_awburst input} {pin ps7_axi_periph S00_AXI.S00_AXI_awcache input} {pin ps7_axi_periph S00_AXI.S00_AXI_awid input} {pin ps7_axi_periph S00_AXI.S00_AXI_awlen input} {pin ps7_axi_periph S00_AXI.S00_AXI_awlock input} {pin ps7_axi_periph S00_AXI.S00_AXI_awprot input} {pin ps7_axi_periph S00_AXI.S00_AXI_awqos input} {pin ps7_axi_periph S00_AXI.S00_AXI_awready output} {pin ps7_axi_periph S00_AXI.S00_AXI_awsize input} {pin ps7_axi_periph S00_AXI.S00_AXI_awvalid input} {pin ps7_axi_periph S00_AXI.S00_AXI_bid output} {pin ps7_axi_periph S00_AXI.S00_AXI_bready input} {pin ps7_axi_periph S00_AXI.S00_AXI_bresp output} {pin ps7_axi_periph S00_AXI.S00_AXI_bvalid output} {pin ps7_axi_periph S00_AXI.S00_AXI_rdata output} {pin ps7_axi_periph S00_AXI.S00_AXI_rid output} {pin ps7_axi_periph S00_AXI.S00_AXI_rlast output} {pin ps7_axi_periph S00_AXI.S00_AXI_rready input} {pin ps7_axi_periph S00_AXI.S00_AXI_rresp output} {pin ps7_axi_periph S00_AXI.S00_AXI_rvalid output} {pin ps7_axi_periph S00_AXI.S00_AXI_wdata input} {pin ps7_axi_periph S00_AXI.S00_AXI_wid input} {pin ps7_axi_periph S00_AXI.S00_AXI_wlast input} {pin ps7_axi_periph S00_AXI.S00_AXI_wready output} {pin ps7_axi_periph S00_AXI.S00_AXI_wstrb input} {pin ps7_axi_periph S00_AXI.S00_AXI_wvalid input} {pin ps7_axi_periph M00_AXI output} {pin ps7_axi_periph M00_AXI.M00_AXI_araddr output} {pin ps7_axi_periph M00_AXI.M00_AXI_arprot output} {pin ps7_axi_periph M00_AXI.M00_AXI_arready input} {pin ps7_axi_periph M00_AXI.M00_AXI_arvalid output} {pin ps7_axi_periph M00_AXI.M00_AXI_awaddr output} {pin ps7_axi_periph M00_AXI.M00_AXI_awprot output} {pin ps7_axi_periph M00_AXI.M00_AXI_awready input} {pin ps7_axi_periph M00_AXI.M00_AXI_awvalid output} {pin ps7_axi_periph M00_AXI.M00_AXI_bready output} {pin ps7_axi_periph M00_AXI.M00_AXI_bresp input} {pin ps7_axi_periph M00_AXI.M00_AXI_bvalid input} {pin ps7_axi_periph M00_AXI.M00_AXI_rdata input} {pin ps7_axi_periph M00_AXI.M00_AXI_rready output} {pin ps7_axi_periph M00_AXI.M00_AXI_rresp input} {pin ps7_axi_periph M00_AXI.M00_AXI_rvalid input} {pin ps7_axi_periph M00_AXI.M00_AXI_wdata output} {pin ps7_axi_periph M00_AXI.M00_AXI_wready input} {pin ps7_axi_periph M00_AXI.M00_AXI_wstrb output} {pin ps7_axi_periph M00_AXI.M00_AXI_wvalid output} {pin ps7_axi_periph ACLK input} {pin ps7_axi_periph ARESETN input} {pin ps7_axi_periph S00_ACLK input} {pin ps7_axi_periph S00_ARESETN input} {pin ps7_axi_periph M00_ACLK input} {pin ps7_axi_periph M00_ARESETN input} {pin rst_ps7_10M slowest_sync_clk input} {pin rst_ps7_10M ext_reset_in input} {pin rst_ps7_10M aux_reset_in input} {pin rst_ps7_10M mb_debug_sys_rst input} {pin rst_ps7_10M dcm_locked input} {pin rst_ps7_10M mb_reset output}
+search pinBus * *
+#R {pinBus emg led output 1 led:0} {pinBus rst_ps7_10M bus_struct_reset output 1 bus_struct_reset:0} {pinBus rst_ps7_10M peripheral_reset output 1 peripheral_reset:0} {pinBus rst_ps7_10M interconnect_aresetn output 1 interconnect_aresetn:0} {pinBus rst_ps7_10M peripheral_aresetn output 1 peripheral_aresetn:0}
+attribute {pin ps7 DDR.DDR_Addr} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_BankAddr} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_CAS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_CKE} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_Clk_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_Clk} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_CS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DM} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DQ} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DQS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DQS} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_ODT} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_RAS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DRSTB} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_WEB} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.DDR_VRN} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.DDR_VRP} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.MIO} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.PS_CLK} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.PS_PORB} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.PS_SRSTB} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARBURST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARCACHE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLEN} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLOCK} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARPROT} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARQOS} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARSIZE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWADDR} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWBURST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWCACHE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLEN} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLOCK} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWPROT} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWQOS} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWSIZE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BRESP} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RDATA} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RLAST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RRESP} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WDATA} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WLAST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WSTRB} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0_ACLK} -attr @attr -remove
+attribute {pin ps7 FCLK_CLK0} -attr @attr -remove
+attribute {pin ps7 FCLK_RESET0_N} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awaddr} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awprot} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wdata} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wstrb} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_bresp} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_bvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_bready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_araddr} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_arprot} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_arvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_arready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rdata} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rresp} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rready} -attr @attr -remove
+attribute {pin emg s_axi_aclk} -attr @attr -remove
+attribute {pin emg s_axi_aresetn} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_araddr} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arburst} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arcache} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlen} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlock} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arprot} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arqos} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arsize} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awaddr} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awburst} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awcache} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlen} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlock} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awprot} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awqos} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awsize} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bresp} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rdata} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rlast} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rresp} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wdata} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wlast} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wstrb} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_araddr} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arprot} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awaddr} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awprot} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bresp} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rdata} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rresp} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wdata} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wstrb} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph ACLK} -attr @attr -remove
+attribute {pin ps7_axi_periph ARESETN} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_ACLK} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_ARESETN} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_ACLK} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_ARESETN} -attr @attr -remove
+attribute {pin rst_ps7_10M slowest_sync_clk} -attr @attr -remove
+attribute {pin rst_ps7_10M ext_reset_in} -attr @attr -remove
+attribute {pin rst_ps7_10M aux_reset_in} -attr @attr -remove
+attribute {pin rst_ps7_10M mb_debug_sys_rst} -attr @attr -remove
+attribute {pin rst_ps7_10M dcm_locked} -attr @attr -remove
+attribute {pin rst_ps7_10M mb_reset} -attr @attr -remove
+attribute {pinBus emg led} -attr @attr -remove
+attribute {pinBus rst_ps7_10M bus_struct_reset} -attr @attr -remove
+attribute {pinBus rst_ps7_10M peripheral_reset} -attr @attr -remove
+attribute {pinBus rst_ps7_10M interconnect_aresetn} -attr @attr -remove
+attribute {pinBus rst_ps7_10M peripheral_aresetn} -attr @attr -remove
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+pagesize
+#R 969 352
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7
+#R {inst ps7 emg_ps7_0 v}
+state -mode
+#R SPLITTED
+search -curpage -exact pin ps7 DDR.DDR_Addr
+#R {pin ps7 DDR.DDR_Addr inout}
+ishidden {pin ps7 DDR.DDR_Addr}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact pin ps7 FIXED_IO.DDR_VRN
+#R {pin ps7 FIXED_IO.DDR_VRN inout}
+ishidden {pin ps7 FIXED_IO.DDR_VRN}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR
+#R {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR output}
+ishidden {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact inst emg
+#R {inst emg emg_emg_0 v}
+state -mode
+#R SPLITTED
+search -curpage -exact pin emg s_axi.s_axi_awaddr
+#R {pin emg s_axi.s_axi_awaddr input}
+ishidden {pin emg s_axi.s_axi_awaddr}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -mode
+#R SPLITTED
+search -curpage -exact pin ps7_axi_periph S00_AXI.S00_AXI_araddr
+#R {pin ps7_axi_periph S00_AXI.S00_AXI_araddr input}
+ishidden {pin ps7_axi_periph S00_AXI.S00_AXI_araddr}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact pin ps7_axi_periph M00_AXI.M00_AXI_araddr
+#R {pin ps7_axi_periph M00_AXI.M00_AXI_araddr output}
+ishidden {pin ps7_axi_periph M00_AXI.M00_AXI_araddr}
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact inst rst_ps7_10M
+#R {inst rst_ps7_10M emg_rst_ps7_10M_0 v}
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+#CMD gsave -string -flagsOSRD
+pagesize
+#R 969 352
+#CMD bind -delete_all
+#CMD gsave -string -flagsOSRD
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+#CMD gsave -string -flagsOSRD
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+pagesize
+#R 969 352
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+page
+#R 1
+#CMD bind -reset
+#CMD bind ctrl-stroke-1 -action pan
+#CMD bind stroke-1 -action {}
+#CMD bind stroke-2 -action {}
+#CMD bind stroke-1 -action {}
+#CMD bind stroke-nw-1 -action callback -echo_type line -echo_text {Zoom fit} -format (#1C1F28,#FFFFFF,1.0)
+pagesize
+#R 969 352
+#CMD bind stroke-ne-1 -action zoom_out -echo_type line -echo_text {Zoom -%z} -format (#1C1F28,#FFFFFF,1.0)
+#CMD bind stroke-se-1 -action callback -echo_type rectangle -autoscroll -echo_text {Zoom area} -format (#1C1F28,#FFFFFF,1.0)
+#CMD bind stroke-sw-1 -action zoom_in2 -echo_type line -echo_text {Zoom +%z} -format (#1C1F28,#FFFFFF,1.0)
+property rubberbandfontsize 16
+property rubberbandcolor #1c1f28
+#CMD bind click-1 -action selection_hier
+#CMD bind click-3 -action selection
+#CMD bind ctrl-click-1 -action selection_append
+#CMD bind shift-click-1 -action {}
+#CMD bind {click-1-button @iexplode} -action iexplode-obj-const
+#CMD bind {click-1-button @iexplode2} -action iexplode-obj-const
+#CMD bind {click-1-button @icollapse} -action icollapse-obj-const
+#CMD bind {click-1-button @icollapse2} -action icollapse-obj-const
+#CMD bind {stroke-1-button @resize_ll} -action callback -autoscroll -echo_type resize
+#CMD bind {stroke-1-button @resize_lr} -action callback -autoscroll -echo_type resize
+#CMD bind {stroke-1-button @resize_ul} -action callback -autoscroll -echo_type resize
+#CMD bind {stroke-1-button @resize_ur} -action callback -autoscroll -echo_type resize
+#CMD bind {click-1-button @hier_fold} -action callback
+#CMD bind {click-1-button @hier_unfold} -action callback
+search -exists inst *
+#R 1
+#CMD gsave -string -flagsOSRD
+pagesize
+#R 969 352
+clear
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+property pinpermute 0
+property netindicators 0
+dbg -netnet 10
+module new emg_imp -nosplit
+#  * Current module is emg_imp 
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+load symbol emg_ps7_0 v IGEN pin DDR out pinprop iface {DDR.DDR_Addr DDR.DDR_BankAddr DDR.DDR_CAS_n DDR.DDR_CKE DDR.DDR_Clk_n DDR.DDR_Clk DDR.DDR_CS_n DDR.DDR_DM DDR.DDR_DQ DDR.DDR_DQS_n DDR.DDR_DQS DDR.DDR_ODT DDR.DDR_RAS_n DDR.DDR_DRSTB DDR.DDR_WEB} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin DDR.DDR_Addr inout pinlinewidth 3 pin DDR.DDR_BankAddr inout pinlinewidth 3 pin DDR.DDR_CAS_n inout pinlinewidth 2 pin DDR.DDR_CKE inout pinlinewidth 2 pin DDR.DDR_Clk_n inout pinlinewidth 2 pin DDR.DDR_Clk inout pinlinewidth 2 pin DDR.DDR_CS_n inout pinlinewidth 2 pin DDR.DDR_DM inout pinlinewidth 3 pin DDR.DDR_DQ inout pinlinewidth 3 pin DDR.DDR_DQS_n inout pinlinewidth 3 pin DDR.DDR_DQS inout pinlinewidth 3 pin DDR.DDR_ODT inout pinlinewidth 2 pin DDR.DDR_RAS_n inout pinlinewidth 2 pin DDR.DDR_DRSTB inout pinlinewidth 2 pin DDR.DDR_WEB inout pinlinewidth 2 pin FIXED_IO out pinprop iface {FIXED_IO.DDR_VRN FIXED_IO.DDR_VRP FIXED_IO.MIO FIXED_IO.PS_CLK FIXED_IO.PS_PORB FIXED_IO.PS_SRSTB} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin FIXED_IO.DDR_VRN inout pinlinewidth 2 pin FIXED_IO.DDR_VRP inout pinlinewidth 2 pin FIXED_IO.MIO inout pinlinewidth 3 pin FIXED_IO.PS_CLK inout pinlinewidth 2 pin FIXED_IO.PS_PORB inout pinlinewidth 2 pin FIXED_IO.PS_SRSTB inout pinlinewidth 2 pin M_AXI_GP0 out pinprop iface {M_AXI_GP0.M_AXI_GP0_ARADDR M_AXI_GP0.M_AXI_GP0_ARBURST M_AXI_GP0.M_AXI_GP0_ARCACHE M_AXI_GP0.M_AXI_GP0_ARID M_AXI_GP0.M_AXI_GP0_ARLEN M_AXI_GP0.M_AXI_GP0_ARLOCK M_AXI_GP0.M_AXI_GP0_ARPROT M_AXI_GP0.M_AXI_GP0_ARQOS M_AXI_GP0.M_AXI_GP0_ARREADY M_AXI_GP0.M_AXI_GP0_ARSIZE M_AXI_GP0.M_AXI_GP0_ARVALID M_AXI_GP0.M_AXI_GP0_AWADDR M_AXI_GP0.M_AXI_GP0_AWBURST M_AXI_GP0.M_AXI_GP0_AWCACHE M_AXI_GP0.M_AXI_GP0_AWID M_AXI_GP0.M_AXI_GP0_AWLEN M_AXI_GP0.M_AXI_GP0_AWLOCK M_AXI_GP0.M_AXI_GP0_AWPROT M_AXI_GP0.M_AXI_GP0_AWQOS M_AXI_GP0.M_AXI_GP0_AWREADY M_AXI_GP0.M_AXI_GP0_AWSIZE M_AXI_GP0.M_AXI_GP0_AWVALID M_AXI_GP0.M_AXI_GP0_BID M_AXI_GP0.M_AXI_GP0_BREADY M_AXI_GP0.M_AXI_GP0_BRESP M_AXI_GP0.M_AXI_GP0_BVALID M_AXI_GP0.M_AXI_GP0_RDATA M_AXI_GP0.M_AXI_GP0_RID M_AXI_GP0.M_AXI_GP0_RLAST M_AXI_GP0.M_AXI_GP0_RREADY M_AXI_GP0.M_AXI_GP0_RRESP M_AXI_GP0.M_AXI_GP0_RVALID M_AXI_GP0.M_AXI_GP0_WDATA M_AXI_GP0.M_AXI_GP0_WID M_AXI_GP0.M_AXI_GP0_WLAST M_AXI_GP0.M_AXI_GP0_WREADY M_AXI_GP0.M_AXI_GP0_WSTRB M_AXI_GP0.M_AXI_GP0_WVALID} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin M_AXI_GP0.M_AXI_GP0_ARADDR out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARBURST out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARCACHE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARID out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARLEN out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARLOCK out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARPROT out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARQOS out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARREADY in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_ARSIZE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_ARVALID out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_AWADDR out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWBURST out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWCACHE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWID out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWLEN out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWLOCK out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWPROT out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWQOS out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWREADY in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_AWSIZE out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_AWVALID out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_BID in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_BREADY out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_BRESP in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_BVALID in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_RDATA in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_RID in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_RLAST in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_RREADY out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_RRESP in pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_RVALID in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_WDATA out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_WID out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_WLAST out pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_WREADY in pinlinewidth 2 pin M_AXI_GP0.M_AXI_GP0_WSTRB out pinlinewidth 3 pin M_AXI_GP0.M_AXI_GP0_WVALID out pinlinewidth 2 pin M_AXI_GP0_ACLK in pinlinewidth 3 pin FCLK_CLK0 out pinlinewidth 3 pin FCLK_RESET0_N out.neg pinlinewidth 3 fillcolor 5 imagedsp zynq -cc 0 0 100 30r centered
+load inst ps7 emg_ps7_0 v -attr @name ps7 -attr @cell {ZYNQ7 Processing System}
+attribute {pin ps7 DDR} -attr if GenericMaster
+attribute {pin ps7 DDR.DDR_Addr} -attr @name DDR_Addr[14:0]
+attribute {pin ps7 DDR.DDR_BankAddr} -attr @name DDR_BankAddr[2:0]
+attribute {pin ps7 DDR.DDR_CAS_n} -attr @name DDR_CAS_n
+attribute {pin ps7 DDR.DDR_CKE} -attr @name DDR_CKE
+attribute {pin ps7 DDR.DDR_Clk_n} -attr @name DDR_Clk_n
+attribute {pin ps7 DDR.DDR_Clk} -attr @name DDR_Clk
+attribute {pin ps7 DDR.DDR_CS_n} -attr @name DDR_CS_n
+attribute {pin ps7 DDR.DDR_DM} -attr @name DDR_DM[3:0]
+attribute {pin ps7 DDR.DDR_DQ} -attr @name DDR_DQ[31:0]
+attribute {pin ps7 DDR.DDR_DQS_n} -attr @name DDR_DQS_n[3:0]
+attribute {pin ps7 DDR.DDR_DQS} -attr @name DDR_DQS[3:0]
+attribute {pin ps7 DDR.DDR_ODT} -attr @name DDR_ODT
+attribute {pin ps7 DDR.DDR_RAS_n} -attr @name DDR_RAS_n
+attribute {pin ps7 DDR.DDR_DRSTB} -attr @name DDR_DRSTB
+attribute {pin ps7 DDR.DDR_WEB} -attr @name DDR_WEB
+attribute {pin ps7 FIXED_IO} -attr if GenericMaster
+attribute {pin ps7 FIXED_IO.DDR_VRN} -attr @name DDR_VRN
+attribute {pin ps7 FIXED_IO.DDR_VRP} -attr @name DDR_VRP
+attribute {pin ps7 FIXED_IO.MIO} -attr @name MIO[53:0]
+attribute {pin ps7 FIXED_IO.PS_CLK} -attr @name PS_CLK
+attribute {pin ps7 FIXED_IO.PS_PORB} -attr @name PS_PORB
+attribute {pin ps7 FIXED_IO.PS_SRSTB} -attr @name PS_SRSTB
+attribute {pin ps7 M_AXI_GP0} -attr if AXIMMMaster
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR} -attr @name M_AXI_GP0_ARADDR[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARBURST} -attr @name M_AXI_GP0_ARBURST[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARCACHE} -attr @name M_AXI_GP0_ARCACHE[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARID} -attr @name M_AXI_GP0_ARID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLEN} -attr @name M_AXI_GP0_ARLEN[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLOCK} -attr @name M_AXI_GP0_ARLOCK[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARPROT} -attr @name M_AXI_GP0_ARPROT[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARQOS} -attr @name M_AXI_GP0_ARQOS[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARREADY} -attr @name M_AXI_GP0_ARREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARSIZE} -attr @name M_AXI_GP0_ARSIZE[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARVALID} -attr @name M_AXI_GP0_ARVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWADDR} -attr @name M_AXI_GP0_AWADDR[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWBURST} -attr @name M_AXI_GP0_AWBURST[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWCACHE} -attr @name M_AXI_GP0_AWCACHE[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWID} -attr @name M_AXI_GP0_AWID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLEN} -attr @name M_AXI_GP0_AWLEN[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLOCK} -attr @name M_AXI_GP0_AWLOCK[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWPROT} -attr @name M_AXI_GP0_AWPROT[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWQOS} -attr @name M_AXI_GP0_AWQOS[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWREADY} -attr @name M_AXI_GP0_AWREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWSIZE} -attr @name M_AXI_GP0_AWSIZE[2:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWVALID} -attr @name M_AXI_GP0_AWVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BID} -attr @name M_AXI_GP0_BID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BREADY} -attr @name M_AXI_GP0_BREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BRESP} -attr @name M_AXI_GP0_BRESP[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BVALID} -attr @name M_AXI_GP0_BVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RDATA} -attr @name M_AXI_GP0_RDATA[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RID} -attr @name M_AXI_GP0_RID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RLAST} -attr @name M_AXI_GP0_RLAST
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RREADY} -attr @name M_AXI_GP0_RREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RRESP} -attr @name M_AXI_GP0_RRESP[1:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RVALID} -attr @name M_AXI_GP0_RVALID
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WDATA} -attr @name M_AXI_GP0_WDATA[31:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WID} -attr @name M_AXI_GP0_WID[11:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WLAST} -attr @name M_AXI_GP0_WLAST
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WREADY} -attr @name M_AXI_GP0_WREADY
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WSTRB} -attr @name M_AXI_GP0_WSTRB[3:0]
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WVALID} -attr @name M_AXI_GP0_WVALID
+load symbol emg_emg_0 v IGEN pin s_axi in pinprop iface {s_axi.s_axi_awaddr s_axi.s_axi_awprot s_axi.s_axi_awvalid s_axi.s_axi_awready s_axi.s_axi_wdata s_axi.s_axi_wstrb s_axi.s_axi_wvalid s_axi.s_axi_wready s_axi.s_axi_bresp s_axi.s_axi_bvalid s_axi.s_axi_bready s_axi.s_axi_araddr s_axi.s_axi_arprot s_axi.s_axi_arvalid s_axi.s_axi_arready s_axi.s_axi_rdata s_axi.s_axi_rresp s_axi.s_axi_rvalid s_axi.s_axi_rready} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin s_axi.s_axi_awaddr in pinlinewidth 3 pin s_axi.s_axi_awprot in pinlinewidth 3 pin s_axi.s_axi_awvalid in pinlinewidth 2 pin s_axi.s_axi_awready out pinlinewidth 2 pin s_axi.s_axi_wdata in pinlinewidth 3 pin s_axi.s_axi_wstrb in pinlinewidth 3 pin s_axi.s_axi_wvalid in pinlinewidth 2 pin s_axi.s_axi_wready out pinlinewidth 2 pin s_axi.s_axi_bresp out pinlinewidth 3 pin s_axi.s_axi_bvalid out pinlinewidth 2 pin s_axi.s_axi_bready in pinlinewidth 2 pin s_axi.s_axi_araddr in pinlinewidth 3 pin s_axi.s_axi_arprot in pinlinewidth 3 pin s_axi.s_axi_arvalid in pinlinewidth 2 pin s_axi.s_axi_arready out pinlinewidth 2 pin s_axi.s_axi_rdata out pinlinewidth 3 pin s_axi.s_axi_rresp out pinlinewidth 3 pin s_axi.s_axi_rvalid out pinlinewidth 2 pin s_axi.s_axi_rready in pinlinewidth 2 pin s_axi_aclk in pinlinewidth 3 pin s_axi_aresetn in.neg pinlinewidth 3 pinBus led out 1 led:0 pinlinewidth 5 fillcolor 5 imagedsp xilinx.com:module_ref:emg_axi_v3:1.0 -cc 0 0 32 32r centered
+load inst emg emg_emg_0 v -attr @name emg -attr @cell emg_axi_v3_v1_0
+attribute {pinBus emg led} -attr @name led[3:0]
+attribute {pin emg s_axi} -attr if AXIMMLiteSlave
+attribute {pin emg s_axi.s_axi_awaddr} -attr @name s_axi_awaddr[18:0]
+attribute {pin emg s_axi.s_axi_awprot} -attr @name s_axi_awprot[2:0]
+attribute {pin emg s_axi.s_axi_awvalid} -attr @name s_axi_awvalid
+attribute {pin emg s_axi.s_axi_awready} -attr @name s_axi_awready
+attribute {pin emg s_axi.s_axi_wdata} -attr @name s_axi_wdata[31:0]
+attribute {pin emg s_axi.s_axi_wstrb} -attr @name s_axi_wstrb[3:0]
+attribute {pin emg s_axi.s_axi_wvalid} -attr @name s_axi_wvalid
+attribute {pin emg s_axi.s_axi_wready} -attr @name s_axi_wready
+attribute {pin emg s_axi.s_axi_bresp} -attr @name s_axi_bresp[1:0]
+attribute {pin emg s_axi.s_axi_bvalid} -attr @name s_axi_bvalid
+attribute {pin emg s_axi.s_axi_bready} -attr @name s_axi_bready
+attribute {pin emg s_axi.s_axi_araddr} -attr @name s_axi_araddr[18:0]
+attribute {pin emg s_axi.s_axi_arprot} -attr @name s_axi_arprot[2:0]
+attribute {pin emg s_axi.s_axi_arvalid} -attr @name s_axi_arvalid
+attribute {pin emg s_axi.s_axi_arready} -attr @name s_axi_arready
+attribute {pin emg s_axi.s_axi_rdata} -attr @name s_axi_rdata[31:0]
+attribute {pin emg s_axi.s_axi_rresp} -attr @name s_axi_rresp[1:0]
+attribute {pin emg s_axi.s_axi_rvalid} -attr @name s_axi_rvalid
+attribute {pin emg s_axi.s_axi_rready} -attr @name s_axi_rready
+load symbol ps7_axi_periph_imp v HIERIGEN pin S00_AXI in pinprop iface {S00_AXI.S00_AXI_araddr S00_AXI.S00_AXI_arburst S00_AXI.S00_AXI_arcache S00_AXI.S00_AXI_arid S00_AXI.S00_AXI_arlen S00_AXI.S00_AXI_arlock S00_AXI.S00_AXI_arprot S00_AXI.S00_AXI_arqos S00_AXI.S00_AXI_arready S00_AXI.S00_AXI_arsize S00_AXI.S00_AXI_arvalid S00_AXI.S00_AXI_awaddr S00_AXI.S00_AXI_awburst S00_AXI.S00_AXI_awcache S00_AXI.S00_AXI_awid S00_AXI.S00_AXI_awlen S00_AXI.S00_AXI_awlock S00_AXI.S00_AXI_awprot S00_AXI.S00_AXI_awqos S00_AXI.S00_AXI_awready S00_AXI.S00_AXI_awsize S00_AXI.S00_AXI_awvalid S00_AXI.S00_AXI_bid S00_AXI.S00_AXI_bready S00_AXI.S00_AXI_bresp S00_AXI.S00_AXI_bvalid S00_AXI.S00_AXI_rdata S00_AXI.S00_AXI_rid S00_AXI.S00_AXI_rlast S00_AXI.S00_AXI_rready S00_AXI.S00_AXI_rresp S00_AXI.S00_AXI_rvalid S00_AXI.S00_AXI_wdata S00_AXI.S00_AXI_wid S00_AXI.S00_AXI_wlast S00_AXI.S00_AXI_wready S00_AXI.S00_AXI_wstrb S00_AXI.S00_AXI_wvalid} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin S00_AXI.S00_AXI_araddr in pinlinewidth 3 pin S00_AXI.S00_AXI_arburst in pinlinewidth 3 pin S00_AXI.S00_AXI_arcache in pinlinewidth 3 pin S00_AXI.S00_AXI_arid in pinlinewidth 3 pin S00_AXI.S00_AXI_arlen in pinlinewidth 3 pin S00_AXI.S00_AXI_arlock in pinlinewidth 3 pin S00_AXI.S00_AXI_arprot in pinlinewidth 3 pin S00_AXI.S00_AXI_arqos in pinlinewidth 3 pin S00_AXI.S00_AXI_arready out pinlinewidth 2 pin S00_AXI.S00_AXI_arsize in pinlinewidth 3 pin S00_AXI.S00_AXI_arvalid in pinlinewidth 2 pin S00_AXI.S00_AXI_awaddr in pinlinewidth 3 pin S00_AXI.S00_AXI_awburst in pinlinewidth 3 pin S00_AXI.S00_AXI_awcache in pinlinewidth 3 pin S00_AXI.S00_AXI_awid in pinlinewidth 3 pin S00_AXI.S00_AXI_awlen in pinlinewidth 3 pin S00_AXI.S00_AXI_awlock in pinlinewidth 3 pin S00_AXI.S00_AXI_awprot in pinlinewidth 3 pin S00_AXI.S00_AXI_awqos in pinlinewidth 3 pin S00_AXI.S00_AXI_awready out pinlinewidth 2 pin S00_AXI.S00_AXI_awsize in pinlinewidth 3 pin S00_AXI.S00_AXI_awvalid in pinlinewidth 2 pin S00_AXI.S00_AXI_bid out pinlinewidth 3 pin S00_AXI.S00_AXI_bready in pinlinewidth 2 pin S00_AXI.S00_AXI_bresp out pinlinewidth 3 pin S00_AXI.S00_AXI_bvalid out pinlinewidth 2 pin S00_AXI.S00_AXI_rdata out pinlinewidth 3 pin S00_AXI.S00_AXI_rid out pinlinewidth 3 pin S00_AXI.S00_AXI_rlast out pinlinewidth 2 pin S00_AXI.S00_AXI_rready in pinlinewidth 2 pin S00_AXI.S00_AXI_rresp out pinlinewidth 3 pin S00_AXI.S00_AXI_rvalid out pinlinewidth 2 pin S00_AXI.S00_AXI_wdata in pinlinewidth 3 pin S00_AXI.S00_AXI_wid in pinlinewidth 3 pin S00_AXI.S00_AXI_wlast in pinlinewidth 2 pin S00_AXI.S00_AXI_wready out pinlinewidth 2 pin S00_AXI.S00_AXI_wstrb in pinlinewidth 3 pin S00_AXI.S00_AXI_wvalid in pinlinewidth 2 pin M00_AXI out pinprop iface {M00_AXI.M00_AXI_araddr M00_AXI.M00_AXI_arprot M00_AXI.M00_AXI_arready M00_AXI.M00_AXI_arvalid M00_AXI.M00_AXI_awaddr M00_AXI.M00_AXI_awprot M00_AXI.M00_AXI_awready M00_AXI.M00_AXI_awvalid M00_AXI.M00_AXI_bready M00_AXI.M00_AXI_bresp M00_AXI.M00_AXI_bvalid M00_AXI.M00_AXI_rdata M00_AXI.M00_AXI_rready M00_AXI.M00_AXI_rresp M00_AXI.M00_AXI_rvalid M00_AXI.M00_AXI_wdata M00_AXI.M00_AXI_wready M00_AXI.M00_AXI_wstrb M00_AXI.M00_AXI_wvalid} pinfillcolor 5 pinimagedsp if -cc 0 0 10 18 pin M00_AXI.M00_AXI_araddr out pinlinewidth 3 pin M00_AXI.M00_AXI_arprot out pinlinewidth 3 pin M00_AXI.M00_AXI_arready in pinlinewidth 2 pin M00_AXI.M00_AXI_arvalid out pinlinewidth 2 pin M00_AXI.M00_AXI_awaddr out pinlinewidth 3 pin M00_AXI.M00_AXI_awprot out pinlinewidth 3 pin M00_AXI.M00_AXI_awready in pinlinewidth 2 pin M00_AXI.M00_AXI_awvalid out pinlinewidth 2 pin M00_AXI.M00_AXI_bready out pinlinewidth 2 pin M00_AXI.M00_AXI_bresp in pinlinewidth 3 pin M00_AXI.M00_AXI_bvalid in pinlinewidth 2 pin M00_AXI.M00_AXI_rdata in pinlinewidth 3 pin M00_AXI.M00_AXI_rready out pinlinewidth 2 pin M00_AXI.M00_AXI_rresp in pinlinewidth 3 pin M00_AXI.M00_AXI_rvalid in pinlinewidth 2 pin M00_AXI.M00_AXI_wdata out pinlinewidth 3 pin M00_AXI.M00_AXI_wready in pinlinewidth 2 pin M00_AXI.M00_AXI_wstrb out pinlinewidth 3 pin M00_AXI.M00_AXI_wvalid out pinlinewidth 2 pin ACLK in pinlinewidth 3 pin ARESETN in pinlinewidth 3 pin S00_ACLK in pinlinewidth 3 pin S00_ARESETN in pinlinewidth 3 pin M00_ACLK in pinlinewidth 3 pin M00_ARESETN in pinlinewidth 3 fillcolor 5 imagedsp nlview/interconnect -cc 0 0 48 60r centered
+load inst ps7_axi_periph ps7_axi_periph_imp v -attr @name ps7_axi_periph -attr @cell {AXI Interconnect (Discontinued)}
+attribute {pin ps7_axi_periph S00_AXI} -attr if AXIMMSlave
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_araddr} -attr @name S00_AXI_araddr[31:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arburst} -attr @name S00_AXI_arburst[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arcache} -attr @name S00_AXI_arcache[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arid} -attr @name S00_AXI_arid[11:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlen} -attr @name S00_AXI_arlen[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlock} -attr @name S00_AXI_arlock[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arprot} -attr @name S00_AXI_arprot[2:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arqos} -attr @name S00_AXI_arqos[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arready} -attr @name S00_AXI_arready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arsize} -attr @name S00_AXI_arsize[2:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arvalid} -attr @name S00_AXI_arvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awaddr} -attr @name S00_AXI_awaddr[31:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awburst} -attr @name S00_AXI_awburst[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awcache} -attr @name S00_AXI_awcache[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awid} -attr @name S00_AXI_awid[11:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlen} -attr @name S00_AXI_awlen[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlock} -attr @name S00_AXI_awlock[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awprot} -attr @name S00_AXI_awprot[2:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awqos} -attr @name S00_AXI_awqos[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awready} -attr @name S00_AXI_awready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awsize} -attr @name S00_AXI_awsize[2:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awvalid} -attr @name S00_AXI_awvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bid} -attr @name S00_AXI_bid[11:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bready} -attr @name S00_AXI_bready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bresp} -attr @name S00_AXI_bresp[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bvalid} -attr @name S00_AXI_bvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rdata} -attr @name S00_AXI_rdata[31:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rid} -attr @name S00_AXI_rid[11:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rlast} -attr @name S00_AXI_rlast
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rready} -attr @name S00_AXI_rready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rresp} -attr @name S00_AXI_rresp[1:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rvalid} -attr @name S00_AXI_rvalid
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wdata} -attr @name S00_AXI_wdata[31:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wid} -attr @name S00_AXI_wid[11:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wlast} -attr @name S00_AXI_wlast
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wready} -attr @name S00_AXI_wready
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wstrb} -attr @name S00_AXI_wstrb[3:0]
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wvalid} -attr @name S00_AXI_wvalid
+attribute {pin ps7_axi_periph M00_AXI} -attr if AXIMMMaster
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_araddr} -attr @name M00_AXI_araddr[31:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arburst} -attr @name M00_AXI_arburst
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arburst
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arcache} -attr @name M00_AXI_arcache
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arcache
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arid} -attr @name M00_AXI_arid
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arlen} -attr @name M00_AXI_arlen
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arlen
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arlock} -attr @name M00_AXI_arlock
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arlock
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arprot} -attr @name M00_AXI_arprot[2:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arqos} -attr @name M00_AXI_arqos
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arqos
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arready} -attr @name M00_AXI_arready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arsize} -attr @name M00_AXI_arsize
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_arsize
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arvalid} -attr @name M00_AXI_arvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awaddr} -attr @name M00_AXI_awaddr[31:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awburst} -attr @name M00_AXI_awburst
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awburst
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awcache} -attr @name M00_AXI_awcache
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awcache
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awid} -attr @name M00_AXI_awid
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awlen} -attr @name M00_AXI_awlen
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awlen
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awlock} -attr @name M00_AXI_awlock
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awlock
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awprot} -attr @name M00_AXI_awprot[2:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awqos} -attr @name M00_AXI_awqos
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awqos
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awready} -attr @name M00_AXI_awready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awsize} -attr @name M00_AXI_awsize
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_awsize
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awvalid} -attr @name M00_AXI_awvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bid} -attr @name M00_AXI_bid
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_bid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bready} -attr @name M00_AXI_bready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bresp} -attr @name M00_AXI_bresp[1:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bvalid} -attr @name M00_AXI_bvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rdata} -attr @name M00_AXI_rdata[31:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rid} -attr @name M00_AXI_rid
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_rid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rlast} -attr @name M00_AXI_rlast
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_rlast
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rready} -attr @name M00_AXI_rready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rresp} -attr @name M00_AXI_rresp[1:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rvalid} -attr @name M00_AXI_rvalid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wdata} -attr @name M00_AXI_wdata[31:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wid} -attr @name M00_AXI_wid
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_wid
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wlast} -attr @name M00_AXI_wlast
+#ERR attribute: cannot find pin ps7_axi_periph M00_AXI.M00_AXI_wlast
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wready} -attr @name M00_AXI_wready
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wstrb} -attr @name M00_AXI_wstrb[3:0]
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wvalid} -attr @name M00_AXI_wvalid
+load symbol emg_rst_ps7_10M_0 v IGEN pin slowest_sync_clk in pinlinewidth 3 pin ext_reset_in in.neg pinlinewidth 3 pin aux_reset_in in.neg pinlinewidth 3 pin mb_debug_sys_rst in pinlinewidth 3 pin dcm_locked in pinlinewidth 3 pin mb_reset out pinlinewidth 3 pinBus bus_struct_reset out 1 bus_struct_reset:0 pinlinewidth 5 pinBus peripheral_reset out 1 peripheral_reset:0 pinlinewidth 5 pinBus interconnect_aresetn out.neg 1 interconnect_aresetn:0 pinlinewidth 5 pinBus peripheral_aresetn out.neg 1 peripheral_aresetn:0 pinlinewidth 5 fillcolor 5 centered
+load inst rst_ps7_10M emg_rst_ps7_10M_0 v -attr @name rst_ps7_10M -attr @cell {Processor System Reset}
+attribute {pinBus rst_ps7_10M bus_struct_reset} -attr @name bus_struct_reset[0:0]
+attribute {pinBus rst_ps7_10M peripheral_reset} -attr @name peripheral_reset[0:0]
+attribute {pinBus rst_ps7_10M interconnect_aresetn} -attr @name interconnect_aresetn[0:0]
+attribute {pinBus rst_ps7_10M peripheral_aresetn} -attr @name peripheral_aresetn[0:0]
+load port DDR out -attr @color #2a5e6f -attr @width 3 -attr @fillcolor #ddd4d0
+load port FIXED_IO out -attr @color #2a5e6f -attr @width 3 -attr @fillcolor #ddd4d0
+load symbol neginport neg DEF fpath -21 -7 -11 -7 -5 0 -11 7 -21 7 -21 -7 path 0 0 -5a 0a 0 0 attrdsp @name -cr -26 0 12 pin {} out -loc 0 0 0 0 place port
+load symbol negoutport neg DEF fpath 0 -7 10 -7 17 0 10 7 0 7 0 -7 path 17 0 22a 0a 17 0 attrdsp @name -cl 20 0 12 pin {} in.left -loc 0 0 0 0 place port
+load portBus led out 1 led:0 -attr @fillcolor #ddd4d0 -attr @name led[3:0]
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7 M_AXI_GP0_ACLK
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7_axi_periph S00_ACLK
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin rst_ps7_10M slowest_sync_clk
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin emg s_axi_aclk
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7_axi_periph M00_ACLK
+load net ps7_FCLK_CLK0 -pin ps7 FCLK_CLK0 -pin ps7_axi_periph ACLK
+attribute {net ps7_FCLK_CLK0} -attr @color #8bc34a
+load net ps7_FCLK_RESET0_N -pin ps7 FCLK_RESET0_N
+load net ps7_FCLK_RESET0_N -pin ps7 FCLK_RESET0_N -pin rst_ps7_10M ext_reset_in
+attribute {net ps7_FCLK_RESET0_N} -attr @color #8bc34a
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -attr @width 3
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin ps7_axi_periph S00_ARESETN
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin emg s_axi_aresetn
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin ps7_axi_periph M00_ARESETN
+load net rst_ps7_10M_peripheral_aresetn -pin rst_ps7_10M peripheral_aresetn:0 -pin ps7_axi_periph ARESETN
+attribute {net rst_ps7_10M_peripheral_aresetn} -attr @color #8bc34a
+load net emg_led -pin emg led:0 -attr @width 3
+load net emg_led -pin emg led:0 -port led:0 -attr @width 3
+attribute {net emg_led} -attr @color #8bc34a
+load net ps7_DDR -port DDR -pin ps7 DDR -priority -attr @color #94979a -attr @width 4
+load net ps7_FIXED_IO -port FIXED_IO -pin ps7 FIXED_IO -priority -attr @color #94979a -attr @width 4
+load net ps7_M_AXI_GP0 -pin ps7 M_AXI_GP0 -pin ps7_axi_periph S00_AXI -priority -attr @color #94979a -attr @width 4
+load net ps7_axi_periph_M00_AXI -pin ps7_axi_periph M00_AXI -pin emg s_axi -priority -attr @color #94979a -attr @width 4
+property boxcolor3
+#R #000000
+property boxcolor4
+#R #1c1f28
+#CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
+preplace port DDR -pg 1 -lvl 4 -x 990 -y 260 -defaultsOSRD
+preplace port FIXED_IO -pg 1 -lvl 4 -x 990 -y 280 -defaultsOSRD
+preplace portBus led -pg 1 -lvl 4 -x 990 -y 140 -defaultsOSRD
+preplace inst ps7 -pg 1 -lvl 1 -x 220 -y 300 -defaultsOSRD
+preplace inst emg -pg 1 -lvl 3 -x 850 -y 140 -defaultsOSRD
+preplace inst ps7_axi_periph -pg 1 -lvl 2 -x 580 -y 120 -defaultsOSRD
+preplace inst rst_ps7_10M -pg 1 -lvl 1 -x 220 -y 120 -defaultsOSRD
+preplace netloc ps7_FCLK_CLK0 1 0 3 20 10 430 250 720J
+preplace netloc ps7_FCLK_RESET0_N 1 0 2 30 20 410
+preplace netloc rst_ps7_10M_peripheral_aresetn 1 1 2 420 240 730J
+preplace netloc emg_led 1 3 1 N 140
+preplace netloc ps7_DDR 1 1 3 NJ 260 NJ 260 NJ
+preplace netloc ps7_FIXED_IO 1 1 3 NJ 280 NJ 280 NJ
+preplace netloc ps7_M_AXI_GP0 1 1 1 440 60n
+preplace netloc ps7_axi_periph_M00_AXI 1 2 1 N 120
+levelinfo -pg 1 0 220 580 850 990
+pagesize -pg 1 -db -bbox -sgen 0 0 1100 390
+state -mode
+#R PPLOADING
+search -curpage -exact inst ps7_axi_periph
+#ERR search: no current page
+show
+# Starting Split Pages                                                  111.01
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                  111.01
+# End of Split Pages                                                    111.01
+# Generating Regions for Page 1:    7 Comps,    8 Nets                  111.01
+# End of Generating Regions for Page 1                                  111.01
+scrollpos -110 4
+increment
+#CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
+preplace port DDR -pg 1 -lvl 4 -x 990 -y 260 -defaultsOSRD
+preplace port FIXED_IO -pg 1 -lvl 4 -x 990 -y 280 -defaultsOSRD
+preplace portBus led -pg 1 -lvl 4 -x 990 -y 140 -defaultsOSRD
+preplace inst ps7 -pg 1 -lvl 1 -x 220 -y 300 -defaultsOSRD
+preplace inst emg -pg 1 -lvl 3 -x 850 -y 140 -defaultsOSRD
+preplace inst ps7_axi_periph -pg 1 -lvl 2 -x 580 -y 120 -defaultsOSRD
+preplace inst rst_ps7_10M -pg 1 -lvl 1 -x 220 -y 120 -defaultsOSRD
+preplace netloc ps7_FCLK_CLK0 1 0 3 20 10 430 250 720J
+preplace netloc ps7_FCLK_RESET0_N 1 0 2 30 20 410
+preplace netloc rst_ps7_10M_peripheral_aresetn 1 1 2 420 240 730J
+preplace netloc emg_led 1 3 1 N 140
+preplace netloc ps7_DDR 1 1 3 NJ 260 NJ 260 NJ
+preplace netloc ps7_FIXED_IO 1 1 3 NJ 280 NJ 280 NJ
+preplace netloc ps7_M_AXI_GP0 1 1 1 440 60n
+preplace netloc ps7_axi_periph_M00_AXI 1 2 1 N 120
+levelinfo -pg 1 0 220 580 850 990
+pagesize -pg 1 -db -bbox -sgen 0 0 1100 390
+show
+# Starting Split Pages                                                  111.01
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                  111.01
+# End of Split Pages                                                    111.01
+# Generating Regions for Page 1:    7 Comps,    8 Nets                  111.01
+# End of Generating Regions for Page 1                                  111.01
+selection -ignore {}
+selection
+highlight {}
+attribute {port DDR} -attr @color #2a5e6f
+attribute {port DDR} -attr @fillcolor #ddd4d0
+attribute {port DDR} -attr @name DDR -format (#1c1f28,,)
+attribute {port FIXED_IO} -attr @color #2a5e6f
+attribute {port FIXED_IO} -attr @fillcolor #ddd4d0
+attribute {port FIXED_IO} -attr @name FIXED_IO -format (#1c1f28,,)
+attribute {portBus led} -attr @fillcolor #ddd4d0
+fullfit
+scrollpos -57 0
+zoom
+#R 0.891139
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_FCLK_CLK0
+#R {net ps7_FCLK_CLK0}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_FCLK_RESET0_N
+#R {net ps7_FCLK_RESET0_N}
+state -mode
+#R SPLITTED
+search -curpage -exact net rst_ps7_10M_peripheral_aresetn
+#R {net rst_ps7_10M_peripheral_aresetn}
+state -mode
+#R SPLITTED
+search -curpage -exact net emg_led
+#R {net emg_led}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_DDR
+#R {net ps7_DDR}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_FIXED_IO
+#R {net ps7_FIXED_IO}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_M_AXI_GP0
+#R {net ps7_M_AXI_GP0}
+state -mode
+#R SPLITTED
+search -curpage -exact net ps7_axi_periph_M00_AXI
+#R {net ps7_axi_periph_M00_AXI}
+increment -reroute
+preplace -clearpre_ports
+#CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
+preplace port DDR -pg 1 -lvl 4 -x 990 -y 260 -defaultsOSRD
+preplace port FIXED_IO -pg 1 -lvl 4 -x 990 -y 280 -defaultsOSRD
+preplace portBus led -pg 1 -lvl 4 -x 990 -y 140 -defaultsOSRD
+preplace inst ps7 -pg 1 -lvl 1 -x 220 -y 300 -defaultsOSRD
+preplace inst emg -pg 1 -lvl 3 -x 850 -y 140 -defaultsOSRD
+preplace inst ps7_axi_periph -pg 1 -lvl 2 -x 580 -y 120 -defaultsOSRD
+preplace inst rst_ps7_10M -pg 1 -lvl 1 -x 220 -y 120 -defaultsOSRD
+preplace netloc ps7_FCLK_CLK0 1 0 3 20 10 430 250 720J
+preplace netloc ps7_FCLK_RESET0_N 1 0 2 30 20 410
+preplace netloc rst_ps7_10M_peripheral_aresetn 1 1 2 420 240 730J
+preplace netloc emg_led 1 3 1 N 140
+preplace netloc ps7_DDR 1 1 3 NJ 260 NJ 260 NJ
+preplace netloc ps7_FIXED_IO 1 1 3 NJ 280 NJ 280 NJ
+preplace netloc ps7_M_AXI_GP0 1 1 1 440 60n
+preplace netloc ps7_axi_periph_M00_AXI 1 2 1 N 120
+levelinfo -pg 1 0 220 580 850 990
+pagesize -pg 1 -db -bbox -sgen 0 0 1100 390
+preplace -clearpre_nets
+show
+# Starting Split Pages                                                  111.01
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                  111.01
+# End of Split Pages                                                    111.01
+# Generating Regions for Page 1:    7 Comps,    8 Nets                  111.01
+# End of Generating Regions for Page 1                                  111.01
+search -exists inst *
+#R 1
+search pin * *
+#R {pin ps7 DDR output} {pin ps7 DDR.DDR_Addr inout} {pin ps7 DDR.DDR_BankAddr inout} {pin ps7 DDR.DDR_CAS_n inout} {pin ps7 DDR.DDR_CKE inout} {pin ps7 DDR.DDR_Clk_n inout} {pin ps7 DDR.DDR_Clk inout} {pin ps7 DDR.DDR_CS_n inout} {pin ps7 DDR.DDR_DM inout} {pin ps7 DDR.DDR_DQ inout} {pin ps7 DDR.DDR_DQS_n inout} {pin ps7 DDR.DDR_DQS inout} {pin ps7 DDR.DDR_ODT inout} {pin ps7 DDR.DDR_RAS_n inout} {pin ps7 DDR.DDR_DRSTB inout} {pin ps7 DDR.DDR_WEB inout} {pin ps7 FIXED_IO output} {pin ps7 FIXED_IO.DDR_VRN inout} {pin ps7 FIXED_IO.DDR_VRP inout} {pin ps7 FIXED_IO.MIO inout} {pin ps7 FIXED_IO.PS_CLK inout} {pin ps7 FIXED_IO.PS_PORB inout} {pin ps7 FIXED_IO.PS_SRSTB inout} {pin ps7 M_AXI_GP0 output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARBURST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARCACHE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLEN output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLOCK output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARPROT output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARQOS output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARSIZE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARVALID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWADDR output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWBURST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWCACHE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLEN output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLOCK output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWPROT output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWQOS output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWSIZE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWVALID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_BID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_BREADY output} {pin ps7 M_AXI_GP0.M_AXI_GP0_BRESP input} {pin ps7 M_AXI_GP0.M_AXI_GP0_BVALID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RDATA input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RLAST input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RREADY output} {pin ps7 M_AXI_GP0.M_AXI_GP0_RRESP input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RVALID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_WDATA output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WLAST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_WSTRB output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WVALID output} {pin ps7 M_AXI_GP0_ACLK input} {pin ps7 FCLK_CLK0 output} {pin ps7 FCLK_RESET0_N output} {pin emg s_axi input} {pin emg s_axi.s_axi_awaddr input} {pin emg s_axi.s_axi_awprot input} {pin emg s_axi.s_axi_awvalid input} {pin emg s_axi.s_axi_awready output} {pin emg s_axi.s_axi_wdata input} {pin emg s_axi.s_axi_wstrb input} {pin emg s_axi.s_axi_wvalid input} {pin emg s_axi.s_axi_wready output} {pin emg s_axi.s_axi_bresp output} {pin emg s_axi.s_axi_bvalid output} {pin emg s_axi.s_axi_bready input} {pin emg s_axi.s_axi_araddr input} {pin emg s_axi.s_axi_arprot input} {pin emg s_axi.s_axi_arvalid input} {pin emg s_axi.s_axi_arready output} {pin emg s_axi.s_axi_rdata output} {pin emg s_axi.s_axi_rresp output} {pin emg s_axi.s_axi_rvalid output} {pin emg s_axi.s_axi_rready input} {pin emg s_axi_aclk input} {pin emg s_axi_aresetn input} {pin ps7_axi_periph S00_AXI input} {pin ps7_axi_periph S00_AXI.S00_AXI_araddr input} {pin ps7_axi_periph S00_AXI.S00_AXI_arburst input} {pin ps7_axi_periph S00_AXI.S00_AXI_arcache input} {pin ps7_axi_periph S00_AXI.S00_AXI_arid input} {pin ps7_axi_periph S00_AXI.S00_AXI_arlen input} {pin ps7_axi_periph S00_AXI.S00_AXI_arlock input} {pin ps7_axi_periph S00_AXI.S00_AXI_arprot input} {pin ps7_axi_periph S00_AXI.S00_AXI_arqos input} {pin ps7_axi_periph S00_AXI.S00_AXI_arready output} {pin ps7_axi_periph S00_AXI.S00_AXI_arsize input} {pin ps7_axi_periph S00_AXI.S00_AXI_arvalid input} {pin ps7_axi_periph S00_AXI.S00_AXI_awaddr input} {pin ps7_axi_periph S00_AXI.S00_AXI_awburst input} {pin ps7_axi_periph S00_AXI.S00_AXI_awcache input} {pin ps7_axi_periph S00_AXI.S00_AXI_awid input} {pin ps7_axi_periph S00_AXI.S00_AXI_awlen input} {pin ps7_axi_periph S00_AXI.S00_AXI_awlock input} {pin ps7_axi_periph S00_AXI.S00_AXI_awprot input} {pin ps7_axi_periph S00_AXI.S00_AXI_awqos input} {pin ps7_axi_periph S00_AXI.S00_AXI_awready output} {pin ps7_axi_periph S00_AXI.S00_AXI_awsize input} {pin ps7_axi_periph S00_AXI.S00_AXI_awvalid input} {pin ps7_axi_periph S00_AXI.S00_AXI_bid output} {pin ps7_axi_periph S00_AXI.S00_AXI_bready input} {pin ps7_axi_periph S00_AXI.S00_AXI_bresp output} {pin ps7_axi_periph S00_AXI.S00_AXI_bvalid output} {pin ps7_axi_periph S00_AXI.S00_AXI_rdata output} {pin ps7_axi_periph S00_AXI.S00_AXI_rid output} {pin ps7_axi_periph S00_AXI.S00_AXI_rlast output} {pin ps7_axi_periph S00_AXI.S00_AXI_rready input} {pin ps7_axi_periph S00_AXI.S00_AXI_rresp output} {pin ps7_axi_periph S00_AXI.S00_AXI_rvalid output} {pin ps7_axi_periph S00_AXI.S00_AXI_wdata input} {pin ps7_axi_periph S00_AXI.S00_AXI_wid input} {pin ps7_axi_periph S00_AXI.S00_AXI_wlast input} {pin ps7_axi_periph S00_AXI.S00_AXI_wready output} {pin ps7_axi_periph S00_AXI.S00_AXI_wstrb input} {pin ps7_axi_periph S00_AXI.S00_AXI_wvalid input} {pin ps7_axi_periph M00_AXI output} {pin ps7_axi_periph M00_AXI.M00_AXI_araddr output} {pin ps7_axi_periph M00_AXI.M00_AXI_arprot output} {pin ps7_axi_periph M00_AXI.M00_AXI_arready input} {pin ps7_axi_periph M00_AXI.M00_AXI_arvalid output} {pin ps7_axi_periph M00_AXI.M00_AXI_awaddr output} {pin ps7_axi_periph M00_AXI.M00_AXI_awprot output} {pin ps7_axi_periph M00_AXI.M00_AXI_awready input} {pin ps7_axi_periph M00_AXI.M00_AXI_awvalid output} {pin ps7_axi_periph M00_AXI.M00_AXI_bready output} {pin ps7_axi_periph M00_AXI.M00_AXI_bresp input} {pin ps7_axi_periph M00_AXI.M00_AXI_bvalid input} {pin ps7_axi_periph M00_AXI.M00_AXI_rdata input} {pin ps7_axi_periph M00_AXI.M00_AXI_rready output} {pin ps7_axi_periph M00_AXI.M00_AXI_rresp input} {pin ps7_axi_periph M00_AXI.M00_AXI_rvalid input} {pin ps7_axi_periph M00_AXI.M00_AXI_wdata output} {pin ps7_axi_periph M00_AXI.M00_AXI_wready input} {pin ps7_axi_periph M00_AXI.M00_AXI_wstrb output} {pin ps7_axi_periph M00_AXI.M00_AXI_wvalid output} {pin ps7_axi_periph ACLK input} {pin ps7_axi_periph ARESETN input} {pin ps7_axi_periph S00_ACLK input} {pin ps7_axi_periph S00_ARESETN input} {pin ps7_axi_periph M00_ACLK input} {pin ps7_axi_periph M00_ARESETN input} {pin rst_ps7_10M slowest_sync_clk input} {pin rst_ps7_10M ext_reset_in input} {pin rst_ps7_10M aux_reset_in input} {pin rst_ps7_10M mb_debug_sys_rst input} {pin rst_ps7_10M dcm_locked input} {pin rst_ps7_10M mb_reset output}
+search pinBus * *
+#R {pinBus emg led output 1 led:0} {pinBus rst_ps7_10M bus_struct_reset output 1 bus_struct_reset:0} {pinBus rst_ps7_10M peripheral_reset output 1 peripheral_reset:0} {pinBus rst_ps7_10M interconnect_aresetn output 1 interconnect_aresetn:0} {pinBus rst_ps7_10M peripheral_aresetn output 1 peripheral_aresetn:0}
+attribute {pin ps7 DDR.DDR_Addr} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_BankAddr} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_CAS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_CKE} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_Clk_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_Clk} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_CS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DM} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DQ} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DQS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DQS} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_ODT} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_RAS_n} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_DRSTB} -attr @attr -remove
+attribute {pin ps7 DDR.DDR_WEB} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.DDR_VRN} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.DDR_VRP} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.MIO} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.PS_CLK} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.PS_PORB} -attr @attr -remove
+attribute {pin ps7 FIXED_IO.PS_SRSTB} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARBURST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARCACHE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLEN} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLOCK} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARPROT} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARQOS} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARSIZE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_ARVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWADDR} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWBURST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWCACHE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLEN} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLOCK} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWPROT} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWQOS} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWSIZE} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_AWVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BRESP} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_BVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RDATA} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RLAST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RRESP} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_RVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WDATA} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WLAST} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WREADY} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WSTRB} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0.M_AXI_GP0_WVALID} -attr @attr -remove
+attribute {pin ps7 M_AXI_GP0_ACLK} -attr @attr -remove
+attribute {pin ps7 FCLK_CLK0} -attr @attr -remove
+attribute {pin ps7 FCLK_RESET0_N} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awaddr} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awprot} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_awready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wdata} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wstrb} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_wready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_bresp} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_bvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_bready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_araddr} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_arprot} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_arvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_arready} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rdata} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rresp} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rvalid} -attr @attr -remove
+attribute {pin emg s_axi.s_axi_rready} -attr @attr -remove
+attribute {pin emg s_axi_aclk} -attr @attr -remove
+attribute {pin emg s_axi_aresetn} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_araddr} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arburst} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arcache} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlen} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arlock} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arprot} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arqos} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arsize} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_arvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awaddr} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awburst} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awcache} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlen} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awlock} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awprot} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awqos} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awsize} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_awvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bresp} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_bvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rdata} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rlast} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rresp} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_rvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wdata} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wid} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wlast} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wready} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wstrb} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_AXI.S00_AXI_wvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_araddr} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arprot} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_arvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awaddr} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awprot} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_awvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bresp} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_bvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rdata} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rresp} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_rvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wdata} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wready} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wstrb} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_AXI.M00_AXI_wvalid} -attr @attr -remove
+attribute {pin ps7_axi_periph ACLK} -attr @attr -remove
+attribute {pin ps7_axi_periph ARESETN} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_ACLK} -attr @attr -remove
+attribute {pin ps7_axi_periph S00_ARESETN} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_ACLK} -attr @attr -remove
+attribute {pin ps7_axi_periph M00_ARESETN} -attr @attr -remove
+attribute {pin rst_ps7_10M slowest_sync_clk} -attr @attr -remove
+attribute {pin rst_ps7_10M ext_reset_in} -attr @attr -remove
+attribute {pin rst_ps7_10M aux_reset_in} -attr @attr -remove
+attribute {pin rst_ps7_10M mb_debug_sys_rst} -attr @attr -remove
+attribute {pin rst_ps7_10M dcm_locked} -attr @attr -remove
+attribute {pin rst_ps7_10M mb_reset} -attr @attr -remove
+attribute {pinBus emg led} -attr @attr -remove
+attribute {pinBus rst_ps7_10M bus_struct_reset} -attr @attr -remove
+attribute {pinBus rst_ps7_10M peripheral_reset} -attr @attr -remove
+attribute {pinBus rst_ps7_10M interconnect_aresetn} -attr @attr -remove
+attribute {pinBus rst_ps7_10M peripheral_aresetn} -attr @attr -remove
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+search -exists inst *
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+zoom
+#R 0.891139
+page
+#R 1
+pagesize
+#R 969 352
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+pagesize
+#R 969 352
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 1
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+page
+#R 1
+search -exists inst *
+#R 1
+zoom
+#R 0.891139
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+pagesize
+#R 969 352
+search pin * *
+#R {pin ps7 DDR output} {pin ps7 DDR.DDR_Addr inout} {pin ps7 DDR.DDR_BankAddr inout} {pin ps7 DDR.DDR_CAS_n inout} {pin ps7 DDR.DDR_CKE inout} {pin ps7 DDR.DDR_Clk_n inout} {pin ps7 DDR.DDR_Clk inout} {pin ps7 DDR.DDR_CS_n inout} {pin ps7 DDR.DDR_DM inout} {pin ps7 DDR.DDR_DQ inout} {pin ps7 DDR.DDR_DQS_n inout} {pin ps7 DDR.DDR_DQS inout} {pin ps7 DDR.DDR_ODT inout} {pin ps7 DDR.DDR_RAS_n inout} {pin ps7 DDR.DDR_DRSTB inout} {pin ps7 DDR.DDR_WEB inout} {pin ps7 FIXED_IO output} {pin ps7 FIXED_IO.DDR_VRN inout} {pin ps7 FIXED_IO.DDR_VRP inout} {pin ps7 FIXED_IO.MIO inout} {pin ps7 FIXED_IO.PS_CLK inout} {pin ps7 FIXED_IO.PS_PORB inout} {pin ps7 FIXED_IO.PS_SRSTB inout} {pin ps7 M_AXI_GP0 output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARADDR output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARBURST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARCACHE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLEN output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARLOCK output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARPROT output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARQOS output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARSIZE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_ARVALID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWADDR output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWBURST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWCACHE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLEN output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWLOCK output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWPROT output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWQOS output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWSIZE output} {pin ps7 M_AXI_GP0.M_AXI_GP0_AWVALID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_BID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_BREADY output} {pin ps7 M_AXI_GP0.M_AXI_GP0_BRESP input} {pin ps7 M_AXI_GP0.M_AXI_GP0_BVALID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RDATA input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RLAST input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RREADY output} {pin ps7 M_AXI_GP0.M_AXI_GP0_RRESP input} {pin ps7 M_AXI_GP0.M_AXI_GP0_RVALID input} {pin ps7 M_AXI_GP0.M_AXI_GP0_WDATA output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WID output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WLAST output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WREADY input} {pin ps7 M_AXI_GP0.M_AXI_GP0_WSTRB output} {pin ps7 M_AXI_GP0.M_AXI_GP0_WVALID output} {pin ps7 M_AXI_GP0_ACLK input} {pin ps7 FCLK_CLK0 output} {pin ps7 FCLK_RESET0_N output} {pin emg s_axi input} {pin emg s_axi.s_axi_awaddr input} {pin emg s_axi.s_axi_awprot input} {pin emg s_axi.s_axi_awvalid input} {pin emg s_axi.s_axi_awready output} {pin emg s_axi.s_axi_wdata input} {pin emg s_axi.s_axi_wstrb input} {pin emg s_axi.s_axi_wvalid input} {pin emg s_axi.s_axi_wready output} {pin emg s_axi.s_axi_bresp output} {pin emg s_axi.s_axi_bvalid output} {pin emg s_axi.s_axi_bready input} {pin emg s_axi.s_axi_araddr input} {pin emg s_axi.s_axi_arprot input} {pin emg s_axi.s_axi_arvalid input} {pin emg s_axi.s_axi_arready output} {pin emg s_axi.s_axi_rdata output} {pin emg s_axi.s_axi_rresp output} {pin emg s_axi.s_axi_rvalid output} {pin emg s_axi.s_axi_rready input} {pin emg s_axi_aclk input} {pin emg s_axi_aresetn input} {pin ps7_axi_periph S00_AXI input} {pin ps7_axi_periph S00_AXI.S00_AXI_araddr input} {pin ps7_axi_periph S00_AXI.S00_AXI_arburst input} {pin ps7_axi_periph S00_AXI.S00_AXI_arcache input} {pin ps7_axi_periph S00_AXI.S00_AXI_arid input} {pin ps7_axi_periph S00_AXI.S00_AXI_arlen input} {pin ps7_axi_periph S00_AXI.S00_AXI_arlock input} {pin ps7_axi_periph S00_AXI.S00_AXI_arprot input} {pin ps7_axi_periph S00_AXI.S00_AXI_arqos input} {pin ps7_axi_periph S00_AXI.S00_AXI_arready output} {pin ps7_axi_periph S00_AXI.S00_AXI_arsize input} {pin ps7_axi_periph S00_AXI.S00_AXI_arvalid input} {pin ps7_axi_periph S00_AXI.S00_AXI_awaddr input} {pin ps7_axi_periph S00_AXI.S00_AXI_awburst input} {pin ps7_axi_periph S00_AXI.S00_AXI_awcache input} {pin ps7_axi_periph S00_AXI.S00_AXI_awid input} {pin ps7_axi_periph S00_AXI.S00_AXI_awlen input} {pin ps7_axi_periph S00_AXI.S00_AXI_awlock input} {pin ps7_axi_periph S00_AXI.S00_AXI_awprot input} {pin ps7_axi_periph S00_AXI.S00_AXI_awqos input} {pin ps7_axi_periph S00_AXI.S00_AXI_awready output} {pin ps7_axi_periph S00_AXI.S00_AXI_awsize input} {pin ps7_axi_periph S00_AXI.S00_AXI_awvalid input} {pin ps7_axi_periph S00_AXI.S00_AXI_bid output} {pin ps7_axi_periph S00_AXI.S00_AXI_bready input} {pin ps7_axi_periph S00_AXI.S00_AXI_bresp output} {pin ps7_axi_periph S00_AXI.S00_AXI_bvalid output} {pin ps7_axi_periph S00_AXI.S00_AXI_rdata output} {pin ps7_axi_periph S00_AXI.S00_AXI_rid output} {pin ps7_axi_periph S00_AXI.S00_AXI_rlast output} {pin ps7_axi_periph S00_AXI.S00_AXI_rready input} {pin ps7_axi_periph S00_AXI.S00_AXI_rresp output} {pin ps7_axi_periph S00_AXI.S00_AXI_rvalid output} {pin ps7_axi_periph S00_AXI.S00_AXI_wdata input} {pin ps7_axi_periph S00_AXI.S00_AXI_wid input} {pin ps7_axi_periph S00_AXI.S00_AXI_wlast input} {pin ps7_axi_periph S00_AXI.S00_AXI_wready output} {pin ps7_axi_periph S00_AXI.S00_AXI_wstrb input} {pin ps7_axi_periph S00_AXI.S00_AXI_wvalid input} {pin ps7_axi_periph M00_AXI output} {pin ps7_axi_periph M00_AXI.M00_AXI_araddr output} {pin ps7_axi_periph M00_AXI.M00_AXI_arprot output} {pin ps7_axi_periph M00_AXI.M00_AXI_arready input} {pin ps7_axi_periph M00_AXI.M00_AXI_arvalid output} {pin ps7_axi_periph M00_AXI.M00_AXI_awaddr output} {pin ps7_axi_periph M00_AXI.M00_AXI_awprot output} {pin ps7_axi_periph M00_AXI.M00_AXI_awready input} {pin ps7_axi_periph M00_AXI.M00_AXI_awvalid output} {pin ps7_axi_periph M00_AXI.M00_AXI_bready output} {pin ps7_axi_periph M00_AXI.M00_AXI_bresp input} {pin ps7_axi_periph M00_AXI.M00_AXI_bvalid input} {pin ps7_axi_periph M00_AXI.M00_AXI_rdata input} {pin ps7_axi_periph M00_AXI.M00_AXI_rready output} {pin ps7_axi_periph M00_AXI.M00_AXI_rresp input} {pin ps7_axi_periph M00_AXI.M00_AXI_rvalid input} {pin ps7_axi_periph M00_AXI.M00_AXI_wdata output} {pin ps7_axi_periph M00_AXI.M00_AXI_wready input} {pin ps7_axi_periph M00_AXI.M00_AXI_wstrb output} {pin ps7_axi_periph M00_AXI.M00_AXI_wvalid output} {pin ps7_axi_periph ACLK input} {pin ps7_axi_periph ARESETN input} {pin ps7_axi_periph S00_ACLK input} {pin ps7_axi_periph S00_ARESETN input} {pin ps7_axi_periph M00_ACLK input} {pin ps7_axi_periph M00_ARESETN input} {pin rst_ps7_10M slowest_sync_clk input} {pin rst_ps7_10M ext_reset_in input} {pin rst_ps7_10M aux_reset_in input} {pin rst_ps7_10M mb_debug_sys_rst input} {pin rst_ps7_10M dcm_locked input} {pin rst_ps7_10M mb_reset output}
+search pinBus * *
+#R {pinBus emg led output 1 led:0} {pinBus rst_ps7_10M bus_struct_reset output 1 bus_struct_reset:0} {pinBus rst_ps7_10M peripheral_reset output 1 peripheral_reset:0} {pinBus rst_ps7_10M interconnect_aresetn output 1 interconnect_aresetn:0} {pinBus rst_ps7_10M peripheral_aresetn output 1 peripheral_aresetn:0}
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+state -mode
+#R SPLITTED
+search -curpage -exact inst ps7_axi_periph
+#R {inst ps7_axi_periph ps7_axi_periph_imp v}
+state -instfold {inst ps7_axi_periph}
+#R -fold
+search -exists inst *
+#R 1

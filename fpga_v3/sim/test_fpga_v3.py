@@ -19,6 +19,11 @@ Run (from the repository root):
     python3 fpga_v3/sim/test_fpga_v3.py RTL_v3/tb/cases/fors_s6_t1.npz 8 4+4        (~10 min)
     EMG_SECONDS=2 python3 fpga_v3/sim/test_fpga_v3.py <case> 8+4 4+4+4
     EMG_CONTROL=1 EMG_SECONDS=1.5 python3 fpga_v3/sim/test_fpga_v3.py <case> 8     (negative control)
+    python3 fpga_v3/sim/test_fpga_v3.py --calib <calib trial> 4+4     calibration in the loop (Phase 5d):
+        the chips run the calibration recording; after every read-out the host reads each chip's raw frame
+        (SPI 0x04); the MCU firmware (mcu_fw/calib.c, compiled here) computes method C from them; its
+        settings must equal the Python pipeline's (cal_expected), and the test recording run with them must
+        give every expected decision (make_calib_trial.py makes the trial)
 """
 import os
 import sys
@@ -33,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "fpga_v3" / "host"), str(ROOT / "RTL_v3" / "tb")]
 import fpga_host_v3 as H                                          # noqa: E402
 import make_fpga_trial as MT                                      # noqa: E402
+import calib_fw as CF                                             # noqa: E402
 
 RING_LOG2_SIM = 8
 
@@ -103,7 +109,55 @@ class AxiLite:
                 await self.write(addr + 4 * i, int(v))
 
 
-@cocotb.test()
+async def start(dut):
+    cocotb.start_soon(Clock(dut.s_axi_aclk, 1000, unit="ns").start())       # 1 MHz: the chips' real time
+    dut.s_axi_aresetn.value = 0
+    await ClockCycles(dut.s_axi_aclk, 5)
+    dut.s_axi_aresetn.value = 1
+    await ClockCycles(dut.s_axi_aclk, 2)
+    return AxiLite(dut)
+
+
+def calib_test_trial(trial, split, writes):
+    """The test run's settings: front end + the firmware's settings + the ADS1299 setup."""
+    name = "+".join(map(str, split))
+    t = dict(trial)
+    for j in range(len(split)):
+        t[f"w_{name}_{j}"] = np.concatenate([trial[f"fe_{name}_{j}"], writes[j], trial[f"tail_{name}_{j}"]])
+    return t
+
+
+@cocotb.test(skip=os.environ.get("EMG_CALIB") is None)
+async def calib_v3(dut):
+    """Phase 5d: calibration in the loop through the whole FPGA design."""
+    bus = await start(dut)
+    bench = H.Bench(bus, log=dut._log.info)
+    trial = dict(np.load(os.environ["EMG_CALIB"]))
+    fw = CF.firmware(trial)
+
+    async def poll():
+        await ClockCycles(dut.s_axi_aclk, 300)
+
+    for s in os.environ["EMG_SPLITS"].split(","):
+        split = tuple(int(c) for c in s.split("+"))
+        name = "+".join(map(str, split))
+        c = await bench.calibrate(trial, split, fw, poll=poll)
+        same = [np.array_equal(c["writes"][j], trial[f"cal_expected_{name}_{j}"]) for j in range(len(split))]
+        dut._log.info(f"split {name}: calibration: {c['frames']} raw frames read ({c['lost']} lost), "
+                      f"{sum(l >= 0 for l in c['labels'])} labelled windows; the firmware's settings = the "
+                      f"Python pipeline's: {same} ({[len(w) for w in c['writes']]} writes); {fw.info}")
+        assert not c["underrun"] and c["lost"] == 0, f"calibration run: underrun {c['underrun']}, lost {c['lost']}"
+        n_lab = sum(l >= 0 for l in c["labels"])
+        assert n_lab == int(trial["cal_windows"]), f"{n_lab} labelled windows read, the trial has {int(trial['cal_windows'])}"
+        assert all(same), "the firmware's settings differ from the Python pipeline's"
+        res = await bench.run(calib_test_trial(trial, split, c["writes"]), split, poll=poll)
+        dut._log.info(f"split {name}: test with the calibrated model: {res['decisions']} decisions (golden "
+                      f"{res['expected']}), {res['mismatches']} mismatches; groups {res['group_accuracy']:.1f} %")
+        assert res["ok"], f"test run after calibration: {res}"
+    dut._log.info("CALIBRATION IN THE LOOP BIT-EXACT: raw frames -> MCU firmware -> chips -> decisions")
+
+
+@cocotb.test(skip=os.environ.get("EMG_CASE") is None)
 async def bench_v3(dut):
     cocotb.start_soon(Clock(dut.s_axi_aclk, 1000, unit="ns").start())       # 1 MHz: the chips' real time
     dut.s_axi_aresetn.value = 0
@@ -148,6 +202,9 @@ async def bench_v3(dut):
 
 if __name__ == "__main__":
     from cocotb_tools.runner import Icarus, get_results
+    calib = sys.argv[1] == "--calib"
+    if calib:
+        sys.argv.pop(1)
     case = Path(sys.argv[1]).resolve()
     splits = ",".join(sys.argv[2:])
     srcs = sorted((ROOT / "RTL_v3").glob("emg_*.v")) + [ROOT / "RTL_v3" / "rst_sync.v"] + \
@@ -156,7 +213,7 @@ if __name__ == "__main__":
     runner = Icarus()
     runner.build(sources=srcs, hdl_toplevel="emg_axi_v3", build_dir=build, always=True, timescale=("1ns", "1ps"),
                  parameters={"RING_LOG2": RING_LOG2_SIM})
-    env = {"EMG_CASE": str(case), "EMG_SPLITS": splits}
+    env = {"EMG_CALIB" if calib else "EMG_CASE": str(case), "EMG_SPLITS": splits}
     for k in ("EMG_SECONDS", "EMG_CONTROL"):
         if os.environ.get(k):
             env[k] = os.environ[k]

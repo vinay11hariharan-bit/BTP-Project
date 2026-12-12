@@ -47,6 +47,10 @@
 // dead (the old test, WL window sum of the 8-bit values = 0, was). Bits C .. CMAX-1 stay 0.
 // dead_mask is valid from start until the next start.
 //
+// v3, Phase 5d (10 Dec 2026, DESIGN.md D18): xr_data = raw_f, the window sum itself, on the same cycle
+// as xq_we / xq_addr. emg_top keeps it in u_xr so the microcontroller can read the raw sums (SPI
+// command 0x04) to calibrate exactly (method C re-centres on the sums, before the 8-bit scaling).
+//
 // Rest sum (step 4): rest_sum = sum over the C channels of the SABS window sum (raw, before the
 // 8-bit scaling), at most 24 x 4 x 12,800 = 1,228,800 < 2^21. Valid from done until the next
 // start. emg_core_ctrl compares it with T_REST.
@@ -82,6 +86,7 @@ module emg_shift_norm #(
     output wire              xq_we,
     output wire [6:0]        xq_addr,
     output wire signed [7:0] xq_data,
+    output wire       [22:0] xr_data,        // v3 Phase 5d: the window sum raw_f, with xq_we / xq_addr
 
     // dead check and rest sum
     input  wire [CMAX-1:0]   chg_win,        // from emg_feat_accum, stable at start
@@ -214,6 +219,7 @@ module emg_shift_norm #(
     assign xq_we   = cv;
     assign xq_addr = cf;
     assign xq_data = k_pos ? q_r : q_l;
+    assign xr_data = raw;
 endmodule
 
 `default_nettype wire

@@ -34,11 +34,22 @@ gives 77.5 % gestures / 90.8 % groups on the chips; the whole test trial gives 7
 | | 12 gestures | 6 groups (per window) | 6 groups (confirmed output) |
 |---|---|---|---|
 | New user, no calibration | 46.5 % +/- 5.4 | 70.6 % +/- 4.7 | 73.3 % +/- 4.8 |
-| **After 1 calibration trial (~1.5 min), method C** | **78.6 % +/- 2.5** | **90.7 % +/- 1.4** | **92.8 % +/- 1.3** |
-| Gain | | +20.1 points, 19 of 19 subjects improve | |
+| **After 1 calibration trial, all 3 orientations (36 recordings, 4.9 min of EMG), method C, share 0.9** | **78.6 % +/- 2.5** | **90.7 % +/- 1.4** | **92.8 % +/- 1.3** |
+| After a short calibration: 1 trial, rest orientation only (12 recordings, 1.6 min), share 0.6 | 70.0 % +/- 3.5 | 86.1 % +/- 2.0 | 88.6 % +/- 2.0 |
+| Short calibration, pronation only (1.6 min) | 68.0 % +/- 3.6 | 83.9 % +/- 2.4 | 86.3 % +/- 2.5 |
+| Short calibration, supination only (1.6 min) | 68.7 % +/- 4.0 | 84.4 % +/- 3.0 | 86.8 % +/- 3.0 |
+| Gain (full trial) | | +20.1 points, 19 of 19 subjects improve | |
+| Gain (rest orientation only) | | +15.4 points, 19 of 19 subjects improve | |
+
++/- is the 95 % confidence interval over the 19 subjects (1.96 x standard error). The calibration trial is the
+whole trial: 12 gestures x 3 forearm orientations x 8.1 s = 4.9 min of EMG (an earlier version of this file said
+"~1.5 min", which was wrong). Calibrating on one orientation only (1.6 min, the user's natural arm position)
+keeps most of the gain: 86.1 % groups, every subject still improves; the test always covers all 3 orientations.
+The share (calibration weight) is chosen on the tuning trials in each case.
 
 The team's slides (float/8-bit LDA study): 71.5 % -> 91.9 % groups, +20.1 [+15.5, +24.8], every person
-improved. **The chip reproduces the study within about one point.** Source: `tb/fors_v3.py --summary`.
+improved. **The chip reproduces the study within about one point.** Source: `tb/fors_v3.py --summary`
+(`--cal-orient rest|pronation|supination` for the short calibration).
 
 ### NinaPro DB2 (comparison with the literature): 40 subjects, leave one out, 10 gestures + Rest, 12 electrodes
 
@@ -65,6 +76,36 @@ TMR). Latency: the slides' estimate of the processing delay for 150 ms windows +
 (window half full ~75 ms, next decision ~25 ms, confirm-4 ~200 ms, filter ~5 ms); the measured 469 ms
 counts from the dataset's movement-start label, so it also contains the user's own muscle activation
 ramp. Source: `tb/make_case_v3.py --rest`.
+
+## 2b. Calibration on the microcontroller (Phase 5d, DESIGN.md D18, D19)
+
+The chips classify on their own; the microcontroller calibrates. During a session it reads every chip's
+**raw frame** (SPI 0x04: the 40 window sums before the 8-bit scaling and the strength sum, 126 bytes per
+chip, 4 ms of every 50 ms) and runs method C in firmware (`mcu_fw/calib.c`, portable C, no dynamic memory).
+
+| Check | Result |
+|---|---|
+| Raw frames = golden window sums (RTL, real EMG) | 295 raw frames on 2 and 3 chips (FORS-EMG 4+4, NinaPro 4+4+4) = ChipRef bit for bit, all checksums good; a read across a new read-out or during Stage 2 is flagged (inverted checksum) |
+| Firmware = Python pipeline (FORS-EMG, every subject) | **19 of 19 subjects: identical settings** (every normalisation word, weight, bias, row, T_REST, on every chip of splits 8 and 4+4), full trial (4.9 min) and short calibration (1.6 min) |
+| Firmware = Python pipeline (NinaPro, 40 subjects) | pending (Colab: `mcu_fw/test_calib.py --ninapro`) |
+| Calibration in the loop, FPGA bench (simulation) | chips -> raw frames over SPI (90, 0 lost) -> firmware -> settings identical to the Python pipeline's -> test decisions 20 of 20 bit-exact |
+| Calibration in the loop, PYNQ-Z2 hardware | pending (`run_v3.py --calibrate`, FORS-EMG subject 6: 97.5 s of calibration EMG, 1,674 labelled windows, then the 24.5 s test: expected groups 95.9 %, confirmed 91.7 % on that slice) |
+
+**MCU budget** (reference MCU Ambiq Apollo3 Blue: Cortex-M4F, ~6 uA/MHz vendor figure, 384 KB SRAM, 1 MB flash):
+
+| | 8 electrodes (1 chip) | 12 (2 chips) | 24 (3 chips) |
+|---|---|---|---|
+| Calibration pack, general model (flash) | 17 KB | 35 KB | 125 KB |
+| Working RAM (`cal_state`) | 33 KB | 61 KB | 191 KB |
+| Window store, per window | 124 B | 184 B | 364 B |
+| Window store, FORS-EMG 1.6 min / 4.9 min | 221 KB / 663 KB | | |
+| Code | 7 KB | 7 KB | 7 KB |
+| Double-precision operations | ~0.15 M (8 electrodes) | | |
+| Time at 48 MHz (estimate, software doubles) | ~0.25 s (1.6 min) to ~0.4 s (4.9 min) | | |
+| Writing the model to a chip | ~0.13 s (551 SPI writes) | | |
+
+The time is an estimate (60 cycles per software double operation assumed); it is to be measured on an
+Apollo3 board. The 4.9-min store exceeds the SRAM and goes to flash; the 1.6-min calibration fits in SRAM.
 
 ## 3. Timing and throughput
 
@@ -94,7 +135,7 @@ ramp. Source: `tb/make_case_v3.py --rest`.
 | Regression | 47 chip runs + 8 back-end groups, all pass (laptop and here) |
 | Negative control on the FPGA hardware | one bias broken on the head: 457 of 480 decisions differ on 1 and on 2 chips |
 | Negative control on the FPGA bench (simulation) | one bias broken on the head: 20 of 20 decisions differ (splits 8 and 4+4); the comparison is not blind |
-| Planted bugs (mutation testing) | 53 of 53 caught: Stage 3 8, board chain 9, head decision 10, ADS1299 link 7, settings 9, chip wiring 6, MCU link 1, chain wiring 3 |
+| Planted bugs (mutation testing) | 60 of 60 caught: Stage 3 8, board chain 9, head decision 10, ADS1299 link 7, settings 9, chip wiring 6, MCU link 1, chain wiring 3, raw read-out for calibration 7 (Phase 5d) |
 | ADS1299 datasheet rules | checked on every SPI edge in simulation; none broken |
 | Faults reported | dead electrode, lead-off, lost sample, bad ADS1299 header, settings out of range, chain stall |
 

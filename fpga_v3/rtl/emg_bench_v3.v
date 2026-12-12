@@ -41,11 +41,15 @@ module emg_bench_v3 #(
     output reg                       underrun,
     // host SPI
     input  wire                      h_start,
-    input  wire [4:0]                h_nbytes,
+    input  wire [7:0]                h_nbytes,     // 1..255 (Phase 5d: raw frames)
     input  wire [1:0]                h_board,
     input  wire [127:0]              h_tx,
     output reg  [127:0]              h_rx,
     output wire                      spi_busy,     // a host transfer may not start while 1
+    output reg                       hrx_we,       // a byte of the host's transfer came in (Phase 5d)
+    output reg  [7:0]                hrx_idx,
+    output reg  [7:0]                hrx_byte,
+    output wire [2:0]                drdy,         // the chips' data-ready pins (mcu_drdy), active boards
     // decisions
     output reg                       dec_we,
     output reg  [31:0]               dec_word,
@@ -178,7 +182,7 @@ module emg_bench_v3 #(
 
     // ------------------------------------------------------------------ SPI: host transfers and decision reads
     reg          m_start, auto_req, auto_act, host_req, host_act;
-    reg  [4:0]   m_nbytes;
+    reg  [7:0]   m_nbytes;
     reg  [1:0]   m_board;
     reg  [127:0] m_tx;
     reg  [2:0]   pin_conf;
@@ -186,15 +190,22 @@ module emg_bench_v3 #(
     reg  [15:0]  dec_idx;
     wire [127:0] m_rx;
     wire         m_busy, m_done;
+    wire         m_rx_we;
+    wire [7:0]   m_rx_idx, m_rx_byte;
     assign spi_busy = m_busy | host_req | host_act;
+    assign drdy = m_drdy & active;
 
     mcu_spi_master u_spi (
         .clk(clk), .rst_n(run), .start(m_start), .nbytes(m_nbytes), .board(m_board), .tx(m_tx), .rx(m_rx),
+        .rx_we(m_rx_we), .rx_idx(m_rx_idx), .rx_byte(m_rx_byte),
         .busy(m_busy), .done(m_done), .sclk(m_sclk), .mosi(m_mosi), .cs_n(m_cs_n), .miso(miso));
 
     always @(posedge clk) begin
         m_start <= 1'b0;
         dec_we  <= 1'b0;
+        hrx_we  <= m_rx_we & host_act;                          // the host's bytes, in order
+        hrx_idx <= m_rx_idx;
+        hrx_byte <= m_rx_byte;
         if (h_start && !spi_busy) host_req <= 1'b1;
         if (run && auto_dec && dec_valid[0]) begin              // the head decided: read 0x7E8
             if (auto_req || auto_act) dec_overlap <= 1'b1;
@@ -206,7 +217,7 @@ module emg_bench_v3 #(
         if (!m_busy && !m_start && !auto_act && !host_act) begin
             if (auto_req) begin
                 m_tx     <= {8'h03, 8'h07, 8'hE8, 8'h00, 32'd0, 64'd0};
-                m_nbytes <= 5'd8;
+                m_nbytes <= 8'd8;
                 m_board  <= 2'd0;
                 m_start  <= 1'b1;
                 auto_req <= 1'b0;
@@ -240,6 +251,6 @@ module emg_bench_v3 #(
     initial begin
         m_start = 1'b0; auto_req = 1'b0; auto_act = 1'b0; host_req = 1'b0; host_act = 1'b0; dec_we = 1'b0;
         ndec = 20'd0; dec_overlap = 1'b0; led_dec = 1'b0; h_rx = 128'd0; dec_word = 32'd0; m_tx = 128'd0;
-        m_nbytes = 5'd0; m_board = 2'd0; pin_conf = 3'd0; pin_rest = 1'b0; dec_idx = 16'd0;
+        m_nbytes = 8'd0; m_board = 2'd0; hrx_we = 1'b0; hrx_idx = 8'd0; hrx_byte = 8'd0; pin_conf = 3'd0; pin_rest = 1'b0; dec_idx = 16'd0;
     end
 endmodule

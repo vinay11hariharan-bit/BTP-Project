@@ -127,6 +127,27 @@ BLOCKS = {
     "spi_slave": ("emg_spi_slave.v", "test_emg_top.py", [
         ("MISO pad driven while CS is high (would fight the other boards)",
          "assign mcu_miso_oe = ~mcu_cs_n;", "assign mcu_miso_oe = 1'b1;"),
+        # v3 Phase 5d (D18): the raw frame, SPI 0x04
+        ("raw frame: bytes of each sum in the wrong order",
+         "(rsub == 2'd0) ? xr_q[23:16] : (rsub == 2'd1) ? xr_q[15:8] : xr_q[7:0]",
+         "(rsub == 2'd0) ? xr_q[7:0] : (rsub == 2'd1) ? xr_q[15:8] : xr_q[23:16]"),
+        ("raw frame: the next sum read one feature too late",
+         "xr_raddr <= (ridx == 8'd4) ? 7'd0 : rfeat + 7'd1;",
+         "xr_raddr <= (ridx == 8'd4) ? 7'd0 : rfeat;"),
+        ("raw frame: strength sum loses its top bits",
+         "rbyte = {3'd0, f_rest[20:16]};", "rbyte = 8'd0;"),
+        ("raw frame: checksum not inverted when the frame changed",
+         "else if (ridx == r_cks_idx) rbyte = dirty ? ~cks : cks;", "else if (ridx == r_cks_idx) rbyte = cks;"),
+        ("raw frame: checksum counts the wrong bytes",
+         "if (ridx < r_cks_idx) cks <= cks + rbyte;", "if (ridx < r_cks_idx && ridx != 8'd0) cks <= cks + rbyte;"),
+    ]),
+    "top_raw": ("emg_top.v", "test_emg_top.py", [
+        ("raw sums kept from the wrong source (the 8-bit feature)",
+         ".wdata ({1'b0, xr_data}),", ".wdata ({16'd0, xq_data}),"),
+        # (the live strength sum instead of the published one is an equivalent change: the two differ only
+        # while Stage 2 runs, and a read then gets an inverted checksum anyway)
+        ("raw sums lose their lowest bit",
+         ".wdata ({1'b0, xr_data}),", ".wdata ({1'b0, xr_data[22:1], 1'b0}),"),
     ]),
     "head_decide": ("emg_head_decide.v", "test_head_decide.py", [
         ("row shift ignored",

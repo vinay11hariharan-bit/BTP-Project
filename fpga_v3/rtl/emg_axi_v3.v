@@ -14,10 +14,13 @@
 //   0x0000C IDX     r   samples played so far (24 bits)
 //   0x00010 NDEC    r   decisions logged so far (20 bits)
 //   0x00014 ID      r   0x454D4733 ("EMG3")
-//   0x00018 SPI     w   [4:0] bytes (1-16)  [9:8] board  [16] start;   r: [0] busy
-//   0x00020-0x0002C TX  rw  transfer bytes 0-15, byte 4i+k in word i bits [31-8k -: 8]
-//   0x00030-0x0003C RX  r   the bytes received in the last host transfer, same layout
+//   0x00018 SPI     w   [7:0] bytes (1-255)  [9:8] board  [16] start;   r: [0] busy
+//   0x00020-0x0002C TX  rw  transfer bytes 0-15, byte 4i+k in word i bits [31-8k -: 8]; later bytes are 0
+//   0x00030-0x0003C RX  r   the first 16 bytes received in the last host transfer, same layout
 //   0x00040 RING    r   log2 of the ring buffer's samples (12: 4096)
+//   0x00044 DRDY    r   [2:0] the chips' data-ready pins (a new read-out is published; cleared by a read)
+//   0x03000 + 4i    r   (Phase 5d) every byte received in the last host transfer, bytes 4i..4i+3, byte 4i in
+//                       bits 31:24 (up to 255 bytes: a raw frame, SPI command 0x04)
 //   0x01000 + 0x100*j + 4i  r  emulator j's command log, bytes 4i..4i+3 (byte 4i in bits 31:24), i < 16
 //   0x01080 + 0x100*j       r  emulator j's command count
 //   0x02000 + 4i    r   decision log word i (i = decision number mod 1024), see emg_bench_v3
@@ -87,7 +90,7 @@ module emg_axi_v3 #(
     reg         run, auto_dec, last, h_start;
     reg  [1:0]  nb;
     reg  [23:0] avail;
-    reg  [4:0]  h_nbytes;
+    reg  [7:0]  h_nbytes;
     reg  [1:0]  h_board;
     reg  [31:0] tx [0:3];
 
@@ -95,7 +98,7 @@ module emg_axi_v3 #(
         h_start <= 1'b0;
         if (!s_axi_aresetn) begin
             run <= 1'b0; auto_dec <= 1'b0; last <= 1'b0; nb <= 2'd2; avail <= 24'd0;
-            h_nbytes <= 5'd0; h_board <= 2'd0;
+            h_nbytes <= 8'd0; h_board <= 2'd0;
         end else if (wr_reg) begin
             case (waddr[6:2])
                 5'd0: begin
@@ -106,7 +109,7 @@ module emg_axi_v3 #(
                 end
                 5'd2: avail <= wdata[23:0];
                 5'd6: begin
-                    h_nbytes <= wdata[4:0];
+                    h_nbytes <= wdata[7:0];
                     h_board  <= wdata[9:8];
                     h_start  <= wdata[16];
                 end
@@ -140,6 +143,17 @@ module emg_axi_v3 #(
     wire [127:0]  h_rx;
     wire [1535:0] cmd_log;
     wire [20:0]   cmd_count;
+    wire          hrx_we;
+    wire [7:0]    hrx_idx, hrx_byte;
+    wire [2:0]    drdy;
+
+    // the host transfer's received bytes (Phase 5d: raw frames up to 255 bytes), 4 per word, byte 0 in 31:24
+    reg  [31:0] rx_ram [0:63];
+    reg  [31:0] rx_q;
+    always @(posedge clk)
+        if (hrx_we) rx_ram[hrx_idx[7:2]][31 - 8 * hrx_idx[1:0] -: 8] <= hrx_byte;
+    integer ri;
+    initial for (ri = 0; ri < 64; ri = ri + 1) rx_ram[ri] = 32'd0;    // a frame's last word may be partly written
 
     emg_bench_v3 #(
         .RING_LOG2 (RING_LOG2),
@@ -150,6 +164,7 @@ module emg_axi_v3 #(
         .idx(idx), .underrun(underrun),
         .h_start(h_start), .h_nbytes(h_nbytes), .h_board(h_board),
         .h_tx({tx[0], tx[1], tx[2], tx[3]}), .h_rx(h_rx), .spi_busy(spi_busy),
+        .hrx_we(hrx_we), .hrx_idx(hrx_idx), .hrx_byte(hrx_byte), .drdy(drdy),
         .dec_we(dec_we), .dec_word(dec_word), .ndec(ndec), .dec_overlap(dec_overlap), .led_dec(led_dec),
         .cmd_log(cmd_log), .cmd_count(cmd_count));
 
@@ -174,6 +189,7 @@ module emg_axi_v3 #(
             if (s_axi_arvalid && s_axi_arready) begin
                 raddr  <= s_axi_araddr;
                 dec_q  <= dec_ram[s_axi_araddr[11:2]];
+                rx_q   <= rx_ram[s_axi_araddr[7:2]];
                 r_pend <= 1'b1;
             end
             if (r_pend) begin
@@ -181,6 +197,8 @@ module emg_axi_v3 #(
                 s_axi_rvalid <= 1'b1;
                 if (raddr[18:12] == 7'd2)
                     s_axi_rdata <= dec_q;
+                else if (raddr[18:12] == 7'd3)
+                    s_axi_rdata <= rx_q;
                 else if (raddr[18:12] == 7'd1) begin
                     if (lj == 2'd3)
                         s_axi_rdata <= 32'd0;
@@ -203,6 +221,7 @@ module emg_axi_v3 #(
                     5'd14: s_axi_rdata <= h_rx[63:32];
                     5'd15: s_axi_rdata <= h_rx[31:0];
                     5'd16: s_axi_rdata <= RING_LOG2;
+                    5'd17: s_axi_rdata <= {29'd0, drdy};
                     default: s_axi_rdata <= 32'd0;
                 endcase
             end

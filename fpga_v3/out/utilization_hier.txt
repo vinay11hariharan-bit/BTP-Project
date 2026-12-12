@@ -1,0 +1,118 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.2 (win64) Build 6713330 Sat Nov 07 01:26:36 MST 2026
+| Date         : Tue Dec  8 18:30:41 2026
+| Host         : LAPTOP-H6DPMK4L running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file C:/BTP/btp_fpga/BTP-Project/fpga_v3/out/utilization_hier.txt
+| Design       : emg_wrapper
+| Device       : xc7z020clg400-1
+| Speed File   : -1
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++--------------------------------------------------+-------------------------------------------------------------------------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+|                     Instance                     |                                              Module                                             | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | DSP Blocks |
++--------------------------------------------------+-------------------------------------------------------------------------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+| emg_wrapper                                      |                                                                                           (top) |      12067 |      11317 |     690 |   60 | 13403 |     77 |      6 |          3 |
+|   (emg_wrapper)                                  |                                                                                           (top) |          0 |          0 |       0 |    0 |     0 |      0 |      0 |          0 |
+|   emg_i                                          |                                                                                             emg |      12067 |      11317 |     690 |   60 | 13403 |     77 |      6 |          3 |
+|     emg                                          |                                                                                       emg_emg_0 |      11663 |      10973 |     690 |    0 | 12876 |     77 |      6 |          3 |
+|       inst                                       |                                                                            emg_emg_0_emg_axi_v3 |      11663 |      10973 |     690 |    0 | 12876 |     77 |      6 |          3 |
+|         (inst)                                   |                                                                            emg_emg_0_emg_axi_v3 |        115 |        115 |       0 |    0 |   353 |     65 |      0 |          0 |
+|         u_bench                                  |                                                                          emg_emg_0_emg_bench_v3 |      11550 |      10860 |     690 |    0 | 12523 |     12 |      6 |          3 |
+|           (u_bench)                              |                                                                          emg_emg_0_emg_bench_v3 |        152 |        152 |       0 |    0 |   826 |      0 |      0 |          0 |
+|           brd[0].u_ads                           |                                                                           emg_emg_0_ads1299_emu |        324 |        324 |       0 |    0 |   881 |      0 |      0 |          0 |
+|           brd[0].u_chip                          |                                                                               emg_emg_0_emg_top |       3491 |       3261 |     230 |    0 |  3014 |      4 |      2 |          1 |
+|             (brd[0].u_chip)                      |                                                                               emg_emg_0_emg_top |        746 |        746 |       0 |    0 |     1 |      0 |      0 |          0 |
+|             u_accum                              |                                                                     emg_emg_0_emg_feat_accum_31 |        564 |        380 |     184 |    0 |   333 |      0 |      0 |          0 |
+|               (u_accum)                          |                                                                     emg_emg_0_emg_feat_accum_31 |         40 |         40 |       0 |    0 |    67 |      0 |      0 |          0 |
+|               g_bank[0].u_bank_ram               |                                                         emg_emg_0_emg_tp_ram__parameterized3_47 |        108 |         64 |      44 |    0 |    64 |      0 |      0 |          0 |
+|               g_bank[1].u_bank_ram               |                                                         emg_emg_0_emg_tp_ram__parameterized3_48 |        150 |        106 |      44 |    0 |    64 |      0 |      0 |          0 |
+|               g_bank[2].u_bank_ram               |                                                         emg_emg_0_emg_tp_ram__parameterized3_49 |        151 |        107 |      44 |    0 |    64 |      0 |      0 |          0 |
+|               g_bank[3].u_bank_ram               |                                                         emg_emg_0_emg_tp_ram__parameterized3_50 |         83 |         39 |      44 |    0 |    64 |      0 |      0 |          0 |
+|             u_adc                                |                                                                        emg_emg_0_emg_spi_adc_32 |        649 |        649 |       0 |    0 |   712 |      0 |      0 |          0 |
+|             u_cfg                                |                                                                       emg_emg_0_emg_cfg_regs_33 |        539 |        517 |      22 |    0 |   521 |      0 |      2 |          0 |
+|               (u_cfg)                            |                                                                       emg_emg_0_emg_cfg_regs_33 |        376 |        376 |       0 |    0 |   489 |      0 |      0 |          0 |
+|               u_norm_mem                         |                                                                         emg_emg_0_emg_tp_ram_45 |         76 |         76 |       0 |    0 |     0 |      0 |      1 |          0 |
+|               u_w_mem                            |                                                         emg_emg_0_emg_tp_ram__parameterized0_46 |         65 |         65 |       0 |    0 |     0 |      0 |      1 |          0 |
+|             u_ctrl                               |                                                                      emg_emg_0_emg_core_ctrl_34 |         28 |         28 |       0 |    0 |    62 |      0 |      0 |          0 |
+|             u_filt                               |                                                                         emg_emg_0_emg_filter_35 |        429 |        429 |       0 |    0 |   459 |      4 |      0 |          1 |
+|               (u_filt)                           |                                                                         emg_emg_0_emg_filter_35 |        377 |        377 |       0 |    0 |   459 |      0 |      0 |          1 |
+|               u_mem                              |                                                         emg_emg_0_emg_tp_ram__parameterized2_43 |         52 |         52 |       0 |    0 |     0 |      4 |      0 |          0 |
+|             u_head                               |                                                                       emg_emg_0_emg_head_decide |         12 |         12 |       0 |    0 |    68 |      0 |      0 |          0 |
+|             u_link                               |                                                                     emg_emg_0_emg_chain_link_36 |        258 |        258 |       0 |    0 |   528 |      0 |      0 |          0 |
+|             u_mac                                |                                                                        emg_emg_0_emg_lda_mac_37 |         64 |         64 |       0 |    0 |   102 |      0 |      0 |          0 |
+|             u_mcu                                |                                                                      emg_emg_0_emg_spi_slave_38 |        230 |        230 |       0 |    0 |   153 |      0 |      0 |          0 |
+|             u_norm                               |                                                                     emg_emg_0_emg_shift_norm_39 |         31 |         31 |       0 |    0 |    57 |      0 |      0 |          0 |
+|           brd[1].u_ads                           |                                                                         emg_emg_0_ads1299_emu_0 |        408 |        408 |       0 |    0 |   881 |      0 |      0 |          0 |
+|           brd[1].u_chip                          |                                                                             emg_emg_0_emg_top_1 |       3278 |       3048 |     230 |    0 |  2878 |      4 |      2 |          1 |
+|             (brd[1].u_chip)                      |                                                                             emg_emg_0_emg_top_1 |        695 |        695 |       0 |    0 |     1 |      0 |      0 |          0 |
+|             u_accum                              |                                                                      emg_emg_0_emg_feat_accum_8 |        567 |        383 |     184 |    0 |   333 |      0 |      0 |          0 |
+|               (u_accum)                          |                                                                      emg_emg_0_emg_feat_accum_8 |         40 |         40 |       0 |    0 |    67 |      0 |      0 |          0 |
+|               g_bank[0].u_bank_ram               |                                                         emg_emg_0_emg_tp_ram__parameterized3_24 |        108 |         64 |      44 |    0 |    64 |      0 |      0 |          0 |
+|               g_bank[1].u_bank_ram               |                                                         emg_emg_0_emg_tp_ram__parameterized3_25 |        150 |        106 |      44 |    0 |    64 |      0 |      0 |          0 |
+|               g_bank[2].u_bank_ram               |                                                         emg_emg_0_emg_tp_ram__parameterized3_26 |        152 |        108 |      44 |    0 |    64 |      0 |      0 |          0 |
+|               g_bank[3].u_bank_ram               |                                                         emg_emg_0_emg_tp_ram__parameterized3_27 |         83 |         39 |      44 |    0 |    64 |      0 |      0 |          0 |
+|             u_adc                                |                                                                         emg_emg_0_emg_spi_adc_9 |        644 |        644 |       0 |    0 |   712 |      0 |      0 |          0 |
+|             u_cfg                                |                                                                       emg_emg_0_emg_cfg_regs_10 |        492 |        470 |      22 |    0 |   521 |      0 |      2 |          0 |
+|               (u_cfg)                            |                                                                       emg_emg_0_emg_cfg_regs_10 |        329 |        329 |       0 |    0 |   489 |      0 |      0 |          0 |
+|               u_norm_mem                         |                                                                         emg_emg_0_emg_tp_ram_22 |         76 |         76 |       0 |    0 |     0 |      0 |      1 |          0 |
+|               u_w_mem                            |                                                         emg_emg_0_emg_tp_ram__parameterized0_23 |         65 |         65 |       0 |    0 |     0 |      0 |      1 |          0 |
+|             u_ctrl                               |                                                                      emg_emg_0_emg_core_ctrl_11 |         28 |         28 |       0 |    0 |    62 |      0 |      0 |          0 |
+|             u_filt                               |                                                                         emg_emg_0_emg_filter_12 |        429 |        429 |       0 |    0 |   459 |      4 |      0 |          1 |
+|               (u_filt)                           |                                                                         emg_emg_0_emg_filter_12 |        377 |        377 |       0 |    0 |   459 |      0 |      0 |          1 |
+|               u_mem                              |                                                         emg_emg_0_emg_tp_ram__parameterized2_20 |         52 |         52 |       0 |    0 |     0 |      4 |      0 |          0 |
+|             u_link                               |                                                                     emg_emg_0_emg_chain_link_13 |        161 |        161 |       0 |    0 |   460 |      0 |      0 |          0 |
+|             u_mac                                |                                                                        emg_emg_0_emg_lda_mac_14 |         65 |         65 |       0 |    0 |   102 |      0 |      0 |          0 |
+|             u_mcu                                |                                                                      emg_emg_0_emg_spi_slave_15 |        226 |        226 |       0 |    0 |   153 |      0 |      0 |          0 |
+|             u_norm                               |                                                                     emg_emg_0_emg_shift_norm_16 |         31 |         31 |       0 |    0 |    57 |      0 |      0 |          0 |
+|           brd[2].u_ads                           |                                                                         emg_emg_0_ads1299_emu_2 |        385 |        385 |       0 |    0 |   881 |      0 |      0 |          0 |
+|           brd[2].u_chip                          |                                                                             emg_emg_0_emg_top_3 |       3273 |       3043 |     230 |    0 |  2877 |      4 |      2 |          1 |
+|             (brd[2].u_chip)                      |                                                                             emg_emg_0_emg_top_3 |        695 |        695 |       0 |    0 |     1 |      0 |      0 |          0 |
+|             u_accum                              |                                                                        emg_emg_0_emg_feat_accum |        566 |        382 |     184 |    0 |   333 |      0 |      0 |          0 |
+|               (u_accum)                          |                                                                        emg_emg_0_emg_feat_accum |         40 |         40 |       0 |    0 |    67 |      0 |      0 |          0 |
+|               g_bank[0].u_bank_ram               |                                                            emg_emg_0_emg_tp_ram__parameterized3 |        108 |         64 |      44 |    0 |    64 |      0 |      0 |          0 |
+|               g_bank[1].u_bank_ram               |                                                          emg_emg_0_emg_tp_ram__parameterized3_5 |        150 |        106 |      44 |    0 |    64 |      0 |      0 |          0 |
+|               g_bank[2].u_bank_ram               |                                                          emg_emg_0_emg_tp_ram__parameterized3_6 |        151 |        107 |      44 |    0 |    64 |      0 |      0 |          0 |
+|               g_bank[3].u_bank_ram               |                                                          emg_emg_0_emg_tp_ram__parameterized3_7 |         83 |         39 |      44 |    0 |    64 |      0 |      0 |          0 |
+|             u_adc                                |                                                                           emg_emg_0_emg_spi_adc |        644 |        644 |       0 |    0 |   712 |      0 |      0 |          0 |
+|             u_cfg                                |                                                                          emg_emg_0_emg_cfg_regs |        490 |        468 |      22 |    0 |   521 |      0 |      2 |          0 |
+|               (u_cfg)                            |                                                                          emg_emg_0_emg_cfg_regs |        327 |        327 |       0 |    0 |   489 |      0 |      0 |          0 |
+|               u_norm_mem                         |                                                                            emg_emg_0_emg_tp_ram |         76 |         76 |       0 |    0 |     0 |      0 |      1 |          0 |
+|               u_w_mem                            |                                                            emg_emg_0_emg_tp_ram__parameterized0 |         65 |         65 |       0 |    0 |     0 |      0 |      1 |          0 |
+|             u_ctrl                               |                                                                         emg_emg_0_emg_core_ctrl |         28 |         28 |       0 |    0 |    62 |      0 |      0 |          0 |
+|             u_filt                               |                                                                            emg_emg_0_emg_filter |        430 |        430 |       0 |    0 |   459 |      4 |      0 |          1 |
+|               (u_filt)                           |                                                                            emg_emg_0_emg_filter |        378 |        378 |       0 |    0 |   459 |      0 |      0 |          1 |
+|               u_mem                              |                                                            emg_emg_0_emg_tp_ram__parameterized2 |         52 |         52 |       0 |    0 |     0 |      4 |      0 |          0 |
+|             u_link                               |                                                                        emg_emg_0_emg_chain_link |        162 |        162 |       0 |    0 |   459 |      0 |      0 |          0 |
+|             u_mac                                |                                                                           emg_emg_0_emg_lda_mac |         64 |         64 |       0 |    0 |   102 |      0 |      0 |          0 |
+|             u_mcu                                |                                                                         emg_emg_0_emg_spi_slave |        224 |        224 |       0 |    0 |   153 |      0 |      0 |          0 |
+|             u_norm                               |                                                                        emg_emg_0_emg_shift_norm |         31 |         31 |       0 |    0 |    57 |      0 |      0 |          0 |
+|           u_spi                                  |                                                                        emg_emg_0_mcu_spi_master |        241 |        241 |       0 |    0 |   285 |      0 |      0 |          0 |
+|     ps7_axi_periph                               |                                                                            emg_ps7_axi_periph_0 |        387 |        328 |       0 |   59 |   494 |      0 |      0 |          0 |
+|       s00_couplers                               |                                                                         s00_couplers_imp_3TE0V5 |        387 |        328 |       0 |   59 |   494 |      0 |      0 |          0 |
+|         auto_pc                                  |                                                                emg_ps7_axi_periph_imp_auto_pc_0 |        387 |        328 |       0 |   59 |   494 |      0 |      0 |          0 |
+|           inst                                   |          emg_ps7_axi_periph_imp_auto_pc_0_axi_protocol_converter_v2_1_39_axi_protocol_converter |        387 |        328 |       0 |   59 |   494 |      0 |      0 |          0 |
+|             gen_axilite.gen_b2s_conv.axilite_b2s |                             emg_ps7_axi_periph_imp_auto_pc_0_axi_protocol_converter_v2_1_39_b2s |        387 |        328 |       0 |   59 |   494 |      0 |      0 |          0 |
+|               WR.aw_channel_0                    |                  emg_ps7_axi_periph_imp_auto_pc_0_axi_protocol_converter_v2_1_39_b2s_aw_channel |         76 |         76 |       0 |    0 |    86 |      0 |      0 |          0 |
+|                 cmd_translator_0                 |              emg_ps7_axi_periph_imp_auto_pc_0_axi_protocol_converter_v2_1_39_b2s_cmd_translator |         33 |         33 |       0 |    0 |    68 |      0 |      0 |          0 |
+|               RD.ar_channel_0                    |                  emg_ps7_axi_periph_imp_auto_pc_0_axi_protocol_converter_v2_1_39_b2s_ar_channel |         65 |         65 |       0 |    0 |    82 |      0 |      0 |          0 |
+|                 cmd_translator_0                 |            emg_ps7_axi_periph_imp_auto_pc_0_axi_protocol_converter_v2_1_39_b2s_cmd_translator_1 |         33 |         33 |       0 |    0 |    68 |      0 |      0 |          0 |
+|               RD.r_channel_0                     |                   emg_ps7_axi_periph_imp_auto_pc_0_axi_protocol_converter_v2_1_39_b2s_r_channel |         59 |         14 |       0 |   45 |    24 |      0 |      0 |          0 |
+|               SI_REG                             |                  emg_ps7_axi_periph_imp_auto_pc_0_axi_register_slice_v2_1_38_axi_register_slice |        157 |        157 |       0 |    0 |   284 |      0 |      0 |          0 |
+|                 ar.ar_pipe                       |                 emg_ps7_axi_periph_imp_auto_pc_0_axi_register_slice_v2_1_38_axic_register_slice |         58 |         58 |       0 |    0 |    80 |      0 |      0 |          0 |
+|                 aw.aw_pipe                       |               emg_ps7_axi_periph_imp_auto_pc_0_axi_register_slice_v2_1_38_axic_register_slice_0 |         62 |         62 |       0 |    0 |    82 |      0 |      0 |          0 |
+|                 r.r_pipe                         | emg_ps7_axi_periph_imp_auto_pc_0_axi_register_slice_v2_1_38_axic_register_slice__parameterized2 |         27 |         27 |       0 |    0 |    92 |      0 |      0 |          0 |
++--------------------------------------------------+-------------------------------------------------------------------------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

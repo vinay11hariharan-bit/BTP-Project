@@ -14,11 +14,17 @@ What a run does, exactly as the microcontroller of the real system would:
   4. keep the ring buffer filled while the chips run; read the decision log as it fills
   5. at the end: check the ADS1299 setup bytes every emulator received, the chips' status (no chain
      stall), and compare every decision with the golden model's
+
+Calibration in the loop (Phase 5d, calibrate()): the chips run on the calibration recording while the host,
+as the microcontroller, reads every chip's RAW FRAME (SPI 0x04) after each read-out, labels the window from
+the prompts (window_labels), and hands the windows to the MCU firmware (mcu_fw/calib.c, method C); the
+settings it returns are then loaded and the test recording runs with them (run()).
 """
 import numpy as np
 
-CTRL, STATUS, AVAIL, IDX, NDEC, ID, SPI, TX, RX, RING = 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x20, 0x30, 0x40
-CMDLOG, DECLOG, SAMPLES = 0x1000, 0x2000, 0x40000
+CTRL, STATUS, AVAIL, IDX, NDEC, ID, SPI, TX, RX, RING, DRDY = 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x20, 0x30, 0x40, 0x44
+CMDLOG, DECLOG, RXMEM, SAMPLES = 0x1000, 0x2000, 0x3000, 0x40000
+B_LEN, N_BANKS, WARMUP = 50, 3, 10                              # the target configuration (golden "target")
 BENCH_ID = 0x454D4733
 STATUS_UNDERRUN, STATUS_SPI_BUSY, STATUS_DONE, STATUS_OVERLAP = 0x1, 0x2, 0x8, 0x10
 
@@ -45,6 +51,28 @@ class Bench:
             v = await self.bus.read(RX + 4 * i)
             rx += [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF]
         return rx[:len(tx)]
+
+    async def spi_long(self, board, tx, n):
+        """One SPI transfer of n bytes (up to 255): tx's bytes first, then 0s; all n bytes received."""
+        assert 1 <= n <= 255 and len(tx) <= 16
+        while (await self.bus.read(SPI)) & 1:
+            pass
+        b = list(tx) + [0] * (16 - len(tx))
+        for i in range(4):
+            await self.bus.write(TX + 4 * i, (b[4 * i] << 24) | (b[4 * i + 1] << 16) | (b[4 * i + 2] << 8) | b[4 * i + 3])
+        await self.bus.write(SPI, n | (board << 8) | (1 << 16))
+        while (await self.bus.read(SPI)) & 1:
+            pass
+        rx = []
+        for i in range((n + 3) // 4):
+            v = await self.bus.read(RXMEM + 4 * i)
+            rx += [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF]
+        return rx[:n]
+
+    async def raw_frame(self, board, C):
+        """The chip's raw frame (SPI 0x04): (counter, flags, strength sum, window sums F, checksum ok)."""
+        rx = await self.spi_long(board, [0x04], 15 * C + 7)
+        return parse_raw(rx[1:], C)
 
     async def cfg_write(self, board, addr, value):
         v = int(value) & 0xFFFFFFFF
@@ -152,6 +180,91 @@ class Bench:
         return compare(trial, decs, status, chip_status, cmd_ok, name)
 
 
+    # ------------------------------------------------------------------ calibration in the loop (Phase 5d)
+    async def calibrate(self, trial, split, firmware, poll=None):
+        """Run the calibration recording, read every chip's raw frame after every read-out, label the
+        windows, call firmware(F, R, labels, split) -> per-board settings (address, value)."""
+        name = "+".join(map(str, split))
+        nb = len(split)
+        assert await self.bus.read(ID) == BENCH_ID, "not the v3 bench (wrong bitstream?)"
+        ring = 1 << await self.bus.read(RING)
+        await self.bus.write(CTRL, 0 | (nb << 1))
+        await self.bus.write(AVAIL, 0)
+        await self.bus.write(CTRL, 1 | (nb << 1))
+        for _ in range(8):
+            await self.bus.read(STATUS)
+        for j in range(nb):                                       # front end + the general model + ADS1299 setup
+            for addr, val in trial[f"wc_{name}_{j}"]:
+                await self.cfg_write(j, int(addr), int(val))
+            c = await self.cfg_read(j, 0x7F0)
+            assert c == split[j], f"board {j}: read back C = {c}, wrote {split[j]}"
+        self.log(f"calibration: {nb} chips configured with the general model; streaming "
+                 f"{len(trial['cal_codes16']) / 1000:.1f} s of calibration EMG")
+        words = self.pack(trial["cal_codes16"], split)
+        T = len(words)
+        n = min(T, ring)
+        await self.write_samples(words, 0, n, ring)
+        written = n
+        await self.bus.write(AVAIL, written)
+        last = int(written == T) << 4
+        await self.bus.write(CTRL, 1 | (nb << 1) | last)          # no decision read-out during calibration
+        for j in range(nb - 1, -1, -1):
+            await self.cfg_write(j, 0x7F1, 1)
+        full = (1 << nb) - 1
+        frames, bad, n_ro_target = [], 0, T // B_LEN
+        quiet, quiet_max = 0, (400 if poll is not None else 20000)  # polls with no new frame after the end
+        while True:
+            idx = await self.bus.read(IDX)
+            if written < T and written - idx < ring // 2:
+                n = min(T - written, ring - (written - idx))
+                await self.write_samples(words, written, n, ring)
+                written += n
+                await self.bus.write(AVAIL, written)
+                if written == T:
+                    last = 1 << 4
+                    await self.bus.write(CTRL, 1 | (nb << 1) | last)
+            if ((await self.bus.read(DRDY)) & full) == full:     # every chip published a read-out
+                got = [await self.raw_frame(j, c) for j, c in enumerate(split)]
+                if all(g[4] for g in got) and len({g[0] for g in got}) == 1:
+                    frames.append((got[0][0], sum(g[2] for g in got), sum((g[3] for g in got), [])))
+                else:
+                    bad += 1                                      # a frame changed during the read: lost
+                quiet = 0
+            st = await self.bus.read(STATUS)
+            if st & STATUS_UNDERRUN:
+                break
+            if st & STATUS_DONE:
+                quiet += 1
+                if len(frames) + bad >= n_ro_target or quiet > quiet_max:   # every read-out of the recording
+                    break
+            if poll is not None:
+                await poll()
+        await self.bus.write(CTRL, 0 | (nb << 1))                 # chips back in reset
+        # read-out numbers from the 8-bit counters, then the labels from the prompts
+        F, R, r_of, r = [], [], [], -1
+        for cnt, rs, f in frames:
+            r += 1
+            while (r & 0xFF) != cnt:
+                r += 1
+            r_of.append(r)
+            R.append(rs)
+            F.append(f)
+        lab_all = window_labels(trial["cal_labels"], max(r_of) + 1 if r_of else 0)
+        y = [int(lab_all[r]) for r in r_of]
+        writes = firmware(np.array(F, np.int64), np.array(R, np.int64), np.array(y, np.int64), split)
+        return dict(frames=len(frames), lost=bad, readouts=r_of, labels=y, writes=writes,
+                    underrun=bool(st & STATUS_UNDERRUN), F=np.array(F, np.int64), R=np.array(R, np.int64))
+
+
+def calib_test_trial(trial, split, writes):
+    """The test run after a calibration: front end + the firmware's settings + the ADS1299 setup, per board."""
+    name = "+".join(map(str, split))
+    t = dict(trial)
+    for j in range(len(split)):
+        t[f"w_{name}_{j}"] = np.concatenate([trial[f"fe_{name}_{j}"], writes[j], trial[f"tail_{name}_{j}"]])
+    return t
+
+
 def control_trial(trial, split):
     """Negative control: the same trial with ONE setting broken on the head (board 0): the bias of the row
     the golden model picks least often is set to 2^29, so the chips must now pick that row almost always.
@@ -168,6 +281,27 @@ def control_trial(trial, split):
     w[hit, 1] = 1 << 29
     t[f"w_{name}_0"] = w
     return t, row
+
+
+def parse_raw(rx, C):
+    """(counter, flags, strength sum, window sums F, checksum ok): golden_model.raw_frame_parse."""
+    n = 15 * C + 6
+    b = list(rx[:n])
+    ok = (sum(b[:-1]) & 0xFF) == b[-1]
+    return (b[0], b[1], (b[2] << 16) | (b[3] << 8) | b[4],
+            [(b[5 + 3 * f] << 16) | (b[6 + 3 * f] << 8) | b[7 + 3 * f] for f in range(5 * C)], ok)
+
+
+def window_labels(labels, n_ro, B=B_LEN, N=N_BANKS, warmup=WARMUP):
+    """The prompt's label of every read-out r: the window (samples (r-N+1)B .. (r+1)B - 1) must lie inside
+    one prompt (one label >= 0) and the read-out must be past the warm-up; else -1 (not used)."""
+    out = np.full(n_ro, -1, np.int64)
+    labels = np.asarray(labels)
+    for r in range(max(warmup, N - 1), n_ro):
+        a, b = (r - N + 1) * B, (r + 1) * B
+        if b <= len(labels) and labels[a] >= 0 and np.all(labels[a:b] == labels[a]):
+            out[r] = labels[a]
+    return out
 
 
 def decode(word):

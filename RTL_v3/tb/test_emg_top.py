@@ -546,6 +546,9 @@ async def link(dut):
     C = 8
     n_str = G.WARMUP + 8
     mu, k, stream = build_case(C, 77, n_strides=n_str)
+    rng_l = np.random.default_rng(2077)                             # loud: |x| 70..127, strength sums
+    stream = np.asarray(stream, np.int64)                           # above 2^16 (raw frame's top byte)
+    stream = np.where(rng_l.random(stream.shape) < 0.5, -1, 1) * rng_l.integers(70, 128, stream.shape)
     mcu = await reset(dut)
     codes = int8_to_codes(stream, SHIFT, np.random.default_rng(1077))
     sent, log = [], dict(start=[], xq=[], done=[])
@@ -588,6 +591,36 @@ async def link(dut):
     clean = await mcu.frame(C)
     r = clean[0]
     assert clean == want[r], f"{tag}: frame after the mixed read: {frame_diff(clean, want[r], C)}"
+    # 5. v3 Phase 5d (D18): the raw frame (SPI 0x04) follows the same rules
+    raw_us = (15 * C + 7) * 8 * 4 + 20
+    raw_note = "raw frame (0x04): clean read skipped, a read-out period is too short for 126 bytes"
+    if period_ns / 1e3 > raw_us + 1000:
+        await wait_ready(dut)
+        cnt, fl, R, F, ok = GM.raw_frame_parse(await mcu.raw_frame(C), C)
+        fr = await mcu.frame(C)                                   # the same read-out, through 0x01
+        r55 = await mcu.read(REST_SUM_ADDR)
+        assert ok, f"{tag}: RAW FRAME read right after data-ready has a bad checksum"
+        assert (cnt, fl) == (fr[0], fr[1]) and R == r55, (f"{tag}: RAW FRAME header {(cnt, fl, R)}, frame "
+                                                          f"{(fr[0], fr[1])}, 0x7FB {r55}")
+        g = golden[cnt]
+        assert R == g["rest_sum"], f"{tag}: RAW FRAME strength sum {R}, golden {g['rest_sum']}"
+        if C * G.SUB_WIN * G.N_BANKS * 70 >= (1 << 16):            # reachable with |x| >= 70 (not with tiny windows)
+            assert R >= (1 << 16), f"{tag}: test setup, strength sum {R} < 2^16 leaves the raw frame's top byte untested"
+        assert F == g["F"], (f"{tag}: RAW FRAME window sums differ from the golden model; first at f = "
+                             f"{next(f for f, (a, b) in enumerate(zip(F, g['F'])) if a != b)}: {F[:6]} vs {g['F'][:6]}")
+        raw_note = (f"raw frame (0x04) read clean: counter {cnt}, flags, strength sum {R} = the frame, 0x7FB and the "
+                    f"golden model; all {5 * C} window sums = the golden model")
+    await RisingEdge(dut.mcu_drdy)
+    half_r = 1.5 * period_ns / ((15 * C + 7) * 16)
+    rslow = await mcu.raw_frame(C, half_ns=half_r)
+    assert not GM.raw_frame_parse(rslow, C)[4], f"{tag}: SLOW RAW READ over a new read-out: checksum not inverted"
+    n0 = len(log["start"])
+    while len(log["start"]) == n0:
+        await RisingEdge(dut.clk_sys)
+    rmixed = await mcu.raw_frame(C)
+    assert not GM.raw_frame_parse(rmixed, C)[4], f"{tag}: RAW READ during Stage 2: checksum not inverted"
+    dut._log.info(f"{tag}: {raw_note}; a slow raw read over a new read-out and a raw read during Stage 2 both got "
+                  f"an inverted checksum")
     dut._log.info(f"{tag}: slow read ({2 * half / 1e3:.0f} us per bit, {len(slow)} bytes over 1.5 read-outs) got an "
                   f"inverted checksum (read-out 2 published during it); read-out 2 was NOT skipped (v3, D9): it came "
                   f"next, then 3, no skipped flag; a read started during Stage 2 got an inverted checksum; frame {r} "

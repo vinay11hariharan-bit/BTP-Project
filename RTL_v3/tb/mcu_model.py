@@ -10,6 +10,8 @@ CS low -> first SCLK edge 4 us, last SCLK edge -> CS high 2 us, CS high between 
   await mcu.write(addr, value)      command 0x02
   value = await mcu.read(addr)      command 0x03 (2 address bytes, 1 spare byte, 4 value bytes)
   frame = await mcu.frame(C)        command 0x01, returns the 5C + 6 frame bytes
+  raw = await mcu.raw_frame(C)      command 0x04 (v3 Phase 5d), returns the 15C + 6 raw frame bytes
+                                    (golden_model.raw_frame_parse / raw_frame_expected)
   expected_frame(count, flags, dead, q)   the bytes the chip must send (golden model format)
 """
 import cocotb
@@ -98,6 +100,10 @@ class Mcu:
 
     async def frame(self, C, half_ns=None):
         rx = await self.xfer([0x01] + [0] * (5 * C + 6), half_ns)
+        return rx[1:]
+
+    async def raw_frame(self, C, half_ns=None):
+        rx = await self.xfer([0x04] + [0] * (15 * C + 6), half_ns)
         return rx[1:]
 
     async def status(self):

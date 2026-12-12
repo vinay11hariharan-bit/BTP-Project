@@ -17,13 +17,16 @@ shift -> INT8 -> features -> windows; read-outs from the warm-up on (r >= 10) ar
 
 Protocol (the team's, slides "Testing on a new person" and "How much does a short calibration help"):
 leave one subject out (19 folds); the 5 trials rotate: test t, tuning t+1, calibration t+2 (all 12
-gestures x 3 orientations of that trial, about 1.5 min); method C as for NinaPro: every person
+gestures x 3 orientations of that trial: 36 recordings of 8.1 s, about 4.9 min of EMG; with
+--cal-orient only the 12 recordings of one orientation, about 1.6 min); method C as for NinaPro: every person
 re-centred on their own mu', one k, golden_model.blend of the class summaries, LDA, quantize_rows; the
 share chosen on the tuning trials. Reported: gesture accuracy (12) and group accuracy (6 groups), no
 calibration vs method C, and the group accuracy at the CONFIRMED output (confirm-4) once the first
 decision is out.
 
     python3 tb/fors_v3.py --summary                 the table (about 5-10 min)
+    python3 tb/fors_v3.py --summary --cal-orient rest   the same with a short calibration: one orientation
+                                                    of the calibration trial (12 recordings, ~1.6 min)
     python3 tb/fors_v3.py --case 6 --trial 1        a simulation case: subject 6, trial 1, orientation
                                                     'rest', 2 s of each of the 12 gestures + 0.5 s warm-up
                                                     -> tb/cases/fors_s6_t1.npz (same format as the
@@ -164,8 +167,11 @@ class Fold:
         self.mu0, self.k0 = GM.calibrate_requant(Xa, CFG)
         self.mq0 = fit(GM.class_stats(GM.requant(Xa, self.mu0, self.k0), ya))
 
-    def calibrated(self, cal_trial, share):
-        X, y = flat(self.F, self.D.lab, (self.D.sid == self.user) & (self.D.trial == cal_trial))
+    def calibrated(self, cal_trial, share, orient=None):
+        sel = (self.D.sid == self.user) & (self.D.trial == cal_trial)
+        if orient is not None:                                  # a short calibration: one orientation only
+            sel &= self.D.ori == ORIENT.index(orient)
+        X, y = flat(self.F, self.D.lab, sel)
         mu = centre(X, y)
         stats = self.gen if share == 0 else GM.blend(self.gen, GM.class_stats(GM.requant(X, mu, self.k), y), share)
         return dict(mq=fit(stats), mu=mu, k=self.k, shift=self.shift)
@@ -195,7 +201,7 @@ def metrics(p, lab):
     return acc, grp, 100 * np.mean(conf)
 
 
-def summary(D):
+def summary(D, orient=None):
     keys = ("acc", "grp", "conf")
     base = {k: [] for k in keys}
     val = {s: [] for s in SHARES}
@@ -210,7 +216,7 @@ def summary(D):
             for k_, x in zip(keys, metrics(*f.scores(f.general(), t))):
                 b_u[k_].append(x)
             for s in SHARES:
-                m = f.calibrated(cal, s)
+                m = f.calibrated(cal, s, orient)
                 v_u[s].append(metrics(*f.scores(m, v))[0])
                 for k_, x in zip(keys, metrics(*f.scores(m, t))):
                     t_u[s][k_].append(x)
@@ -229,16 +235,19 @@ def summary(D):
     print(f"\nshare chosen on the tuning trials: {best}")
     print(f"{len(D.subjects)} subjects (leave one out), 12 gestures, 3 orientations, the v3 chip's arithmetic:")
     print(f"{'':28s}{'gestures (12)':>18s}{'groups (6)':>18s}{'groups, confirmed':>20s}")
-    for name, z in (("no calibration", b), ("method C, 1 trial", a)):
+    cal_name = "method C, 1 trial" if orient is None else f"method C, 1 trial, {orient} only"
+    for name, z in (("no calibration", b), (cal_name, a)):
         print(f"{name:28s}" + "".join(f"{np.mean(z[k_]):10.2f} % +/-{ci(z[k_]):4.2f}" for k_ in keys))
     gain = np.array(a["grp"]) - np.array(b["grp"])
     print(f"group gain {gain.mean():+.2f} points, {int((gain > 0).sum())} of {len(gain)} subjects improve; "
           f"team's slides (LDA, groups): 71.5 % -> 91.9 %")
-    out = dict(share=best, subjects=len(D.subjects),
+    out = dict(share=best, subjects=len(D.subjects), cal_orient=orient or "all",
+               cal_minutes=round((12 if orient else 36) * 8000 / 985 / 60, 2),
                no_calibration={k_: [float(np.mean(b[k_])), float(ci(b[k_]))] for k_ in keys},
                method_c={k_: [float(np.mean(a[k_])), float(ci(a[k_]))] for k_ in keys})
-    Path(Path(__file__).resolve().parent / "fors_summary_v3.json").write_text(json.dumps(out, indent=1))
-    print("saved tb/fors_summary_v3.json")
+    name = "fors_summary_v3.json" if orient is None else f"fors_summary_v3_{orient}.json"
+    Path(Path(__file__).resolve().parent / name).write_text(json.dumps(out, indent=1))
+    print(f"saved tb/{name}")
 
 
 def case(D, user, trial, share, out_dir):
@@ -276,11 +285,12 @@ def main():
     ap.add_argument("--case", type=int)
     ap.add_argument("--trial", type=int, default=1)
     ap.add_argument("--share", type=float)
+    ap.add_argument("--cal-orient", choices=ORIENT, help="calibrate on one orientation only (short calibration)")
     a = ap.parse_args()
     Path(a.cache).parent.mkdir(parents=True, exist_ok=True)
     D = Data(a.cache)
     if a.summary:
-        summary(D)
+        summary(D, a.cal_orient)
     if a.case is not None:
         js = Path(__file__).resolve().parent / "fors_summary_v3.json"
         share = a.share if a.share is not None else (json.loads(js.read_text())["share"] if js.exists() else 0.8)

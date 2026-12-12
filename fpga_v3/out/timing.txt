@@ -1,0 +1,502 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.2 (win64) Build 6713330 Sat Nov 07 01:26:36 MST 2026
+| Date         : Tue Dec  8 18:30:50 2026
+| Host         : LAPTOP-H6DPMK4L running 64-bit major release  (build 9200)
+| Command      : report_timing_summary -file C:/BTP/btp_fpga/BTP-Project/fpga_v3/out/timing.txt
+| Design       : emg_wrapper
+| Device       : 7z020-clg400
+| Speed File   : -1  PRODUCTION 1.12 2019-11-22
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Summary Report
+
+------------------------------------------------------------------------------------------------
+| Timer Settings
+| --------------
+------------------------------------------------------------------------------------------------
+
+  Enable Multi Corner Analysis               :  Yes
+  Enable Pessimism Removal                   :  Yes
+  Pessimism Removal Resolution               :  Nearest Common Node
+  Enable Input Delay Default Clock           :  No
+  Enable Preset / Clear Arcs                 :  No
+  Disable Flight Delays                      :  No
+  Ignore I/O Paths                           :  No
+  Timing Early Launch at Borrowing Latches   :  No
+  Borrow Time for Max Delay Exceptions       :  Yes
+  Merge Timing Exceptions                    :  Yes
+  Inter-SLR Compensation                     :  Conservative
+
+  Corner  Analyze    Analyze    
+  Name    Max Paths  Min Paths  
+  ------  ---------  ---------  
+  Slow    Yes        Yes        
+  Fast    Yes        Yes        
+
+
+------------------------------------------------------------------------------------------------
+| Report Methodology
+| ------------------
+------------------------------------------------------------------------------------------------
+
+Rule     Severity  Description                   Violations  
+-------  --------  ----------------------------  ----------  
+LUTAR-1  Warning   LUT drives async reset alert  5           
+
+Note: This report is based on the most recent report_methodology run and may not be up-to-date. Run report_methodology on the current design for the latest report.
+
+
+
+check_timing report
+
+Table of Contents
+-----------------
+1. checking no_clock (0)
+2. checking constant_clock (0)
+3. checking pulse_width_clock (0)
+4. checking unconstrained_internal_endpoints (0)
+5. checking no_input_delay (0)
+6. checking no_output_delay (4)
+7. checking multiple_clock (0)
+8. checking generated_clocks (0)
+9. checking loops (0)
+10. checking partial_input_delay (0)
+11. checking partial_output_delay (0)
+12. checking latch_loops (0)
+
+1. checking no_clock (0)
+------------------------
+ There are 0 register/latch pins with no clock.
+
+
+2. checking constant_clock (0)
+------------------------------
+ There are 0 register/latch pins with constant_clock.
+
+
+3. checking pulse_width_clock (0)
+---------------------------------
+ There are 0 register/latch pins which need pulse_width check
+
+
+4. checking unconstrained_internal_endpoints (0)
+------------------------------------------------
+ There are 0 pins that are not constrained for maximum delay.
+
+ There are 0 pins that are not constrained for maximum delay due to constant clock.
+
+
+5. checking no_input_delay (0)
+------------------------------
+ There are 0 input ports with no input delay specified.
+
+ There are 0 input ports with no input delay but user has a false path constraint.
+
+
+6. checking no_output_delay (4)
+-------------------------------
+ There are 0 ports with no output delay specified.
+
+ There are 4 ports with no output delay but user has a false path constraint (MEDIUM)
+
+ There are 0 ports with no output delay but with a timing clock defined on it or propagating through it
+
+
+7. checking multiple_clock (0)
+------------------------------
+ There are 0 register/latch pins with multiple clocks.
+
+
+8. checking generated_clocks (0)
+--------------------------------
+ There are 0 generated clocks that are not connected to a clock source.
+
+
+9. checking loops (0)
+---------------------
+ There are 0 combinational loops in the design.
+
+
+10. checking partial_input_delay (0)
+------------------------------------
+ There are 0 input ports with partial input delay specified.
+
+
+11. checking partial_output_delay (0)
+-------------------------------------
+ There are 0 ports with partial output delay specified.
+
+
+12. checking latch_loops (0)
+----------------------------
+ There are 0 combinational latch loops in the design through latch input
+
+
+
+------------------------------------------------------------------------------------------------
+| Design Timing Summary
+| ---------------------
+------------------------------------------------------------------------------------------------
+
+    WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
+    -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
+     72.353        0.000                      0                47426        0.016        0.000                      0                47426       48.750        0.000                       0                 14942  
+
+
+All user specified timing constraints are met.
+
+
+------------------------------------------------------------------------------------------------
+| Clock Summary
+| -------------
+------------------------------------------------------------------------------------------------
+
+Clock       Waveform(ns)       Period(ns)      Frequency(MHz)
+-----       ------------       ----------      --------------
+clk_fpga_0  {0.000 50.000}     100.000         10.000          
+
+
+------------------------------------------------------------------------------------------------
+| Intra Clock Table
+| -----------------
+------------------------------------------------------------------------------------------------
+
+Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
+-----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
+clk_fpga_0         72.353        0.000                      0                36671        0.016        0.000                      0                36671       48.750        0.000                       0                 14942  
+
+
+------------------------------------------------------------------------------------------------
+| Inter Clock Table
+| -----------------
+------------------------------------------------------------------------------------------------
+
+From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints  
+----------    --------          -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------  
+
+
+------------------------------------------------------------------------------------------------
+| Other Path Groups Table
+| -----------------------
+------------------------------------------------------------------------------------------------
+
+Path Group         From Clock         To Clock               WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints  
+----------         ----------         --------               -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------  
+**async_default**  clk_fpga_0         clk_fpga_0              77.942        0.000                      0                10755        0.436        0.000                      0                10755  
+
+
+------------------------------------------------------------------------------------------------
+| Timing Details
+| --------------
+------------------------------------------------------------------------------------------------
+
+
+---------------------------------------------------------------------------------------------------
+From Clock:  clk_fpga_0
+  To Clock:  clk_fpga_0
+
+Setup :            0  Failing Endpoints,  Worst Slack       72.353ns,  Total Violation        0.000ns
+Hold  :            0  Failing Endpoints,  Worst Slack        0.016ns,  Total Violation        0.000ns
+PW    :            0  Failing Endpoints,  Worst Slack       48.750ns,  Total Violation        0.000ns
+---------------------------------------------------------------------------------------------------
+
+
+Max Delay Paths
+--------------------------------------------------------------------------------------
+Slack (MET) :             72.353ns  (required time - arrival time)
+  Source:                 emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/sec_reg[0]/C
+                            (rising edge-triggered cell FDCE clocked by clk_fpga_0  {rise@0.000ns fall@50.000ns period=100.000ns})
+  Destination:            emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/x8_flat_reg[61]/D
+                            (rising edge-triggered cell FDCE clocked by clk_fpga_0  {rise@0.000ns fall@50.000ns period=100.000ns})
+  Path Group:             clk_fpga_0
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            100.000ns  (clk_fpga_0 rise@100.000ns - clk_fpga_0 rise@0.000ns)
+  Data Path Delay:        25.817ns  (logic 9.442ns (36.573%)  route 16.375ns (63.427%))
+  Logic Levels:           20  (CARRY4=10 DSP48E1=1 LUT3=3 LUT5=4 LUT6=2)
+  Clock Path Skew:        -0.047ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    2.713ns = ( 102.713 - 100.000 ) 
+    Source Clock Delay      (SCD):    2.989ns
+    Clock Pessimism Removal (CPR):    0.229ns
+  Clock Uncertainty:      1.500ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    3.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_fpga_0 rise edge)
+                                                      0.000     0.000 r  
+    PS7_X0Y0             PS7                          0.000     0.000 r  emg_i/ps7/inst/PS7_i/FCLKCLK[0]
+                         net (fo=1, routed)           1.193     1.193    emg_i/ps7/inst/FCLK_CLK_unbuffered[0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.101     1.294 r  emg_i/ps7/inst/buffer_fclk_clk_0.FCLK_CLK_0_BUFG/O
+                         net (fo=14942, routed)       1.695     2.989    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/s_axi_aclk
+    SLICE_X56Y72         FDCE                                         r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/sec_reg[0]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X56Y72         FDCE (Prop_fdce_C_Q)         0.456     3.445 f  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/sec_reg[0]/Q
+                         net (fo=101, routed)         2.295     5.740    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/sec_reg[0]_0
+    SLICE_X58Y91         LUT3 (Prop_lut3_I1_O)        0.124     5.864 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/stp[0]_i_3__1/O
+                         net (fo=168, routed)         3.414     9.277    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/sec_reg[1]_1
+    SLICE_X53Y67         LUT3 (Prop_lut3_I1_O)        0.150     9.427 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/acc_n_i_235__1/O
+                         net (fo=1, routed)           0.912    10.340    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/in35[11]
+    SLICE_X51Y67         LUT6 (Prop_lut6_I5_O)        0.326    10.666 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/acc_n_i_143__1/O
+                         net (fo=1, routed)           0.433    11.099    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/m_x[11]
+    SLICE_X51Y67         LUT5 (Prop_lut5_I1_O)        0.124    11.223 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/acc_n_i_29__1/O
+                         net (fo=1, routed)           1.034    12.257    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/A[11]
+    DSP48_X2Y26          DSP48E1 (Prop_dsp48e1_A[11]_P[12])
+                                                      3.841    16.098 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/acc_n/P[12]
+                         net (fo=2, routed)           1.268    17.366    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/acc_n_n_93
+    SLICE_X43Y63         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.656    18.022 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___494_i_1/CO[3]
+                         net (fo=1, routed)           0.000    18.022    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___494_i_1_n_0
+    SLICE_X43Y64         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    18.136 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___496_i_1/CO[3]
+                         net (fo=1, routed)           0.000    18.136    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___496_i_1_n_0
+    SLICE_X43Y65         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    18.250 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___500_i_1/CO[3]
+                         net (fo=1, routed)           0.000    18.250    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___500_i_1_n_0
+    SLICE_X43Y66         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    18.364 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___504_i_1/CO[3]
+                         net (fo=1, routed)           0.000    18.364    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___504_i_1_n_0
+    SLICE_X43Y67         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    18.478 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___508_i_1/CO[3]
+                         net (fo=1, routed)           0.000    18.478    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___508_i_1_n_0
+    SLICE_X43Y68         CARRY4 (Prop_carry4_CI_O[1])
+                                                      0.334    18.812 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___405_i_1__1/O[1]
+                         net (fo=8, routed)           1.288    20.100    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/in4[19]
+    SLICE_X57Y70         CARRY4 (Prop_carry4_S[3]_CO[3])
+                                                      0.704    20.804 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___384_i_9/CO[3]
+                         net (fo=1, routed)           0.000    20.804    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___384_i_9_n_0
+    SLICE_X57Y71         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    20.918 f  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___384_i_6/CO[3]
+                         net (fo=23, routed)          1.294    22.212    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/acc_n_0[0]
+    SLICE_X58Y69         LUT5 (Prop_lut5_I3_O)        0.150    22.362 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___388_i_4/O
+                         net (fo=2, routed)           0.674    23.035    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___388_i_4_n_0
+    SLICE_X59Y69         LUT3 (Prop_lut3_I0_O)        0.358    23.393 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___390_i_2/O
+                         net (fo=4, routed)           0.605    23.998    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt_n_18
+    SLICE_X61Y71         LUT6 (Prop_lut6_I5_O)        0.327    24.325 r  emg_i/emg/inst/u_bench/brd[2].u_chip/i___390/O
+                         net (fo=1, routed)           0.626    24.952    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___362_i_3__0[0]
+    SLICE_X59Y71         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    25.478 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/i___362_i_10/CO[3]
+                         net (fo=1, routed)           0.000    25.478    emg_i/emg/inst/u_bench/brd[2].u_chip/u_cfg/x8_flat_reg[46]_0[0]
+    SLICE_X59Y72         CARRY4 (Prop_carry4_CI_CO[0])
+                                                      0.271    25.749 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_cfg/i___362_i_3__0/CO[0]
+                         net (fo=11, routed)          0.832    26.580    emg_i/emg/inst/u_bench/brd[2].u_chip/u_cfg/CO[0]
+    SLICE_X60Y74         LUT5 (Prop_lut5_I0_O)        0.373    26.953 r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_cfg/i___380_i_1/O
+                         net (fo=4, routed)           1.186    28.139    emg_i/emg/inst/u_bench/brd[2].u_chip/o8[5]
+    SLICE_X64Y82         LUT5 (Prop_lut5_I3_O)        0.152    28.291 r  emg_i/emg/inst/u_bench/brd[2].u_chip/i___383/O
+                         net (fo=2, routed)           0.515    28.806    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/x8_flat_reg[47]_1[23]
+    SLICE_X63Y84         FDCE                                         r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/x8_flat_reg[61]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_fpga_0 rise edge)
+                                                    100.000   100.000 r  
+    PS7_X0Y0             PS7                          0.000   100.000 r  emg_i/ps7/inst/PS7_i/FCLKCLK[0]
+                         net (fo=1, routed)           1.088   101.088    emg_i/ps7/inst/FCLK_CLK_unbuffered[0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091   101.179 r  emg_i/ps7/inst/buffer_fclk_clk_0.FCLK_CLK_0_BUFG/O
+                         net (fo=14942, routed)       1.534   102.713    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/s_axi_aclk
+    SLICE_X63Y84         FDCE                                         r  emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/x8_flat_reg[61]/C
+                         clock pessimism              0.229   102.942    
+                         clock uncertainty           -1.500   101.442    
+    SLICE_X63Y84         FDCE (Setup_fdce_C_D)       -0.283   101.159    emg_i/emg/inst/u_bench/brd[2].u_chip/u_filt/x8_flat_reg[61]
+  -------------------------------------------------------------------
+                         required time                        101.159    
+                         arrival time                         -28.806    
+  -------------------------------------------------------------------
+                         slack                                 72.353    
+
+
+
+
+
+Min Delay Paths
+--------------------------------------------------------------------------------------
+Slack (MET) :             0.016ns  (arrival time - required time)
+  Source:                 emg_i/emg/inst/u_bench/brd[1].u_chip/u_cfg/cfg_t_rest_reg[16]/C
+                            (rising edge-triggered cell FDCE clocked by clk_fpga_0  {rise@0.000ns fall@50.000ns period=100.000ns})
+  Destination:            emg_i/emg/inst/u_bench/brd[1].u_chip/u_cfg/rd_reg_reg[16]/D
+                            (rising edge-triggered cell FDCE clocked by clk_fpga_0  {rise@0.000ns fall@50.000ns period=100.000ns})
+  Path Group:             clk_fpga_0
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (clk_fpga_0 rise@0.000ns - clk_fpga_0 rise@0.000ns)
+  Data Path Delay:        0.372ns  (logic 0.186ns (50.009%)  route 0.186ns (49.991%))
+  Logic Levels:           1  (LUT5=1)
+  Clock Path Skew:        0.264ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    1.214ns
+    Source Clock Delay      (SCD):    0.920ns
+    Clock Pessimism Removal (CPR):    0.030ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_fpga_0 rise edge)
+                                                      0.000     0.000 r  
+    PS7_X0Y0             PS7                          0.000     0.000 r  emg_i/ps7/inst/PS7_i/FCLKCLK[0]
+                         net (fo=1, routed)           0.310     0.310    emg_i/ps7/inst/FCLK_CLK_unbuffered[0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.026     0.336 r  emg_i/ps7/inst/buffer_fclk_clk_0.FCLK_CLK_0_BUFG/O
+                         net (fo=14942, routed)       0.584     0.920    emg_i/emg/inst/u_bench/brd[1].u_chip/u_cfg/s_axi_aclk
+    SLICE_X57Y49         FDCE                                         r  emg_i/emg/inst/u_bench/brd[1].u_chip/u_cfg/cfg_t_rest_reg[16]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X57Y49         FDCE (Prop_fdce_C_Q)         0.141     1.061 r  emg_i/emg/inst/u_bench/brd[1].u_chip/u_cfg/cfg_t_rest_reg[16]/Q
+                         net (fo=3, routed)           0.186     1.246    emg_i/emg/inst/u_bench/brd[1].u_chip/u_mcu/rd_reg_reg[31]_0[12]
+    SLICE_X57Y50         LUT5 (Prop_lut5_I4_O)        0.045     1.291 r  emg_i/emg/inst/u_bench/brd[1].u_chip/u_mcu/rd_reg[16]_i_1__0/O
+                         net (fo=1, routed)           0.000     1.291    emg_i/emg/inst/u_bench/brd[1].u_chip/u_cfg/rd_reg_reg[31]_0[16]
+    SLICE_X57Y50         FDCE                                         r  emg_i/emg/inst/u_bench/brd[1].u_chip/u_cfg/rd_reg_reg[16]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_fpga_0 rise edge)
+                                                      0.000     0.000 r  
+    PS7_X0Y0             PS7                          0.000     0.000 r  emg_i/ps7/inst/PS7_i/FCLKCLK[0]
+                         net (fo=1, routed)           0.337     0.337    emg_i/ps7/inst/FCLK_CLK_unbuffered[0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.029     0.366 r  emg_i/ps7/inst/buffer_fclk_clk_0.FCLK_CLK_0_BUFG/O
+                         net (fo=14942, routed)       0.848     1.214    emg_i/emg/inst/u_bench/brd[1].u_chip/u_cfg/s_axi_aclk
+    SLICE_X57Y50         FDCE                                         r  emg_i/emg/inst/u_bench/brd[1].u_chip/u_cfg/rd_reg_reg[16]/C
+                         clock pessimism             -0.030     1.184    
+    SLICE_X57Y50         FDCE (Hold_fdce_C_D)         0.092     1.276    emg_i/emg/inst/u_bench/brd[1].u_chip/u_cfg/rd_reg_reg[16]
+  -------------------------------------------------------------------
+                         required time                         -1.276    
+                         arrival time                           1.291    
+  -------------------------------------------------------------------
+                         slack                                  0.016    
+
+
+
+
+
+Pulse Width Checks
+--------------------------------------------------------------------------------------
+Clock Name:         clk_fpga_0
+Waveform(ns):       { 0.000 50.000 }
+Period(ns):         100.000
+Sources:            { emg_i/ps7/inst/PS7_i/FCLKCLK[0] }
+
+Check Type        Corner  Lib Pin             Reference Pin  Required(ns)  Actual(ns)  Slack(ns)  Location       Pin
+Min Period        n/a     RAMB36E1/CLKARDCLK  n/a            3.363         100.000     96.637     RAMB36_X2Y8    emg_i/emg/inst/smp_ram_reg_0_0/CLKARDCLK
+Low Pulse Width   Slow    RAMD32/CLK          n/a            1.250         50.000      48.750     SLICE_X62Y118  emg_i/emg/inst/u_bench/brd[0].u_chip/u_accum/g_bank[0].u_bank_ram/mem_reg_0_7_0_5/RAMA/CLK
+High Pulse Width  Slow    RAMD32/CLK          n/a            1.250         50.000      48.750     SLICE_X62Y118  emg_i/emg/inst/u_bench/brd[0].u_chip/u_accum/g_bank[0].u_bank_ram/mem_reg_0_7_0_5/RAMA/CLK
+
+
+
+---------------------------------------------------------------------------------------------------
+Path Group:  **async_default**
+From Clock:  clk_fpga_0
+  To Clock:  clk_fpga_0
+
+Setup :            0  Failing Endpoints,  Worst Slack       77.942ns,  Total Violation        0.000ns
+Hold  :            0  Failing Endpoints,  Worst Slack        0.436ns,  Total Violation        0.000ns
+---------------------------------------------------------------------------------------------------
+
+
+Max Delay Paths
+--------------------------------------------------------------------------------------
+Slack (MET) :             77.942ns  (required time - arrival time)
+  Source:                 emg_i/emg/inst/u_bench/brd[0].u_chip/u_rst_sys/r2_reg/C
+                            (rising edge-triggered cell FDCE clocked by clk_fpga_0  {rise@0.000ns fall@50.000ns period=100.000ns})
+  Destination:            emg_i/emg/inst/u_bench/brd[0].u_chip/u_mac/score_reg_reg[28]/CLR
+                            (recovery check against rising-edge clock clk_fpga_0  {rise@0.000ns fall@50.000ns period=100.000ns})
+  Path Group:             **async_default**
+  Path Type:              Recovery (Max at Slow Process Corner)
+  Requirement:            100.000ns  (clk_fpga_0 rise@100.000ns - clk_fpga_0 rise@0.000ns)
+  Data Path Delay:        20.013ns  (logic 0.580ns (2.898%)  route 19.433ns (97.102%))
+  Logic Levels:           1  (LUT1=1)
+  Clock Path Skew:        -0.139ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    2.807ns = ( 102.807 - 100.000 ) 
+    Source Clock Delay      (SCD):    3.193ns
+    Clock Pessimism Removal (CPR):    0.247ns
+  Clock Uncertainty:      1.500ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    3.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_fpga_0 rise edge)
+                                                      0.000     0.000 r  
+    PS7_X0Y0             PS7                          0.000     0.000 r  emg_i/ps7/inst/PS7_i/FCLKCLK[0]
+                         net (fo=1, routed)           1.193     1.193    emg_i/ps7/inst/FCLK_CLK_unbuffered[0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.101     1.294 r  emg_i/ps7/inst/buffer_fclk_clk_0.FCLK_CLK_0_BUFG/O
+                         net (fo=14942, routed)       1.899     3.193    emg_i/emg/inst/u_bench/brd[0].u_chip/u_rst_sys/s_axi_aclk
+    SLICE_X60Y115        FDCE                                         r  emg_i/emg/inst/u_bench/brd[0].u_chip/u_rst_sys/r2_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X60Y115        FDCE (Prop_fdce_C_Q)         0.456     3.649 r  emg_i/emg/inst/u_bench/brd[0].u_chip/u_rst_sys/r2_reg/Q
+                         net (fo=1, routed)           0.658     4.307    emg_i/emg/inst/u_bench/brd[0].u_chip/u_rst_sys/rst_sys_n
+    SLICE_X60Y115        LUT1 (Prop_lut1_I0_O)        0.124     4.431 f  emg_i/emg/inst/u_bench/brd[0].u_chip/u_rst_sys/cfg_n_ch[4]_i_1/O
+                         net (fo=2698, routed)       18.775    23.206    emg_i/emg/inst/u_bench/brd[0].u_chip/u_mac/acc_reg[0]_0
+    SLICE_X52Y128        FDCE                                         f  emg_i/emg/inst/u_bench/brd[0].u_chip/u_mac/score_reg_reg[28]/CLR
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_fpga_0 rise edge)
+                                                    100.000   100.000 r  
+    PS7_X0Y0             PS7                          0.000   100.000 r  emg_i/ps7/inst/PS7_i/FCLKCLK[0]
+                         net (fo=1, routed)           1.088   101.088    emg_i/ps7/inst/FCLK_CLK_unbuffered[0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091   101.179 r  emg_i/ps7/inst/buffer_fclk_clk_0.FCLK_CLK_0_BUFG/O
+                         net (fo=14942, routed)       1.628   102.807    emg_i/emg/inst/u_bench/brd[0].u_chip/u_mac/s_axi_aclk
+    SLICE_X52Y128        FDCE                                         r  emg_i/emg/inst/u_bench/brd[0].u_chip/u_mac/score_reg_reg[28]/C
+                         clock pessimism              0.247   103.054    
+                         clock uncertainty           -1.500   101.554    
+    SLICE_X52Y128        FDCE (Recov_fdce_C_CLR)     -0.405   101.149    emg_i/emg/inst/u_bench/brd[0].u_chip/u_mac/score_reg_reg[28]
+  -------------------------------------------------------------------
+                         required time                        101.149    
+                         arrival time                         -23.206    
+  -------------------------------------------------------------------
+                         slack                                 77.942    
+
+
+
+
+
+Min Delay Paths
+--------------------------------------------------------------------------------------
+Slack (MET) :             0.436ns  (arrival time - required time)
+  Source:                 emg_i/emg/inst/run_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_fpga_0  {rise@0.000ns fall@50.000ns period=100.000ns})
+  Destination:            emg_i/emg/inst/u_bench/u_spi/last_bit_reg[5]/CLR
+                            (removal check against rising-edge clock clk_fpga_0  {rise@0.000ns fall@50.000ns period=100.000ns})
+  Path Group:             **async_default**
+  Path Type:              Removal (Min at Fast Process Corner)
+  Requirement:            0.000ns  (clk_fpga_0 rise@0.000ns - clk_fpga_0 rise@0.000ns)
+  Data Path Delay:        0.693ns  (logic 0.186ns (26.853%)  route 0.507ns (73.147%))
+  Logic Levels:           1  (LUT2=1)
+  Clock Path Skew:        0.348ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    1.276ns
+    Source Clock Delay      (SCD):    0.893ns
+    Clock Pessimism Removal (CPR):    0.035ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_fpga_0 rise edge)
+                                                      0.000     0.000 r  
+    PS7_X0Y0             PS7                          0.000     0.000 r  emg_i/ps7/inst/PS7_i/FCLKCLK[0]
+                         net (fo=1, routed)           0.310     0.310    emg_i/ps7/inst/FCLK_CLK_unbuffered[0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.026     0.336 r  emg_i/ps7/inst/buffer_fclk_clk_0.FCLK_CLK_0_BUFG/O
+                         net (fo=14942, routed)       0.557     0.893    emg_i/emg/inst/s_axi_aclk
+    SLICE_X41Y99         FDRE                                         r  emg_i/emg/inst/run_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X41Y99         FDRE (Prop_fdre_C_Q)         0.141     1.034 r  emg_i/emg/inst/run_reg/Q
+                         net (fo=3, routed)           0.175     1.209    emg_i/emg/inst/u_bench/brd[1].u_chip/u_rst_sys/r2_reg_2
+    SLICE_X40Y99         LUT2 (Prop_lut2_I1_O)        0.045     1.254 f  emg_i/emg/inst/u_bench/brd[1].u_chip/u_rst_sys/i___198_i_1/O
+                         net (fo=1307, routed)        0.332     1.585    emg_i/emg/inst/u_bench/u_spi/clear
+    SLICE_X44Y104        FDCE                                         f  emg_i/emg/inst/u_bench/u_spi/last_bit_reg[5]/CLR
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_fpga_0 rise edge)
+                                                      0.000     0.000 r  
+    PS7_X0Y0             PS7                          0.000     0.000 r  emg_i/ps7/inst/PS7_i/FCLKCLK[0]
+                         net (fo=1, routed)           0.337     0.337    emg_i/ps7/inst/FCLK_CLK_unbuffered[0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.029     0.366 r  emg_i/ps7/inst/buffer_fclk_clk_0.FCLK_CLK_0_BUFG/O
+                         net (fo=14942, routed)       0.910     1.276    emg_i/emg/inst/u_bench/u_spi/s_axi_aclk
+    SLICE_X44Y104        FDCE                                         r  emg_i/emg/inst/u_bench/u_spi/last_bit_reg[5]/C
+                         clock pessimism             -0.035     1.241    
+    SLICE_X44Y104        FDCE (Remov_fdce_C_CLR)     -0.092     1.149    emg_i/emg/inst/u_bench/u_spi/last_bit_reg[5]
+  -------------------------------------------------------------------
+                         required time                         -1.149    
+                         arrival time                           1.585    
+  -------------------------------------------------------------------
+                         slack                                  0.436    
+
+
+
+
+

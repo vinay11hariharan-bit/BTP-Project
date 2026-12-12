@@ -50,6 +50,10 @@
 //            classifier) are written together, so frame reads never disturb a decision.
 //   D10      mcu_miso_oe = this chip's CS is low: the boards share one MISO line.
 // New instances: u_xq_mac emg_tp_ram, u_mac emg_lda_mac, u_link emg_chain_link, u_head emg_head_decide.
+//
+// v3, Phase 5d (10 Dec 2026, DESIGN.md D18): u_xr emg_tp_ram (5*CMAX x 24) keeps the window sums raw_f
+// of the last read-out, written with u_xq; the microcontroller reads them (and the strength sum) with
+// SPI command 0x04 to calibrate exactly. Nothing else changes: decisions do not depend on u_xr.
 `default_nettype none
 
 module emg_top #(
@@ -208,9 +212,13 @@ module emg_top #(
     wire              xq_we = xq_we_raw & xq_we_en;    // v3: xq_we_en is always 1 (no skip rule)
     wire        [6:0] xq_addr;
     wire signed [7:0] xq_data;
+    wire       [22:0] xr_data;
     wire              xq_re;
     wire        [6:0] xq_raddr;
     wire        [7:0] xq_q;
+    wire              xr_re;
+    wire        [6:0] xr_raddr;
+    wire       [23:0] xr_q;
     wire        [7:0] f_count;
     wire        [7:0] f_flags;
     wire       [23:0] f_dead;
@@ -234,6 +242,10 @@ module emg_top #(
         .xq_re      (xq_re),
         .xq_raddr   (xq_raddr),
         .xq_q       (xq_q),
+        .xr_re      (xr_re),
+        .xr_raddr   (xr_raddr),
+        .xr_q       (xr_q),
+        .f_rest     (f_rest_sum),
         .cfg_we     (cfg_we),
         .cfg_addr   (cfg_addr),
         .cfg_wdata  (cfg_wdata),
@@ -388,6 +400,7 @@ module emg_top #(
         .xq_we     (xq_we_raw),
         .xq_addr   (xq_addr),
         .xq_data   (xq_data),
+        .xr_data   (xr_data),
         .chg_win   (chg_win),
         .dead_mask (dead_mask),
         .rest_sum  (rest_sum)
@@ -405,6 +418,21 @@ module emg_top #(
         .re    (xq_re),
         .raddr (xq_raddr),
         .rdata (xq_q)
+    );
+
+    // v3 Phase 5d: the window sums of the last read-out, for the raw frame (SPI 0x04)
+    emg_tp_ram #(
+        .W     (24),
+        .DEPTH (5*CMAX),
+        .AW    (7)
+    ) u_xr (
+        .clk   (clk_sys),
+        .we    (xq_we),
+        .waddr (xq_addr),
+        .wdata ({1'b0, xr_data}),
+        .re    (xr_re),
+        .raddr (xr_raddr),
+        .rdata (xr_q)
     );
 
     // -------------------------------------------------------------------------

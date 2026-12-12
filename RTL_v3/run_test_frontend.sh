@@ -89,5 +89,6 @@ run m_cfg_regs               "X=1" python3 tb/mutation_check.py cfg_regs
 run m_top                    "X=1" python3 tb/mutation_check.py top
 run m_spi_slave              "X=1" python3 tb/mutation_check.py spi_slave
 run m_top_chain              "X=1" python3 tb/mutation_check.py top_chain
+run m_top_raw                "X=1" python3 tb/mutation_check.py top_raw
 echo
 cat $L/SUMMARY

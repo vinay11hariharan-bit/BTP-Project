@@ -23,6 +23,8 @@
 //   0x03 read setting   -> master sends 2 address bytes, then 1 spare byte (anything), then
 //                          reads 4 value bytes. The spare byte gives the chip time to fetch a
 //                          value stored in memory (the norm memory has a 1-cycle read).
+//   0x04 read raw frame -> (v3, Phase 5d, DESIGN.md D18) chip sends the raw frame (below) from the
+//                          second byte on: the window sums before the 8-bit scaling, for calibration
 //   other               -> ignored, chip sends 0s
 // A command cut short by CS rising does nothing.
 //
@@ -34,6 +36,15 @@
 //   5C+5      checksum = sum of bytes 0 .. 5C+4, kept to 8 bits. It is sent INVERTED if the frame
 //             changed while it was being read (a new read-out was published, or Stage 2 wrote a
 //             feature, while CS was low), so a mixed frame always fails the check.
+//   after it  0s
+//
+// Raw frame (15C + 6 bytes, C <= 16; v3: C <= 8, 126 bytes), for calibration on the microcontroller:
+//   0         frame counter (the same read-out as frame byte 0)
+//   1         flags (the same as frame byte 1)
+//   2, 3, 4   strength sum of this board (rest_sum of the published read-out, 21 bits), MSB first
+//   5 ..      the 5C window sums raw_f (f = 5*ch + type), 3 bytes each, MSB first, from the u_xr RAM
+//   15C+5     checksum = sum of bytes 0 .. 15C+4, 8 bits, INVERTED if the frame changed during the
+//             read (the same rule as the frame)
 //   after it  0s
 //
 // mcu_drdy: set when a new frame is published (frame_pub), cleared when CS falls.
@@ -64,6 +75,10 @@ module emg_spi_slave (
     output reg         xq_re,          // x_q RAM read port (1-cycle latency, output held)
     output reg  [6:0]  xq_raddr,
     input  wire [7:0]  xq_q,
+    output reg         xr_re,          // v3 Phase 5d: raw-sum RAM read port (1-cycle latency, held)
+    output reg  [6:0]  xr_raddr,
+    input  wire [23:0] xr_q,
+    input  wire [20:0] f_rest,         // v3 Phase 5d: strength sum of the published read-out
 
     output reg         cfg_we,         // write port into emg_cfg_regs
     output reg  [11:0] cfg_addr,
@@ -104,6 +119,9 @@ module emg_spi_slave (
     reg         dirty;          // the frame changed during this read
     reg  [31:0] val;            // read value
     reg         rd_req_d;       // rd_data is valid while rd_req_d = 1
+    reg  [7:0]  ridx;           // raw frame: byte loaded at the next byte boundary
+    reg  [1:0]  rsub;           // raw frame: byte of the current sum (0 = MSB), valid for ridx >= 5
+    reg  [6:0]  rfeat;          // raw frame: feature of byte ridx
 
     wire [7:0]  in_byte  = {in_sh, mosi_s[1]};                 // the byte that completes now
     wire        byte_end = rise & (bit_cnt == 3'd7);
@@ -124,12 +142,28 @@ module emg_spi_slave (
         else                      fbyte = 8'd0;
     end
 
+    // raw frame byte ridx (v3 Phase 5d)
+    wire [7:0]  r_cks_idx = {n_feat[6:0], 1'b0} + n_feat + 8'd5;    // 15C + 5
+    reg  [7:0]  rbyte;
+    always @(*) begin
+        if      (ridx == 8'd0)      rbyte = f_count;
+        else if (ridx == 8'd1)      rbyte = f_flags;
+        else if (ridx == 8'd2)      rbyte = {3'd0, f_rest[20:16]};
+        else if (ridx == 8'd3)      rbyte = f_rest[15:8];
+        else if (ridx == 8'd4)      rbyte = f_rest[7:0];
+        else if (ridx <  r_cks_idx) rbyte = (rsub == 2'd0) ? xr_q[23:16] : (rsub == 2'd1) ? xr_q[15:8] : xr_q[7:0];
+        else if (ridx == r_cks_idx) rbyte = dirty ? ~cks : cks;
+        else                        rbyte = 8'd0;
+    end
+
     // byte to send after the byte that completes now
     reg  [7:0]  next_out;
     always @(*) begin
         next_out = 8'd0;
         if (cmd_now == 8'h01)
             next_out = fbyte;
+        else if (cmd_now == 8'h04)
+            next_out = rbyte;
         else if (cmd_now == 8'h03 && byte_cnt >= 4'd3 && byte_cnt <= 4'd6)
             next_out = val[31 - 8 * (byte_cnt - 4'd3) -: 8];        // value bytes after the spare byte
     end
@@ -140,10 +174,12 @@ module emg_spi_slave (
             fidx <= 8'd0; cks <= 8'd0; dirty <= 1'b0; val <= 32'd0; rd_req_d <= 1'b0;
             mcu_miso <= 1'b0; mcu_drdy <= 1'b0;
             xq_re <= 1'b0; xq_raddr <= 7'd0;
+            xr_re <= 1'b0; xr_raddr <= 7'd0; ridx <= 8'd0; rsub <= 2'd0; rfeat <= 7'd0;
             cfg_we <= 1'b0; cfg_addr <= 12'd0; cfg_wdata <= 32'd0;
             rd_req <= 1'b0; rd_addr <= 12'd0;
         end else begin
             xq_re  <= 1'b0;
+            xr_re  <= 1'b0;
             cfg_we <= 1'b0;
             rd_req <= 1'b0;
             rd_req_d <= rd_req;
@@ -158,6 +194,7 @@ module emg_spi_slave (
             if (cs_fall) begin                                 // a command starts
                 bit_cnt <= 3'd0; byte_cnt <= 4'd0; out_sh <= 8'd0; cmd <= 8'd0;
                 fidx <= 8'd0; cks <= 8'd0; dirty <= 1'b0;
+                ridx <= 8'd0; rsub <= 2'd0; rfeat <= 7'd0;
                 mcu_miso <= 1'b0;
                 mcu_drdy <= 1'b0;
             end else if (rise) begin
@@ -178,6 +215,19 @@ module emg_spi_slave (
                         if (fidx + 8'd1 >= 8'd5 && fidx + 8'd1 < cks_idx) begin
                             xq_re    <= 1'b1;
                             xq_raddr <= fidx[6:0] + 7'd1 - 7'd5;
+                        end
+                    end
+                    if (cmd_now == 8'h04) begin                // raw frame: count the byte, fetch the next sum
+                        if (ridx < r_cks_idx) cks <= cks + rbyte;
+                        if (ridx != 8'hFF) ridx <= ridx + 8'd1;
+                        if (ridx >= 8'd5) begin
+                            if (rsub == 2'd2) begin rsub <= 2'd0; rfeat <= rfeat + 7'd1; end
+                            else                    rsub <= rsub + 2'd1;
+                        end
+                        // the next byte starts a sum that exists: read it (held 3 bytes)
+                        if (ridx + 8'd1 < r_cks_idx && (ridx == 8'd4 || (ridx >= 8'd5 && rsub == 2'd2))) begin
+                            xr_re    <= 1'b1;
+                            xr_raddr <= (ridx == 8'd4) ? 7'd0 : rfeat + 7'd1;
                         end
                     end
                     if (cmd_now == 8'h02 || cmd_now == 8'h03) begin

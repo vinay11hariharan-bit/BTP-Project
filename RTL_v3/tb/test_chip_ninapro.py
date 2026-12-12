@@ -15,6 +15,9 @@ test_emg_top.py with golden_model.board_writes). Then it checks, for EVERY read-
   decision    the head's decision = golden_model.chain_decide over all boards = processor_predict
               (the ML team's model) on all 12 electrodes, with the strength gate on the summed
               strength; confirm-4 = ConfirmState; none in the warm-up; no decision on other boards
+  raw frame   (v3 Phase 5d, D18; EMG_RAW=0 turns it off) after every read-out the microcontroller model
+              reads every board's raw frame (SPI 0x04): checksum good, counter in order, the strength sum
+              and all 5 C_j window sums = ChipRef's rest_sum and F, bit for bit
 and reports the accuracy of the chip's decisions against the true gestures on the windows that lie
 inside one gesture or one rest period (gesture level and group level), and the golden accuracy on
 the whole test repetition saved in the case file.
@@ -31,7 +34,7 @@ from pathlib import Path
 import numpy as np
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, ReadOnly, Timer
+from cocotb.triggers import RisingEdge, ReadOnly, Timer, ValueChange
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import golden_model as GM                                                       # noqa: E402
@@ -109,6 +112,21 @@ async def feature_watch(dut, nb, feats):
                 feats[j][-1].append(None if v is None else v - 256 * (v >> 7))
 
 
+async def raw_reader(dut, mcus, split, raws):
+    """Phase 5d: after every read-out (all boards' data-ready high), read each board's raw frame."""
+    nb = len(mcus)
+    full = (1 << nb) - 1
+    while True:
+        await ValueChange(dut.mcu_drdy)
+        v = dut.mcu_drdy.value
+        if not v.is_resolvable or int(v) != full:
+            continue
+        await Timer(5, unit="us")
+        for j, c in enumerate(split):
+            rx = await mcus[j].raw_frame(c)
+            raws[j].append(GM.raw_frame_parse(rx, c))
+
+
 @cocotb.test()
 async def ninapro(dut):
     nb = int(os.environ["EMG_NB"])
@@ -141,6 +159,9 @@ async def ninapro(dut):
         await mcus[j].write(0x7F1, 1)
     cocotb.start_soon(feeder(dut, case["codes"], split, sent))
     await mcus[0].write(0x7F1, 1)
+    raws = [[] for _ in range(nb)]
+    if os.environ.get("EMG_RAW", "1") == "1":
+        cocotb.start_soon(raw_reader(dut, mcus, split, raws))
     T = len(case["codes"])
     while len(sent) < T:
         await RisingEdge(dut.convst0)
@@ -156,6 +177,24 @@ async def ninapro(dut):
             g = [int(v) for v in per[j][r]["q"]]
             assert feats[j][r] == g, (f"{tag}: board {j} read-out {r}: FEATURES differ from ChipRef; first at "
                                       f"{next(i for i, (a, b) in enumerate(zip(feats[j][r], g)) if a != b)}")
+    # raw frames (Phase 5d): every one read = ChipRef's window sums and strength sum
+    n_raw = 0
+    for j in range(nb):
+        r = 0
+        for i, (cnt, fl, R, F, ok) in enumerate(raws[j]):
+            assert ok, f"{tag}: board {j} raw frame {i}: checksum wrong (a clean read right after data-ready)"
+            while (r & 0xFF) != cnt:
+                r += 1
+            assert r < len(per[j]), f"{tag}: board {j} raw frame {i}: counter {cnt} beyond the golden read-outs"
+            g = per[j][r]
+            assert R == g["rest_sum"], f"{tag}: board {j} read-out {r}: RAW strength sum {R}, ChipRef {g['rest_sum']}"
+            gF = [int(v) for v in g["F"]]
+            assert F == gF, (f"{tag}: board {j} read-out {r}: RAW window sums differ from ChipRef; first at f = "
+                             f"{next(f for f, (a, b) in enumerate(zip(F, gF)) if a != b)}")
+            r += 1
+            n_raw += 1
+    if os.environ.get("EMG_RAW", "1") == "1":
+        assert n_raw >= nb * (len(per[0]) - 3), f"{tag}: only {n_raw} raw frames read"
     # decisions
     assert not starts["split"], f"{tag}: the boards' START pins differed"
     assert not others, f"{tag}: a board other than the head gave a decision"
@@ -182,7 +221,8 @@ async def ninapro(dut):
     m = case["meta"]
     dut._log.info(f"{tag}: BIT-EXACT: {sum(len(f) for f in feats)} feature read-outs on {nb} chips = ChipRef, "
                   f"{n} decisions on the head = chain_decide = processor_predict, confirm-{M} = ConfirmState; "
-                  f"ADS1299 rules kept, all boards started together, no stall")
+                  f"ADS1299 rules kept, all boards started together, no stall; {n_raw} raw frames (SPI 0x04) = "
+                  f"ChipRef window sums and strength sums, all checksums good")
     dut._log.info(f"{tag}: ACCURACY on this slice ({len(scored)} windows inside one gesture or rest): gestures "
                   f"{acc:.1f} %, groups {gacc:.1f} %; per class {per_cls}")
     dut._log.info(f"{tag}: golden model on the WHOLE test {'trial' if name == 'FORS-EMG' else 'repetition'} (from the case file): gestures "
@@ -202,8 +242,9 @@ if __name__ == "__main__":
                  hdl_toplevel="tb", build_dir=build, always=True, timescale=("1ns", "1ps"), parameters={"NB": nb})
     env = {"EMG_CASE": str(case_path), "EMG_NB": str(nb), "EMG_SPLIT": split, "EMG_SPLITS": split,
            "EMG_BANK_LEN": str(CFG.bank_len), "EMG_N_BANKS": str(CFG.n_banks), "EMG_WARMUP": str(CFG.warmup)}
-    if os.environ.get("EMG_SECONDS"):
-        env["EMG_SECONDS"] = os.environ["EMG_SECONDS"]
+    for k in ("EMG_SECONDS", "EMG_RAW"):
+        if os.environ.get(k):
+            env[k] = os.environ[k]
     results = runner.test(hdl_toplevel="tb", test_module="test_chip_ninapro", test_dir=tb, build_dir=build,
                           extra_env=env)
     sys.exit(1 if get_results(Path(results))[1] else 0)

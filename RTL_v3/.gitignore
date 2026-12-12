@@ -17,4 +17,4 @@ v3cache/
 summary_v3.json
 gates_v3.json
 rest_v3.json
-tb/fors_summary_v3.json
+tb/fors_summary_v3*.json

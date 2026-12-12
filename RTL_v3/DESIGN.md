@@ -28,6 +28,8 @@ This file records every design decision with its reason, the exact arithmetic, a
 | D14 | `chain_stall` (status and frame flag bit 7): a board's Stage 3 finished again while its ready from the previous read-out was still up; cleared when the board stops | A board that is not armed or broken would otherwise silently stop all decisions | 7 Dec 2026, team (Phase 3c) |
 | D16 | The model configuration is fixed by the ML team's search (5 time-domain features, LDA, 150 ms windows every 50 ms, method C calibration with 1 repetition, share 0.8); the chip implements it bit-exactly and does not change it | The ML team's model search is complete; a better model would be new weights on the same chip | 7 Dec 2026, team |
 | D17 | Operating point: **strength gate ON with the team's T_REST rule** (`calibrate_t_rest`, computed by the microcontroller at calibration) and **confirm-M with M = 4** (D6). Hysteresis towards Rest: rejected | Measured at the confirmed output on NinaPro DB2 (40 subjects): false activation during rest 19.2 % -> 13.9 % for gesture dropout 9.3 % -> 10.6 %; a gesture shown during rest is the more serious failure. Larger M is worse in every measure; hysteresis trades ~2.5 points of false activation per point of dropout | 7 Dec 2026, team |
+| D18 | Raw read-out for calibration: Stage 2's window sums F (before the 8-bit scaling) are kept in a 40 x 24-bit memory (`u_xr`, written with the features) and the strength sum of the published read-out; the MCU reads them with SPI command 0x04 (raw frame: counter, flags, strength sum, 5C sums of 3 bytes, checksum, inverted if the frame changed during the read); 15C + 6 bytes, 4 ms at 250 kHz | Method C re-centres every feature on the person's mean of F; the 8-bit features q of the 0x01 frame are already shifted and clipped with the general settings, so for a new person they lose exactly the information calibration needs. Cost: 960 bits of storage and the frame logic; decisions do not depend on it | 10 Dec 2026, team (Phase 5d) |
+| D19 | Calibration on the microcontroller (`mcu_fw/calib.c`, portable C99, no dynamic memory, double precision): the session stores every labelled window (1 + 3 + 3D bytes), then computes method C exactly as the evaluated pipeline (mu', q by the chip's rule, the person's statistics in exact integers, blend with the general statistics, LDA, quantize_rows, the team's T_REST) and writes every chip's settings. Reference MCU: **Ambiq Apollo3 Blue** (Cortex-M4F, ~6 uA/MHz, 384 KB SRAM, 1 MB flash, BLE); the chip itself works with any MCU with a 250 kHz SPI master | Calibration stays off the chip (6-7 Dec decision: it would make the chip bigger); one firmware for every MCU; settings bit-identical to the Python pipeline (checked on every subject) | 10 Dec 2026, team (Phase 5d) |
 | D15 | Bank size B >= 2 (B = 1 is a settings error) | A decision takes ~1,030 cycles (Stage 2 42 + Stage 3 534 + chain ~453); B = 1 gives only 1,000. The design value stays B = 50 (20 decisions/s, 2 % classifier duty) | 7 Dec 2026, team (Phase 3c) |
 
 ## The back end, block by block
@@ -255,6 +257,37 @@ cannot come from a blind comparison. The same host code runs in simulation (coco
 (PYNQ MMIO, `fpga_v3/host/run_v3.py`). Transfer: serial console only (`fpga/host/send_serial.py`), files
 kept on the board's SD card between claims.
 
+## Calibration on the microcontroller (Phase 5d, D18, D19)
+
+A session, as the MCU runs it:
+
+1. The chips run (with the general model loaded); the user follows prompts: Rest and each gesture. FORS-EMG:
+   one trial, 12 gestures x 3 orientations, 8.1 s each (4.9 min), or one orientation (1.6 min); NinaPro: one
+   repetition of 10 gestures and the rests between them.
+2. After every read-out (`mcu_drdy` on every chip) the MCU reads each chip's raw frame (SPI 0x04, 4 ms per
+   chip), checks the checksum and the counter (all chips the same read-out), joins the chips' sums (board 0's
+   features first), adds the strength sums, and labels the window from the prompt: a window that does not lie
+   inside one prompt, or is in the warm-up, is not used (`fpga_host_v3.window_labels`).
+3. `cal_finish()`: mu' = rint(mean over the labels of the class means of F); a second pass over the stored
+   windows makes q = clip(round((F - mu') / 2^k)) (the chip's rule) and the person's class sums and
+   sum(q q^T) in exact integers; blend with the general statistics (share 0.8 NinaPro, 0.9 or 0.6 FORS-EMG);
+   sigma, ridge, LDA by LU with partial pivoting; INT8 rows with power-of-2 scales; T_REST by the team's rule.
+4. `cal_board_writes()`: per chip, the normalisation words then `golden_model.board_writes`; the MCU stops
+   the chips, writes them (0.13 s per chip) and arms the chips again (the head last).
+
+The general model (the "calibration pack", made offline from other people, kept in flash): k per feature,
+class counts, class sums and the class-summed second moments (D x D): 17 KB for 8 electrodes, 35 KB for 12,
+125 KB for 24. Working RAM (`cal_state`): 33 KB for 8 electrodes, 61 KB for 12, 191 KB for 24. Window store:
+124 bytes per window for 8 electrodes (1.6 min of FORS-EMG calibration: 1,824 windows, 221 KB; 4.9 min:
+663 KB, in flash on a small MCU). Code: 7 KB. About 0.15 M double-precision operations and D(D+1)/2 integer
+multiply-adds per window: ~0.25-0.4 s on a Cortex-M4F at 48 MHz with software doubles (estimate, 60 cycles
+per double operation; to be measured on the board).
+
+Checks: the firmware's settings are identical to the Python pipeline's for every FORS-EMG subject (19 of
+19, full and short calibration; `mcu_fw/test_calib.py`); NinaPro in Colab. On the FPGA bench the PYNQ's ARM
+runs the same C code (compiled there) on the chips' raw frames ("calibration in the loop",
+`run_v3.py --calibrate`).
+
 ## Board-chain traffic
 
 K + 1 = 14 words x 32 bits = 448 bits per decision, every 50 ms, whatever the number of electrodes.
@@ -294,6 +327,12 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 | 5c | **On the PYNQ-Z2, real time and NinaPro**: all 19 FORS-EMG subjects on 4+4 at 1 MHz: 19 of 19 PASS, 9,120 decisions, 0 mismatches, 24.5 s of EMG in 25.6 s each. NinaPro subjects 21-40 (rep. 3 slice, gate D17): 8+4 and 4+4+4 at 10 MHz (run twice, identical) and 4+4+4 at 1 MHz (20.5 s in 21.8 s each): 20 of 20 PASS on every run, 24,000 decisions, 0 mismatches. Hardware total 53,280 decisions, 0 mismatches. Subjects 1-20 pending | pass (bit-exact on hardware) |
 
 | 5c | **Phase 5 complete** (9 Dec 2026): NinaPro subjects 1-20 on 8+4 and 4+4+4 at 10 MHz (with 21-40 again: 40 of 40 PASS, 32,000 decisions, 0 mismatches; groups on the slice 59.8 +/- 11.2 %) and on 4+4+4 at 1 MHz (20 of 20 PASS, 8,000). **Hardware total: 77,280 decisions (each subject, split and clock once), 0 mismatches**: FORS-EMG 19 subjects x {8 @ 10 MHz, 4+4 @ 10 MHz, 4+4 @ 1 MHz} + subject 6 (share 0.8); NinaPro 40 subjects x {8+4 @ 10 MHz, 4+4+4 @ 10 MHz, 4+4+4 @ 1 MHz} | pass (bit-exact on hardware) |
+
+| 5d | **Raw read-out (D18)**: `test_emg_top.py link`: a raw frame (SPI 0x04) read right after data-ready = the 0x01 frame's counter and flags, 0x7FB and the golden model's strength sum (> 2^16, so the top byte is used) and all 40 window sums; a slow raw read over a new read-out and a raw read during Stage 2 get an inverted checksum. `test_chip_ninapro.py` (real EMG, a raw read of every board after every read-out): FORS-EMG 4+4 118 and NinaPro 4+4+4 177 raw frames = ChipRef, bit for bit. Planted bugs: 7 new (byte order, read address, strength top bits, checksum rule, checksum span, source of the sums, lowest bit), all caught. Front-end regression rerun: all pass (t3 after a test-setup fix: the 2^16 check applies only where the window can reach it) | all pass |
+
+| 5d | **MCU firmware (D19)** `mcu_fw/test_calib.py`: the firmware's settings = the Python pipeline's for 19 of 19 FORS-EMG subjects, full (4.9 min) and short (1.6 min) calibration, splits 8 and 4+4 | all identical |
+
+| 5d | **Calibration in the loop, FPGA bench in simulation** (`test_fpga_v3.py --calib`, FORS-EMG subject 6, 3 prompts, 2 chips): 90 raw frames read over the bench's SPI master, 0 lost, 24 labelled windows; the firmware (calib.c, compiled on the host) computed settings identical to the Python pipeline's; the test recording with them: 20 of 20 decisions = golden | pass (bit-exact) |
 
 ## Open items
 

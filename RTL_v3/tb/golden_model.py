@@ -978,6 +978,38 @@ ADDR_T_REST = 0x7F8
 ADDR_DECISION, ADDR_CHAIN_POS = 0x7E8, 0x7E9           # read only
 
 
+# =====================================================================================
+# Raw frame (v3 Phase 5d, DESIGN.md D18): SPI command 0x04, for calibration on the microcontroller
+# =====================================================================================
+CMD_RAW_FRAME = 0x04
+
+
+def raw_frame_len(C):
+    """Bytes the chip sends after the command byte: counter, flags, 3 strength bytes, 3 per sum, checksum."""
+    return 15 * C + 6
+
+
+def raw_frame_expected(count, flags, rest_sum, F):
+    """The raw frame bytes: counter, flags, strength sum (3 bytes, MSB first), the 5C window sums F
+    (3 bytes each, MSB first, f = 5*ch + type), checksum = sum of all bytes before it (8 bits)."""
+    body = [count & 0xFF, flags & 0xFF] + [(int(rest_sum) >> s) & 0xFF for s in (16, 8, 0)]
+    for v in F:
+        assert 0 <= int(v) < (1 << 24)
+        body += [(int(v) >> s) & 0xFF for s in (16, 8, 0)]
+    return body + [sum(body) & 0xFF]
+
+
+def raw_frame_parse(rx, C):
+    """(count, flags, rest_sum, F list, checksum ok) from the bytes after the command byte.
+    A frame that changed while it was read has an inverted checksum: ok = False, read it again."""
+    n = raw_frame_len(C)
+    b = list(rx[:n])
+    ok = (sum(b[:-1]) & 0xFF) == b[-1]
+    R = (b[2] << 16) | (b[3] << 8) | b[4]
+    F = [(b[5 + 3 * f] << 16) | (b[6 + 3 * f] << 8) | b[7 + 3 * f] for f in range(5 * C)]
+    return b[0], b[1], R, F, ok
+
+
 def board_writes(be, split, j, t_rest, rest_gate=True, m=CONFIRM_M):
     """The settings writes the microcontroller sends to board j of a chain with the given electrode
     split, as a list of (address, 32-bit value), for emg_cfg_regs (v3 Phase 3b):
