@@ -90,7 +90,7 @@ chip, 4 ms of every 50 ms) and runs method C in firmware (`mcu_fw/calib.c`, port
 | Firmware = Python pipeline (NinaPro, every subject) | **40 of 40 subjects: identical settings**, T_REST included (splits 8+4 and 4+4+4); 1,977-2,519 calibration windows, 355-453 KB stored, ~0.36 M double operations, ~0.6 s at 48 MHz (estimate) |
 | **Firmware = Python pipeline, all 59 subjects** | **59 of 59 identical** (FORS-EMG 19, NinaPro 40), reproduced on a second machine (laptop) for FORS-EMG |
 | Calibration in the loop, FPGA bench (simulation) | chips -> raw frames over SPI (90, 0 lost) -> firmware -> settings identical to the Python pipeline's -> test decisions 20 of 20 bit-exact |
-| Calibration in the loop, PYNQ-Z2 hardware | pending (`run_v3.py --calibrate`, FORS-EMG subject 6: 97.5 s of calibration EMG, 1,674 labelled windows, then the 24.5 s test: expected groups 95.9 %, confirmed 91.7 % on that slice) |
+| **Calibration in the loop, PYNQ-Z2 hardware, real time (1 MHz)** | **PASS on 1 chip (8) and 2 chips (4+4)**, FORS-EMG subject 6: 97.5 s of calibration EMG through the chips, all 1,949 raw frames read over SPI (0 lost), 1,674 labelled windows; the C firmware (run on the PYNQ's ARM) wrote settings identical to the Python pipeline's; the test recording then gave 480 of 480 decisions bit-exact (groups 95.9 %, confirmed 91.7 % on that slice). A calibration session takes 99 s: the 97.5 s of prompts, then ~1.7 s for the firmware and writing the chips |
 
 **MCU budget** (reference MCU Ambiq Apollo3 Blue: Cortex-M4F, ~6 uA/MHz vendor figure, 384 KB SRAM, 1 MB flash):
 

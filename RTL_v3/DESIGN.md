@@ -334,6 +334,8 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 
 | 5d | **Calibration in the loop, FPGA bench in simulation** (`test_fpga_v3.py --calib`, FORS-EMG subject 6, 3 prompts, 2 chips): 90 raw frames read over the bench's SPI master, 0 lost, 24 labelled windows; the firmware (calib.c, compiled on the host) computed settings identical to the Python pipeline's; the test recording with them: 20 of 20 decisions = golden | pass (bit-exact) |
 
+| 5d | **Calibration in the loop on the PYNQ-Z2** (`run_v3.py --calibrate --real`, FORS-EMG subject 6, 1 MHz): splits 8 and 4+4 PASS: 1,949 raw frames, 0 lost, 1,674 labelled windows, firmware settings = Python pipeline, 480 of 480 test decisions bit-exact. Two bench (not chip) bugs found and fixed on the way: (1) the host refilled the sample ring 2,048 samples at a time, ~0.25 s of AXI writes at 1 MHz, and missed 5 read-outs at every refill (diagnosed from the counter jumps; reproduced in simulation with full-size refills); it now refills 128 samples at a time between frame reads; (2) the calibration loop now stops at the recording's last read-out. The host also waits to see an SPI transfer busy before trusting 'done' (the ARM posts its writes); this was suspected first, was not the cause, and stays as a safeguard | pass (bit-exact on hardware) |
+
 ## Open items
 
 1. ~~One clock~~ done in Phase 3a (D7): checked against the datasheet and measured, see "The ADS1299
