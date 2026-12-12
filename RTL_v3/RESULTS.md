@@ -87,7 +87,8 @@ chip, 4 ms of every 50 ms) and runs method C in firmware (`mcu_fw/calib.c`, port
 |---|---|
 | Raw frames = golden window sums (RTL, real EMG) | 295 raw frames on 2 and 3 chips (FORS-EMG 4+4, NinaPro 4+4+4) = ChipRef bit for bit, all checksums good; a read across a new read-out or during Stage 2 is flagged (inverted checksum) |
 | Firmware = Python pipeline (FORS-EMG, every subject) | **19 of 19 subjects: identical settings** (every normalisation word, weight, bias, row, T_REST, on every chip of splits 8 and 4+4), full trial (4.9 min) and short calibration (1.6 min) |
-| Firmware = Python pipeline (NinaPro, 40 subjects) | pending (Colab: `mcu_fw/test_calib.py --ninapro`) |
+| Firmware = Python pipeline (NinaPro, every subject) | **40 of 40 subjects: identical settings**, T_REST included (splits 8+4 and 4+4+4); 1,977-2,519 calibration windows, 355-453 KB stored, ~0.36 M double operations, ~0.6 s at 48 MHz (estimate) |
+| **Firmware = Python pipeline, all 59 subjects** | **59 of 59 identical** (FORS-EMG 19, NinaPro 40), reproduced on a second machine (laptop) for FORS-EMG |
 | Calibration in the loop, FPGA bench (simulation) | chips -> raw frames over SPI (90, 0 lost) -> firmware -> settings identical to the Python pipeline's -> test decisions 20 of 20 bit-exact |
 | Calibration in the loop, PYNQ-Z2 hardware | pending (`run_v3.py --calibrate`, FORS-EMG subject 6: 97.5 s of calibration EMG, 1,674 labelled windows, then the 24.5 s test: expected groups 95.9 %, confirmed 91.7 % on that slice) |
 
@@ -180,6 +181,24 @@ One v3 chip (CMAX = 8, 13 rows), from the hierarchical utilisation report:
 * Vivado methodology: 5 "LUT drives async reset" warnings: the reset inverter after each chip's reset
   synchroniser (`rst_sync`) and the bench's reset gate. Both are driven by flip-flops and released
   synchronously by `rst_sync`, so they are harmless; in an ASIC they are the reset buffer tree.
+
+### FPGA cost of the raw read-out (Phase 5d rebuild, 12 Dec 2026)
+
+Timing met again (setup slack +72.6 ns, hold +0.021 ns at 10 MHz, 0 failing endpoints).
+
+| One chip (head) | Before 5d | With 5d | Change |
+|---|---|---|---|
+| LUTs | 3,491 | 3,600 | +109 (+3 %) |
+| Flip-flops | 3,014 | 3,038 | +24 |
+| Block RAM | 4 RAMB36 + 2 RAMB18 | 4 RAMB36 + 3 RAMB18 | +1 RAMB18 (the 40 x 24-bit raw-sum memory `u_xr`) |
+| MCU SPI block (`emg_spi_slave`) | 230 LUTs | 310 LUTs | +80 (raw frame, command 0x04) |
+
+A chip that is not the head: 3,386 LUTs, 2,902 FFs. Exact calibration support costs about 3 % of a chip;
+the classifier is unchanged. Whole bench: 12,549 LUTs (23.6 %), 13,531 FFs, 97.5 of 140 BRAM tiles (most in
+the test ring buffer and the bench's 256-byte SPI receive memory, not in the chips).
+
+The firmware check also passes on the laptop (another machine, compiler and numpy): 19 of 19 FORS-EMG
+subjects identical.
 
 ## Notes for writing
 

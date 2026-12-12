@@ -9,7 +9,8 @@ The trial has two recordings of the held-out subject:
   calibration  the prompts the user follows: FORS-EMG: the 12 gestures of the calibration trial (trial + 2),
                by default one orientation ('rest', 1.6 min, --cal-orient all for 4.9 min), the recordings
                one after the other, the first 1 s of each prompt not used (SETTLE); NinaPro: the
-               calibration repetition (the one after the test repetition), with 1 s before it
+               calibration repetition (the one after the test repetition) of the 10 movements used, each
+               movement with the rest after it, one after the other, the first 1 s of each not used
   test         the same test slice as the case file (make_fpga_trial.py), run after the calibration
 and everything the microcontroller has before the session: the general model (made offline from the other
 subjects) for the chips while calibrating, and the calibration pack for the firmware (k, class counts,
@@ -130,10 +131,21 @@ def ninapro(a):
     test_rep = int(case["meta"]["test_rep"])
     cal = f.reps[(f.reps.index(test_rep) + 1) % len(f.reps)]
     codes, lab, rep = NC.load_session(D.files[a.subject])
-    on = np.flatnonzero(rep == cal)
-    s0, s1 = max(on[0] - 1000, 0), on[-1] + 1
-    labels = np.where(rep[s0:s1] == cal, lab[s0:s1], -1)
-    cal_codes = codes[s0:s1]
+    # NinaPro records each movement's repetitions back to back, so the calibration repetition is one piece
+    # per movement (the movement and the rest after it). The prompts are those pieces of the 10 movements
+    # used, one after the other; the first 1 s after each join is not used (SETTLE), as for FORS-EMG.
+    on = np.concatenate([[False], rep == cal, [False]]).astype(np.int8)
+    starts, ends = np.flatnonzero(np.diff(on) == 1), np.flatnonzero(np.diff(on) == -1)
+    pc, pl = [], []
+    for s0, s1 in zip(starts, ends):
+        moving = lab[s0:s1][lab[s0:s1] != GM.REST]
+        if not np.any(moving >= 0):                             # a movement the chip's model does not use
+            continue
+        l_ = lab[s0:s1].copy()
+        l_[:SETTLE] = -1
+        pc.append(codes[s0:s1])
+        pl.append(l_)
+    cal_codes, labels = np.vstack(pc), np.concatenate(pl)
     if a.cal_seconds:
         cal_codes, labels = cal_codes[:int(a.cal_seconds * 1000)], labels[:int(a.cal_seconds * 1000)]
     share = a.share if a.share is not None else 0.8

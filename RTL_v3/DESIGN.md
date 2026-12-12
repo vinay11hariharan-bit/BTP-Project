@@ -283,8 +283,8 @@ class counts, class sums and the class-summed second moments (D x D): 17 KB for 
 multiply-adds per window: ~0.25-0.4 s on a Cortex-M4F at 48 MHz with software doubles (estimate, 60 cycles
 per double operation; to be measured on the board).
 
-Checks: the firmware's settings are identical to the Python pipeline's for every FORS-EMG subject (19 of
-19, full and short calibration; `mcu_fw/test_calib.py`); NinaPro in Colab. On the FPGA bench the PYNQ's ARM
+Checks: the firmware's settings are identical to the Python pipeline's for every subject: FORS-EMG 19 of
+19 (full and short calibration) and NinaPro 40 of 40, T_REST included (`mcu_fw/test_calib.py`). On the FPGA bench the PYNQ's ARM
 runs the same C code (compiled there) on the chips' raw frames ("calibration in the loop",
 `run_v3.py --calibrate`).
 
