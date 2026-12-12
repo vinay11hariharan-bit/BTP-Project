@@ -54,10 +54,14 @@ class AxiLite:
         dut.s_axi_awprot.value = dut.s_axi_arprot.value = 0
         dut.s_axi_wstrb.value = 0xF
         self.n = 0
+        self.posted = os.environ.get("EMG_POSTED", "1") == "1"   # posted writes, as the PYNQ's ARM does
 
     async def write(self, addr, value):
         d = self.d
         await FallingEdge(self.clk)
+        if self.posted:                                   # the previous write's response may still be pending
+            while int(d.s_axi_bvalid.value):
+                await FallingEdge(self.clk)
         d.s_axi_awaddr.value, d.s_axi_awvalid.value = addr, 1
         d.s_axi_wdata.value, d.s_axi_wvalid.value = int(value) & 0xFFFFFFFF, 1
         d.s_axi_bready.value = 1
@@ -72,12 +76,14 @@ class AxiLite:
                 d.s_axi_awvalid.value = 0
             if w:
                 d.s_axi_wvalid.value = 0
+        self.n += 1
+        if self.posted:                                   # like the Zynq: the CPU goes on at once (bready stays 1)
+            return
         while not int(d.s_axi_bvalid.value):
             await FallingEdge(self.clk)
         await RisingEdge(self.clk)
         await FallingEdge(self.clk)
         d.s_axi_bready.value = 0
-        self.n += 1
 
     async def read(self, addr):
         d = self.d
@@ -132,6 +138,7 @@ async def calib_v3(dut):
     """Phase 5d: calibration in the loop through the whole FPGA design."""
     bus = await start(dut)
     bench = H.Bench(bus, log=dut._log.info)
+    bench.race_safe = os.environ.get("EMG_RACE_SAFE", "1") == "1"
     trial = dict(np.load(os.environ["EMG_CALIB"]))
     fw = CF.firmware(trial)
 
@@ -214,7 +221,7 @@ if __name__ == "__main__":
     runner.build(sources=srcs, hdl_toplevel="emg_axi_v3", build_dir=build, always=True, timescale=("1ns", "1ps"),
                  parameters={"RING_LOG2": RING_LOG2_SIM})
     env = {"EMG_CALIB" if calib else "EMG_CASE": str(case), "EMG_SPLITS": splits}
-    for k in ("EMG_SECONDS", "EMG_CONTROL"):
+    for k in ("EMG_SECONDS", "EMG_CONTROL", "EMG_POSTED", "EMG_RACE_SAFE"):
         if os.environ.get(k):
             env[k] = os.environ[k]
     results = runner.test(hdl_toplevel="emg_axi_v3", test_module="test_fpga_v3", test_dir=Path(__file__).parent,

@@ -78,11 +78,11 @@ dbg -netnet 10
 module new emg_imp -nosplit
 #  * Current module is emg_imp 
 show
-# Starting Split Pages                                                   70.42
-# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   70.42
-# End of Split Pages                                                     70.42
-# Generating  Page 1:    0 Comps,    0 Nets                              70.42
-# End of Generating  Page 1                                              70.42
+# Starting Split Pages                                                   74.50
+# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   74.50
+# End of Split Pages                                                     74.50
+# Generating  Page 1:    0 Comps,    0 Nets                              74.50
+# End of Generating  Page 1                                              74.50
 scrollpos 25 40
 selection -ignore {}
 selection
@@ -187,11 +187,11 @@ module new emg_imp {} -nosplit
 levelinfo -pg 1 0 10
 pagesize -pg 1 -db -bbox -sgen 0 0 10 10
 show
-# Starting Split Pages                                                   70.94
-# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   70.94
-# End of Split Pages                                                     70.94
-# Generating  Page 1:    0 Comps,    0 Nets                              70.94
-# End of Generating  Page 1                                              70.94
+# Starting Split Pages                                                   75.01
+# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   75.01
+# End of Split Pages                                                     75.01
+# Generating  Page 1:    0 Comps,    0 Nets                              75.01
+# End of Generating  Page 1                                              75.01
 scrollpos -537 -139
 scrollpos 25 40
 restore -log_finit
@@ -235,11 +235,11 @@ search -exists portBus *
 search -exists cgraphic *
 #R 0
 show
-# Starting Split Pages                                                   70.94
-# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   70.94
-# End of Split Pages                                                     70.94
-# Generating  Page 1:    0 Comps,    0 Nets                              70.94
-# End of Generating  Page 1                                              70.94
+# Starting Split Pages                                                   75.08
+# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   75.08
+# End of Split Pages                                                     75.08
+# Generating  Page 1:    0 Comps,    0 Nets                              75.08
+# End of Generating  Page 1                                              75.08
 scrollpos -537 -139
 selection -ignore {}
 selection
@@ -260,11 +260,11 @@ increment
 levelinfo -pg 1 0 10
 pagesize -pg 1 -db -bbox -sgen 0 0 10 10
 show
-# Starting Split Pages                                                   70.94
-# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   70.94
-# End of Split Pages                                                     70.94
-# Generating  Page 1:    0 Comps,    0 Nets                              70.94
-# End of Generating  Page 1                                              70.94
+# Starting Split Pages                                                   75.08
+# NoSplit 0 Comps, 0 Nets 0 NetBundles                                   75.08
+# End of Split Pages                                                     75.08
+# Generating  Page 1:    0 Comps,    0 Nets                              75.08
+# End of Generating  Page 1                                              75.08
 fullfit
 zoom
 #R 0.8
@@ -631,64 +631,6 @@ search -exists portBus *
 search -exists cgraphic *
 #R 0
 #CMD bind -delete_all
-pagesize
-#R 0 0
-page
-#R 1
-search -exists inst *
-#R 0
-search -exists port *
-#R 0
-search -exists portBus *
-#R 0
-search -exists cgraphic *
-#R 0
-pagesize
-#R 0 0
-page
-#R 1
-page
-#R 1
-search -exists inst *
-#R 0
-search -exists port *
-#R 0
-search -exists portBus *
-#R 0
-search -exists cgraphic *
-#R 0
-page
-#R 1
-page
-#R 1
-search -exists inst *
-#R 0
-search -exists port *
-#R 0
-search -exists portBus *
-#R 0
-search -exists cgraphic *
-#R 0
-page
-#R 1
-search -exists inst *
-#R 0
-search -exists port *
-#R 0
-search -exists portBus *
-#R 0
-search -exists cgraphic *
-#R 0
-pagesize
-#R 0 0
-search -exists inst *
-#R 0
-search -exists port *
-#R 0
-search -exists portBus *
-#R 0
-search -exists cgraphic *
-#R 0
 search -exists inst *
 #R 0
 search -exists port *
@@ -698,6 +640,64 @@ search -exists portBus *
 search -exists cgraphic *
 #R 0
 #CMD bind -delete_all
+pagesize
+#R 0 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+page
+#R 1
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
+pagesize
+#R 0 0
+search -exists inst *
+#R 0
+search -exists port *
+#R 0
+search -exists portBus *
+#R 0
+search -exists cgraphic *
+#R 0
 search -exists inst *
 #R 0
 search -exists port *
@@ -1020,22 +1020,22 @@ state -mode
 search -curpage -exact inst ps7_axi_periph
 #ERR search: no current page
 show
-# Starting Split Pages                                                   80.22
-# NoSplit 6 Comps, 7 Nets 0 NetBundles                                   80.22
-# End of Split Pages                                                     80.22
-# Generating  Page 1:    6 Comps,    7 Nets                              80.22
-# End of Generating  Page 1                                              80.22
+# Starting Split Pages                                                   83.59
+# NoSplit 6 Comps, 7 Nets 0 NetBundles                                   83.59
+# End of Split Pages                                                     83.59
+# Generating  Page 1:    6 Comps,    7 Nets                              83.59
+# End of Generating  Page 1                                              83.59
 scrollpos -110 4
 increment
 #CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
 levelinfo -pg 1 0 10
 pagesize -pg 1 -db -bbox -sgen 0 0 10 10
 show
-# Starting Split Pages                                                   80.22
-# NoSplit 6 Comps, 7 Nets 0 NetBundles                                   80.22
-# End of Split Pages                                                     80.22
-# Generating  Page 1:    6 Comps,    7 Nets                              80.22
-# End of Generating  Page 1                                              80.22
+# Starting Split Pages                                                   83.59
+# NoSplit 6 Comps, 7 Nets 0 NetBundles                                   83.59
+# End of Split Pages                                                     83.59
+# Generating  Page 1:    6 Comps,    7 Nets                              83.59
+# End of Generating  Page 1                                              83.59
 selection -ignore {}
 selection
 highlight {}
@@ -1084,11 +1084,11 @@ levelinfo -pg 1 0 10
 pagesize -pg 1 -db -bbox -sgen 0 0 10 10
 preplace -clearpre_nets
 show
-# Starting Split Pages                                                   80.22
-# NoSplit 6 Comps, 7 Nets 0 NetBundles                                   80.22
-# End of Split Pages                                                     80.22
-# Generating  Page 1:    6 Comps,    7 Nets                              80.22
-# End of Generating  Page 1                                              80.22
+# Starting Split Pages                                                   83.59
+# NoSplit 6 Comps, 7 Nets 0 NetBundles                                   83.59
+# End of Split Pages                                                     83.59
+# Generating  Page 1:    6 Comps,    7 Nets                              83.59
+# End of Generating  Page 1                                              83.59
 search -exists inst *
 #R 1
 search pin * *
@@ -1796,11 +1796,11 @@ state -mode
 search -curpage -exact inst ps7_axi_periph
 #ERR search: no current page
 show
-# Starting Split Pages                                                   84.41
-# NoSplit 7 Comps, 8 Nets 0 NetBundles                                   84.41
-# End of Split Pages                                                     84.41
-# Generating Regions for Page 1:    7 Comps,    8 Nets                   84.41
-# End of Generating Regions for Page 1                                   84.42
+# Starting Split Pages                                                   87.28
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                   87.28
+# End of Split Pages                                                     87.28
+# Generating Regions for Page 1:    7 Comps,    8 Nets                   87.28
+# End of Generating Regions for Page 1                                   87.28
 scrollpos -110 4
 increment
 #CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
@@ -1820,11 +1820,11 @@ preplace netloc ps7_axi_periph_M00_AXI 1 2 1 N 120
 levelinfo -pg 1 0 220 580 850 990
 pagesize -pg 1 -db -bbox -sgen 0 0 1100 390
 show
-# Starting Split Pages                                                   84.42
-# NoSplit 7 Comps, 8 Nets 0 NetBundles                                   84.42
-# End of Split Pages                                                     84.42
-# Generating Regions for Page 1:    7 Comps,    8 Nets                   84.42
-# End of Generating Regions for Page 1                                   84.42
+# Starting Split Pages                                                   87.28
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                   87.28
+# End of Split Pages                                                     87.28
+# Generating Regions for Page 1:    7 Comps,    8 Nets                   87.28
+# End of Generating Regions for Page 1                                   87.28
 selection -ignore {}
 selection
 highlight {}
@@ -1891,11 +1891,11 @@ levelinfo -pg 1 0 220 580 850 990
 pagesize -pg 1 -db -bbox -sgen 0 0 1100 390
 preplace -clearpre_nets
 show
-# Starting Split Pages                                                   84.44
-# NoSplit 7 Comps, 8 Nets 0 NetBundles                                   84.44
-# End of Split Pages                                                     84.44
-# Generating Regions for Page 1:    7 Comps,    8 Nets                   84.44
-# End of Generating Regions for Page 1                                   84.44
+# Starting Split Pages                                                   87.28
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                   87.28
+# End of Split Pages                                                     87.28
+# Generating Regions for Page 1:    7 Comps,    8 Nets                   87.28
+# End of Generating Regions for Page 1                                   87.28
 search -exists inst *
 #R 1
 search pin * *
@@ -2599,11 +2599,11 @@ state -mode
 search -curpage -exact inst ps7_axi_periph
 #ERR search: no current page
 show
-# Starting Split Pages                                                  111.01
-# NoSplit 7 Comps, 8 Nets 0 NetBundles                                  111.01
-# End of Split Pages                                                    111.01
-# Generating Regions for Page 1:    7 Comps,    8 Nets                  111.01
-# End of Generating Regions for Page 1                                  111.01
+# Starting Split Pages                                                  122.53
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                  122.53
+# End of Split Pages                                                    122.53
+# Generating Regions for Page 1:    7 Comps,    8 Nets                  122.53
+# End of Generating Regions for Page 1                                  122.53
 scrollpos -110 4
 increment
 #CMD grestore -string #\ #\ String\ gsaved\ with\ Nlview\ 7.8.0\ 2024-04-26\ e18
@@ -2625,11 +2625,11 @@ preplace netloc ps7_axi_periph_M00_AXI 1 2 1 N 120
 levelinfo -pg 1 0 220 580 850 990
 pagesize -pg 1 -db -bbox -sgen 0 0 1100 390
 show
-# Starting Split Pages                                                  111.01
-# NoSplit 7 Comps, 8 Nets 0 NetBundles                                  111.01
-# End of Split Pages                                                    111.01
-# Generating Regions for Page 1:    7 Comps,    8 Nets                  111.01
-# End of Generating Regions for Page 1                                  111.01
+# Starting Split Pages                                                  122.53
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                  122.53
+# End of Split Pages                                                    122.53
+# Generating Regions for Page 1:    7 Comps,    8 Nets                  122.53
+# End of Generating Regions for Page 1                                  122.53
 selection -ignore {}
 selection
 highlight {}
@@ -2698,11 +2698,11 @@ levelinfo -pg 1 0 220 580 850 990
 pagesize -pg 1 -db -bbox -sgen 0 0 1100 390
 preplace -clearpre_nets
 show
-# Starting Split Pages                                                  111.01
-# NoSplit 7 Comps, 8 Nets 0 NetBundles                                  111.01
-# End of Split Pages                                                    111.01
-# Generating Regions for Page 1:    7 Comps,    8 Nets                  111.01
-# End of Generating Regions for Page 1                                  111.01
+# Starting Split Pages                                                  122.53
+# NoSplit 7 Comps, 8 Nets 0 NetBundles                                  122.53
+# End of Split Pages                                                    122.53
+# Generating Regions for Page 1:    7 Comps,    8 Nets                  122.53
+# End of Generating Regions for Page 1                                  122.53
 search -exists inst *
 #R 1
 search pin * *

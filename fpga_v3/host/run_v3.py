@@ -112,6 +112,12 @@ async def main():
                     all_ok &= ok
                     print(line)
                     log.write(time.strftime("%Y-%m-%d %H:%M ") + line + "\n")
+                    if not ok:
+                        for d in H.calib_diagnose(trial, split, c):
+                            print(d)
+                            log.write(d + "\n")
+                        np.savez_compressed(f"capture_{Path(path).stem}_{s}.npz", F=c["F"], R=c["R"],
+                                            counters=np.array(c["counters"]), readouts=np.array(c["readouts"]))
                     continue
                 if a.control:
                     bad, row = H.control_trial(trial, split)

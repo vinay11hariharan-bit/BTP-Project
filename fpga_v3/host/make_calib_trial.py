@@ -92,7 +92,8 @@ def assemble(case, splits, cal_codes, cal_labels, k, gen, general, share, rule, 
                  pack_Gs=np.asarray(gen[1], np.float64), pack_GQ=np.asarray(gen[2], np.float64).sum(0),
                  pack_share=share, pack_rule=rule, pack_nel=n_el, pack_window=CFG.window_samples,
                  pack_group_of=np.asarray(GM.GROUP_OF, np.int8),
-                 cal_windows=int((y >= 0).sum()), cal_t_rest=int(t_rest))
+                 cal_windows=int((y >= 0).sum()), cal_t_rest=int(t_rest),
+                 cal_F=F.astype(np.int32), cal_R=R.astype(np.int32))          # golden, for diagnostics
     return trial
 
 

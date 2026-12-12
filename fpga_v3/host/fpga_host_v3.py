@@ -33,6 +33,7 @@ class Bench:
     def __init__(self, bus, log=print):
         self.bus = bus
         self.log = log
+        self.race_safe = True             # False only to show the posted-write race in simulation
 
     # ------------------------------------------------------------------ SPI, as the microcontroller
     async def spi(self, board, tx):
@@ -44,13 +45,23 @@ class Bench:
         for i in range(4):
             await self.bus.write(TX + 4 * i, (b[4 * i] << 24) | (b[4 * i + 1] << 16) | (b[4 * i + 2] << 8) | b[4 * i + 3])
         await self.bus.write(SPI, len(tx) | (board << 8) | (1 << 16))
-        while (await self.bus.read(SPI)) & 1:
-            pass
+        await self._wait_transfer()
         rx = []
         for i in range(4):
             v = await self.bus.read(RX + 4 * i)
             rx += [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF]
         return rx[:len(tx)]
+
+    async def _wait_transfer(self):
+        """Wait for the transfer just started to finish. The PYNQ's ARM posts its writes: the read that
+        follows the start can reach the bench before the start does and see 'not busy', and the receive
+        memory would still hold the previous transfer. So first see busy (the start has arrived), then not
+        busy. A transfer is at least ~230 clocks; 64 reads cover it if busy is missed."""
+        for _ in range(64 if self.race_safe else 0):
+            if (await self.bus.read(SPI)) & 1:
+                break
+        while (await self.bus.read(SPI)) & 1:
+            pass
 
     async def spi_long(self, board, tx, n):
         """One SPI transfer of n bytes (up to 255): tx's bytes first, then 0s; all n bytes received."""
@@ -61,8 +72,7 @@ class Bench:
         for i in range(4):
             await self.bus.write(TX + 4 * i, (b[4 * i] << 24) | (b[4 * i + 1] << 16) | (b[4 * i + 2] << 8) | b[4 * i + 3])
         await self.bus.write(SPI, n | (board << 8) | (1 << 16))
-        while (await self.bus.read(SPI)) & 1:
-            pass
+        await self._wait_transfer()
         rx = []
         for i in range((n + 3) // 4):
             v = await self.bus.read(RXMEM + 4 * i)
@@ -212,6 +222,7 @@ class Bench:
             await self.cfg_write(j, 0x7F1, 1)
         full = (1 << nb) - 1
         frames, bad, n_ro_target = [], 0, T // B_LEN
+        events = []                                               # (frames so far, idx, counters, checksums ok)
         quiet, quiet_max = 0, (400 if poll is not None else 20000)  # polls with no new frame after the end
         while True:
             idx = await self.bus.read(IDX)
@@ -225,10 +236,13 @@ class Bench:
                     await self.bus.write(CTRL, 1 | (nb << 1) | last)
             if ((await self.bus.read(DRDY)) & full) == full:     # every chip published a read-out
                 got = [await self.raw_frame(j, c) for j, c in enumerate(split)]
-                if all(g[4] for g in got) and len({g[0] for g in got}) == 1:
+                if frames and all(g[0] == frames[-1][0] for g in got):
+                    events.append((len(frames), idx, [g[0] for g in got], "stale (same counter): not used"))
+                elif all(g[4] for g in got) and len({g[0] for g in got}) == 1:
                     frames.append((got[0][0], sum(g[2] for g in got), sum((g[3] for g in got), [])))
                 else:
                     bad += 1                                      # a frame changed during the read: lost
+                    events.append((len(frames), idx, [g[0] for g in got], [g[4] for g in got]))
                 quiet = 0
             st = await self.bus.read(STATUS)
             if st & STATUS_UNDERRUN:
@@ -253,7 +267,38 @@ class Bench:
         y = [int(lab_all[r]) for r in r_of]
         writes = firmware(np.array(F, np.int64), np.array(R, np.int64), np.array(y, np.int64), split)
         return dict(frames=len(frames), lost=bad, readouts=r_of, labels=y, writes=writes,
-                    underrun=bool(st & STATUS_UNDERRUN), F=np.array(F, np.int64), R=np.array(R, np.int64))
+                    underrun=bool(st & STATUS_UNDERRUN), F=np.array(F, np.int64), R=np.array(R, np.int64),
+                    counters=[f[0] for f in frames], events=events)
+
+
+def calib_diagnose(trial, split, c):
+    """Why a calibration in the loop failed: lines of text (counters, sums against the golden ones, labels,
+    settings)."""
+    name = "+".join(map(str, split))
+    out = []
+    cn = c["counters"]
+    jumps = [(i, cn[i - 1], cn[i]) for i in range(1, len(cn)) if cn[i] != (cn[i - 1] + 1) & 0xFF]
+    out.append(f"  counters: {len(cn)} frames, {len(jumps)} jumps (counter not +1): {jumps[:12]}")
+    out.append(f"  lost reads (frames so far, idx, counters, checksums ok): {c['events'][:8]}")
+    out.append(f"  underrun {c['underrun']}; read-out numbers {min(c['readouts'], default=-1)}..{max(c['readouts'], default=-1)}")
+    if "cal_F" in trial:
+        gF, gR = trial["cal_F"], trial["cal_R"]
+        bad = [k for k, r in enumerate(c["readouts"]) if r >= len(gF) or not np.array_equal(c["F"][k], gF[r])
+               or c["R"][k] != gR[r]]
+        out.append(f"  frames whose sums differ from the golden read-out of their number: {len(bad)} of {len(cn)}")
+        for k in bad[:6]:
+            r = c["readouts"][k]
+            shift = [d for d in range(-300, 301) if 0 <= r + d < len(gF) and np.array_equal(c["F"][k], gF[r + d])]
+            out.append(f"    frame {k} (counter {cn[k]}, read-out {r}): matches golden read-out(s) at shift {shift[:4]}")
+        want = set(np.flatnonzero(window_labels(trial["cal_labels"], len(gF)) >= 0).tolist())
+        got = {r for r, l in zip(c["readouts"], c["labels"]) if l >= 0}
+        miss = sorted(want - got)
+        out.append(f"  labelled windows: {len(got)} read, {len(want)} in the trial, {len(miss)} not read: {miss[:10]} ... {miss[-5:]}")
+    for j in range(len(split)):
+        e, w = trial[f"cal_expected_{name}_{j}"], c["writes"][j]
+        nd = int(np.sum(np.any(e != w, 1))) if e.shape == w.shape else -1
+        out.append(f"  board {j}: {nd} of {len(e)} settings differ from the expected ones")
+    return out
 
 
 def calib_test_trial(trial, split, writes):
