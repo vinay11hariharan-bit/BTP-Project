@@ -40,7 +40,7 @@ import fpga_host_v3 as H                                          # noqa: E402
 import make_fpga_trial as MT                                      # noqa: E402
 import calib_fw as CF                                             # noqa: E402
 
-RING_LOG2_SIM = 8
+RING_LOG2_SIM = int(os.environ.get("EMG_RING_LOG2", 8))
 
 
 class AxiLite:
@@ -110,8 +110,9 @@ class AxiLite:
     async def write_block(self, addr, words):
         """The ring buffer's 16-word rows carry 12 used words; the 4 padding words are skipped here (on the
         PYNQ the whole block is one fast memory copy)."""
+        full = os.environ.get("EMG_FULL_BLOCK") == "1"            # all 16 words per sample, as the PYNQ writes
         for i, v in enumerate(words):
-            if (i % 16) < 12:
+            if full or (i % 16) < 12:
                 await self.write(addr + 4 * i, int(v))
 
 
@@ -139,6 +140,7 @@ async def calib_v3(dut):
     bus = await start(dut)
     bench = H.Bench(bus, log=dut._log.info)
     bench.race_safe = os.environ.get("EMG_RACE_SAFE", "1") == "1"
+    bench.refill_chunk = int(os.environ.get("EMG_REFILL_CHUNK", 128))
     trial = dict(np.load(os.environ["EMG_CALIB"]))
     fw = CF.firmware(trial)
 
@@ -221,7 +223,8 @@ if __name__ == "__main__":
     runner.build(sources=srcs, hdl_toplevel="emg_axi_v3", build_dir=build, always=True, timescale=("1ns", "1ps"),
                  parameters={"RING_LOG2": RING_LOG2_SIM})
     env = {"EMG_CALIB" if calib else "EMG_CASE": str(case), "EMG_SPLITS": splits}
-    for k in ("EMG_SECONDS", "EMG_CONTROL", "EMG_POSTED", "EMG_RACE_SAFE"):
+    for k in ("EMG_SECONDS", "EMG_CONTROL", "EMG_POSTED", "EMG_RACE_SAFE", "EMG_RING_LOG2", "EMG_REFILL_CHUNK",
+              "EMG_FULL_BLOCK"):
         if os.environ.get(k):
             env[k] = os.environ[k]
     results = runner.test(hdl_toplevel="emg_axi_v3", test_module="test_fpga_v3", test_dir=Path(__file__).parent,

@@ -34,6 +34,7 @@ class Bench:
         self.bus = bus
         self.log = log
         self.race_safe = True             # False only to show the posted-write race in simulation
+        self.refill_chunk = 128           # samples per ring refill step during calibration (see calibrate)
 
     # ------------------------------------------------------------------ SPI, as the microcontroller
     async def spi(self, board, tx):
@@ -224,10 +225,13 @@ class Bench:
         frames, bad, n_ro_target = [], 0, T // B_LEN
         events = []                                               # (frames so far, idx, counters, checksums ok)
         quiet, quiet_max = 0, (400 if poll is not None else 20000)  # polls with no new frame after the end
+        r_last = -1                                               # the read-out number of the last frame read
         while True:
             idx = await self.bus.read(IDX)
             if written < T and written - idx < ring // 2:
-                n = min(T - written, ring - (written - idx))
+                # a small piece at a time: a big refill takes the PYNQ ~0.25 s at 1 MHz and read-outs (every
+                # 50 ms) would be missed; 128 samples take ~16 ms, then the read-outs are checked again
+                n = min(T - written, ring - (written - idx), self.refill_chunk)
                 await self.write_samples(words, written, n, ring)
                 written += n
                 await self.bus.write(AVAIL, written)
@@ -240,6 +244,9 @@ class Bench:
                     events.append((len(frames), idx, [g[0] for g in got], "stale (same counter): not used"))
                 elif all(g[4] for g in got) and len({g[0] for g in got}) == 1:
                     frames.append((got[0][0], sum(g[2] for g in got), sum((g[3] for g in got), [])))
+                    r_last += 1
+                    while (r_last & 0xFF) != got[0][0]:
+                        r_last += 1
                 else:
                     bad += 1                                      # a frame changed during the read: lost
                     events.append((len(frames), idx, [g[0] for g in got], [g[4] for g in got]))
@@ -249,7 +256,7 @@ class Bench:
                 break
             if st & STATUS_DONE:
                 quiet += 1
-                if len(frames) + bad >= n_ro_target or quiet > quiet_max:   # every read-out of the recording
+                if r_last >= n_ro_target - 1 or quiet > quiet_max:  # the recording's last read-out is in
                     break
             if poll is not None:
                 await poll()
