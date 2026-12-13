@@ -408,6 +408,8 @@ def gates(D, share):
 # windows) and M of confirm-M (setting 0x7E3). Hysteresis towards Rest (M_rest > M) was measured on
 # 7 Dec 2026 and rejected: each point of dropout it removed cost ~2.5 points of false activation.
 CONFIGS = [(g, m) for g in ("off", "team", "mean*0.5") for m in (4, 6, 8)]
+# --confirm-sweep (13 Dec 2026): the latency side of confirm-M, M = 1 (no confirmation) .. 6, gate on and off
+CONFIGS_SWEEP = [(g, m) for g in ("team", "off") for m in (1, 2, 3, 4, 6)]
 RELEASE = 10                                   # read-outs (0.5 s) after a movement ends: the output may still
                                                # show the gesture while the user relaxes; not counted as false
 
@@ -435,9 +437,10 @@ def segments(lab_end, rep_end):
     return [(a, b, int(lab_end[a]), int(rep_end[a])) for a, b in zip(starts, ends)]
 
 
-def rest_study(D, share):
+def rest_study(D, share, sweep=False):
+    CONFIGS = CONFIGS_SWEEP if sweep else globals()["CONFIGS"]
     users = sorted(D.files)
-    keys = ("dropout", "missed", "latency", "false", "correct", "held")
+    keys = ("dropout", "missed", "latency", "false", "correct", "held", "lat_ok", "switches")
     res = {c: {k: [] for k in keys} for c in CONFIGS}
     for u in users:
         f = Fold(D, u)
@@ -456,14 +459,22 @@ def rest_study(D, share):
                 T = t_rule(gate, m["Rr"], m["Rg"])
                 grp = GM.GROUP_OF[np.where(R < T, GM.REST, p0)]
                 c = confirm_hyst(grp, M, M)                            # exactly the chip's confirm-M
-                drop, miss, lat, fals, corr = [], [], [], [], []
+                drop, miss, lat, fals, corr, lat_ok = [], [], [], [], [], []
+                n_sw, t_held = 0, 0                                    # output changes inside held periods
                 held_ok, held_n = 0, 0                                 # slides' format: groups, confirmed,
                                                                        # once held (0.5 s into a movement or a rest)
                 for a, b, lb, rp in segs:
                     if rp != t or lb < 0:
                         continue
                     cs = c[a:b]
+                    if b - a > RELEASE:                                # spurious switches: changes of the output
+                        h = cs[RELEASE:]                               # while one gesture or rest is held
+                        n_sw += int(np.sum(h[1:] != h[:-1]))
+                        t_held += len(h) * B / 1000
                     if lb != GM.REST:                                  # a held gesture
+                        ok = np.flatnonzero(cs == GM.GROUP_OF[lb])
+                        if len(ok):
+                            lat_ok.append(ok[0] * B)                   # ms to the first CORRECT group
                         active = np.flatnonzero((cs != GM.REST_GROUP) & (cs != GM.GROUP_NONE))
                         if len(active) == 0:
                             miss.append(1)
@@ -486,11 +497,14 @@ def rest_study(D, share):
                 pr["false"].append(100 * np.mean(fals) if fals else 0)
                 pr["correct"].append(100 * np.mean(corr) if corr else 0)
                 pr["held"].append(100 * held_ok / held_n if held_n else 0)
+                pr["lat_ok"].append(np.median(lat_ok) if lat_ok else np.nan)
+                pr["switches"].append(n_sw / t_held if t_held else 0)
         for cfg in CONFIGS:
             for k in keys:
                 res[cfg][k].append(np.nanmean(per[cfg][k]))
+        show = (("team", 1), ("team", 3), ("team", 4)) if sweep else (("off", 4), ("team", 4), ("off", 8))
         print(f"user {u:2d}: " + "  ".join(f"{g}/M{M}: drop {res[(g, M)]['dropout'][-1]:4.1f} false {res[(g, M)]['false'][-1]:4.1f}"
-                                         for g, M in (("off", 4), ("team", 4), ("off", 8))), flush=True)
+                                         for g, M in show), flush=True)
     ci = lambda x: 1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x))) if len(x) > 1 else 0.0
     print(f"\n{len(users)} subjects, method C (share {share}); measured on the test repetitions (all rotations), at "
           f"the CONFIRMED output (confirm-M on the group, exactly as the chip):")
@@ -500,17 +514,22 @@ def rest_study(D, share):
     print(f"  false activation= time a gesture group is shown during rest ({RELEASE * B} ms release excluded)")
     print("  correct group   = time the output shows the RIGHT group during a held gesture (onset included)")
     print("  held accuracy   = the slides' format: the output's group is right, gestures and rest, from 0.5 s into each")
-    print(f"{'gate':>9s} {'M':>3s} {'dropout':>14s} {'missed':>14s} {'latency':>10s} {'false act.':>14s} {'correct grp':>14s} {'held acc.':>14s}")
+    print("  correct latency = movement start -> first CORRECT group on the output (median, ms)")
+    print(f"  switches        = changes of the output per second while one gesture or rest is held ({RELEASE * B} ms in)")
+    print(f"{'gate':>9s} {'M':>3s} {'dropout':>14s} {'missed':>14s} {'latency':>10s} {'false act.':>14s} {'correct grp':>14s} "
+          f"{'held acc.':>14s} {'corr. lat':>10s} {'switches/s':>11s}")
     for cfg in CONFIGS:
         z = res[cfg]
         print(f"{cfg[0]:>9s} {cfg[1]:3d} {np.mean(z['dropout']):7.2f}% +/-{ci(z['dropout']):4.2f} "
               f"{np.mean(z['missed']):7.2f}% +/-{ci(z['missed']):4.2f} {np.nanmean(z['latency']):7.0f} ms "
               f"{np.mean(z['false']):7.2f}% +/-{ci(z['false']):4.2f} {np.mean(z['correct']):7.2f}% +/-{ci(z['correct']):4.2f} "
-              f"{np.mean(z['held']):7.2f}% +/-{ci(z['held']):4.2f}"
+              f"{np.mean(z['held']):7.2f}% +/-{ci(z['held']):4.2f} {np.nanmean(z['lat_ok']):7.0f} ms "
+              f"{np.mean(z['switches']):8.2f}"
               + ("   <- D17" if cfg == ("team", GM.CONFIRM_M) else ""))
     out = {f"{g}/M{M}": {k: [float(np.nanmean(v)), float(ci(v))] for k, v in res[(g, M)].items()} for g, M in CONFIGS}
-    Path("rest_v3.json").write_text(json.dumps(dict(share=share, results=out), indent=1))
-    print("saved rest_v3.json")
+    name = "rest_v3_confirm.json" if sweep else "rest_v3.json"
+    Path(name).write_text(json.dumps(dict(share=share, results=out), indent=1))
+    print(f"saved {name}")
 
 
 # ------------------------------------------------------------------ the simulation case
@@ -562,6 +581,8 @@ def main():
     ap.add_argument("--share", type=float, default=None)
     ap.add_argument("--gates", action="store_true")
     ap.add_argument("--rest", action="store_true")
+    ap.add_argument("--confirm-sweep", action="store_true",
+                    help="with --rest: confirm-M for M = 1, 2, 3, 4, 6 (latency, false activation, switches per second)")
     ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
@@ -576,7 +597,7 @@ def main():
     if a.gates:
         gates(D, share)
     if a.rest:
-        rest_study(D, share)
+        rest_study(D, share, a.confirm_sweep)
     if a.test is not None:
         gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
         print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))
