@@ -532,6 +532,159 @@ def rest_study(D, share, sweep=False):
     print(f"saved {name}")
 
 
+# ------------------------------------------------------------------ window study (13 Dec 2026)
+# Window length (B x N samples) and step (B) are chip settings (B 2-100, N 1-4: 0x7F5, 0x7F6); the model must be
+# re-made for each window. For every (window, step) below, the whole LOSO pipeline is re-run (filter output
+# from the cache, windows, general model, method C, the team's T_REST rule) and the decision stream is
+# post-processed with confirm-M (the chip) or a majority vote over the last K decisions (a candidate change).
+WINDOW_CONFIGS = [(25, 4), (50, 2), (30, 4), (50, 3), (38, 4), (50, 4), (63, 4), (75, 4), (100, 3)]
+POST = [("M", m) for m in (1, 2, 3, 4, 6)] + [("vote", k) for k in (3, 5, 7)]
+REF = ("150/50", "M4")                       # today: B 50, N 3, confirm-4 (D17)
+
+
+def set_window(Bv, Nv, D=None):
+    """Use banks of Bv samples, windows of Nv banks, everywhere in this module (and drop cached windows)."""
+    global B, N, WIN, CFG_FEAT, RELEASE
+    B, N, WIN = Bv, Nv, Bv * Nv
+    CFG_FEAT = GM.make_config("target", dead_rule="none", bank_len=Bv, n_banks=Nv)
+    RELEASE = int(round(500 / Bv))                                 # 0.5 s, whatever the step
+    if D is not None:
+        D._w = {}
+
+
+def vote(groups, K):
+    """Majority vote: the output changes to g when g is more than half of the last K decisions."""
+    out, state = np.empty(len(groups), int), GM.GROUP_NONE
+    for i in range(len(groups)):
+        w = groups[max(0, i - K + 1):i + 1]
+        vals, cnt = np.unique(w, return_counts=True)
+        j = int(np.argmax(cnt))
+        if cnt[j] * 2 > K and vals[j] != state:
+            state = vals[j]
+        out[i] = state
+    return out
+
+
+def post_process(groups, kind, k):
+    return confirm_hyst(groups, k, k) if kind == "M" else vote(groups, k)
+
+
+def controller_delay(Bv, Nv, kind, k):
+    """Analytic controller delay (ms): half the window + half a step (waiting for the next decision) +
+    processing (~1 ms) + the decisions the post-processing waits for."""
+    extra = (k - 1) if kind == "M" else (k // 2)
+    return Bv * Nv / 2 + Bv / 2 + 1 + extra * Bv
+
+
+def held_metrics(c, segs, t, grp_raw):
+    """Metrics of one test repetition at the post-processed output c (raw window groups grp_raw)."""
+    drop, miss, lat, lat_ok, fals = [], [], [], [], []
+    held_ok = held_n = n_sw = 0
+    t_held, win_ok, win_n = 0.0, 0, 0
+    for a, b, lb, rp in segs:
+        if rp != t or lb < 0:
+            continue
+        cs = c[a:b]
+        win_ok += int(np.sum(grp_raw[a:b] == GM.GROUP_OF[lb]))
+        win_n += b - a
+        if b - a > RELEASE:
+            h = cs[RELEASE:]
+            n_sw += int(np.sum(h[1:] != h[:-1]))
+            t_held += len(h) * B / 1000
+        if lb != GM.REST:
+            ok = np.flatnonzero(cs == GM.GROUP_OF[lb])
+            if len(ok):
+                lat_ok.append(ok[0] * B)
+            active = np.flatnonzero((cs != GM.REST_GROUP) & (cs != GM.GROUP_NONE))
+            if len(active) == 0:
+                miss.append(1)
+                continue
+            miss.append(0)
+            lat.append(active[0] * B)
+            drop.append(np.mean(cs[active[0]:] == GM.REST_GROUP))
+            held_ok += int(np.sum(cs[RELEASE:] == GM.GROUP_OF[lb]))
+            held_n += max(0, len(cs) - RELEASE)
+        elif b - a > RELEASE:
+            rest_part = cs[RELEASE:]
+            fals.append(np.mean((rest_part != GM.REST_GROUP) & (rest_part != GM.GROUP_NONE)))
+            held_ok += int(np.sum(rest_part == GM.REST_GROUP))
+            held_n += len(rest_part)
+    return dict(win_grp=100 * win_ok / win_n if win_n else np.nan,
+                held=100 * held_ok / held_n if held_n else np.nan,
+                latency=np.median(lat) if lat else np.nan, lat_ok=np.median(lat_ok) if lat_ok else np.nan,
+                false=100 * np.mean(fals) if fals else 0.0, dropout=100 * np.mean(drop) if drop else 0.0,
+                missed=100 * np.mean(miss) if miss else 0.0, switches=n_sw / t_held if t_held else 0.0)
+
+
+def window_study(D, share, out_json):
+    """Every (window, step) of WINDOW_CONFIGS x every post-processing of POST, 40 users, all rotations, gate on
+    with the team's rule (D17). Results are saved after each window (resume: windows already in out_json are
+    skipped), then the table and the choice by the rule fixed in advance."""
+    out_json = Path(out_json)
+    res = json.loads(out_json.read_text()) if out_json.exists() else {}
+    keys = ("win_grp", "held", "latency", "lat_ok", "false", "dropout", "missed", "switches")
+    for Bv, Nv in WINDOW_CONFIGS:
+        wkey = f"{Bv * Nv}/{Bv}"
+        if wkey in res:
+            print(f"window {wkey}: already in {out_json}, skipped", flush=True)
+            continue
+        set_window(Bv, Nv, D)
+        acc = {f"{kd}{k}": {m: [] for m in keys} for kd, k in POST}
+        for u in sorted(D.files):
+            f = Fold(D, u)
+            F, R, _, _ = f.W[u]
+            nb = F.shape[0]
+            ends = (np.arange(nb) + 1) * B - 1
+            segs = segments(D.lab[u][ends], D.rep[u][ends])
+            per = {pk: {m: [] for m in keys} for pk in acc}
+            for i, t in enumerate(f.reps):
+                m = f.calibrated([f.reps[(i + 2) % len(f.reps)]], share, "team")
+                p0 = GM.processor_predict(m["mq"], GM.requant(F, m["mu"], m["k"]), None)
+                grp = GM.GROUP_OF[np.where(R < m["t_rest"], GM.REST, p0)]
+                for kd, k in POST:
+                    r = held_metrics(post_process(grp, kd, k), segs, t, grp)
+                    for mk in keys:
+                        per[f"{kd}{k}"][mk].append(r[mk])
+            for pk in acc:
+                for mk in keys:
+                    acc[pk][mk].append(float(np.nanmean(per[pk][mk])))
+            print(f"window {wkey} user {u:2d}: M4 held {acc['M4']['held'][-1]:5.1f} % corr.lat "
+                  f"{acc['M4']['lat_ok'][-1]:5.0f} ms", flush=True)
+        ci = lambda x: float(1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x))))
+        res[wkey] = {pk: {mk: [float(np.nanmean(v)), ci(v)] for mk, v in d.items()} for pk, d in acc.items()}
+        res[wkey]["_cfg"] = dict(B=Bv, N=Nv)
+        out_json.write_text(json.dumps(res, indent=1))
+        print(f"window {wkey}: saved to {out_json}", flush=True)
+    window_table(res)
+
+
+def window_table(res):
+    print("\nWINDOW STUDY, NinaPro DB2, 40 subjects, LOSO, method C, gate on (team rule), at the post-processed output")
+    print("  window/step in ms; ctrl delay = window/2 + step/2 + 1 ms + the decisions the post-processing waits for;")
+    print("  corr.lat = movement start -> first correct group (median); switches = output changes per s while held")
+    hdr = (f"{'window/step':>11s} {'post':>6s} {'win grp':>8s} {'held':>7s} {'false':>7s} {'dropout':>8s} {'switch/s':>9s} "
+           f"{'latency':>8s} {'corr.lat':>9s} {'ctrl delay':>10s}")
+    print(hdr)
+    for wkey, d in res.items():
+        cfg = d["_cfg"]
+        for pk, z in d.items():
+            if pk.startswith("_"):
+                continue
+            kd, k = ("M", int(pk[1:])) if pk.startswith("M") else ("vote", int(pk[4:]))
+            print(f"{wkey:>11s} {pk:>6s} {z['win_grp'][0]:7.1f}% {z['held'][0]:6.1f}% {z['false'][0]:6.1f}% "
+                  f"{z['dropout'][0]:7.1f}% {z['switches'][0]:9.2f} {z['latency'][0]:6.0f}ms {z['lat_ok'][0]:7.0f}ms "
+                  f"{controller_delay(cfg['B'], cfg['N'], kd, k):8.0f}ms" + ("   <- today" if (wkey, pk) == REF else ""))
+    if REF[0] in res:
+        r = res[REF[0]][REF[1]]
+        held0, false0, sw0 = r["held"][0], r["false"][0], r["switches"][0]
+        ok = [(z["lat_ok"][0], w, pk) for w, d in res.items() for pk, z in d.items() if not pk.startswith("_")
+              and z["held"][0] >= held0 - 1.0 and z["false"][0] <= false0 + 0.5 and z["switches"][0] <= sw0 + 0.05]
+        print(f"\nRule (fixed in advance): held accuracy >= {held0 - 1:.1f} %, false activation <= {false0 + 0.5:.1f} %, "
+              f"switches <= {sw0 + 0.05:.2f}/s; then the lowest latency to the correct group.")
+        for lat, w, pk in sorted(ok)[:5]:
+            print(f"  {w:>8s} {pk:>6s}: correct-group latency {lat:.0f} ms")
+
+
 # ------------------------------------------------------------------ the simulation case
 def case(D, user, test_rep, share, out_dir, gate="team"):
     f = Fold(D, user)
@@ -581,6 +734,9 @@ def main():
     ap.add_argument("--share", type=float, default=None)
     ap.add_argument("--gates", action="store_true")
     ap.add_argument("--rest", action="store_true")
+    ap.add_argument("--window-study", action="store_true",
+                    help="every window / step of WINDOW_CONFIGS with confirm-M and majority votes (long; resumable)")
+    ap.add_argument("--study-json", default="window_study_v3.json", help="where --window-study keeps its results")
     ap.add_argument("--confirm-sweep", action="store_true",
                     help="with --rest: confirm-M for M = 1, 2, 3, 4, 6 (latency, false activation, switches per second)")
     ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
@@ -598,6 +754,8 @@ def main():
         gates(D, share)
     if a.rest:
         rest_study(D, share, a.confirm_sweep)
+    if a.window_study:
+        window_study(D, share, a.study_json)
     if a.test is not None:
         gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
         print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))

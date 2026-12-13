@@ -47,6 +47,7 @@ import golden_model as GM                                       # noqa: E402
 ROOT = Path(__file__).resolve().parents[2] / "archive" / "FORS-EMG Dataset" / "FORS-EMG Dataset" / "FORS-EMG"
 CFG = GM.make_config("target")
 CFG_FEAT = GM.make_config("target", dead_rule="none")
+WARM = CFG.warmup                                                 # read-outs dropped at the start of a recording
 DESIGN = GM.design_filter(CFG)
 C = 8
 FILES = {"Hand_Close": "Hand Close", "Hand_Open": "Hand Open", "Index": "Index", "Index_Little": "Index Little",
@@ -98,8 +99,8 @@ def windows(y, shift, batch=300):
     for a in range(0, len(y), batch):
         x8 = GM.filter_out_int8(y[a:a + batch].astype(np.int64), shift, DESIGN.S).transpose(1, 0, 2)
         f = GM.chip_features(x8, CFG_FEAT)
-        Fs.append(GM.window_matrix(f["win"]).transpose(1, 0, 2)[:, CFG.warmup:])
-        Rs.append(f["rest_sum"].T[:, CFG.warmup:])
+        Fs.append(GM.window_matrix(f["win"]).transpose(1, 0, 2)[:, WARM:])
+        Rs.append(f["rest_sum"].T[:, WARM:])
     return np.concatenate(Fs), np.concatenate(Rs)
 
 
@@ -250,6 +251,68 @@ def summary(D, orient=None):
     print(f"saved tb/{name}")
 
 
+# ------------------------------------------------------------------ window study (13 Dec 2026)
+# The same (window, step) settings and post-processing as make_case_v3.py --window-study, on FORS-EMG. Each
+# recording is one held gesture (no movement onset), so this measures accuracy and steadiness, not latency.
+def fors_window_study(D, share, out_json):
+    import make_case_v3 as NC
+    global CFG_FEAT, WARM
+    out_json = Path(out_json)
+    res = json.loads(out_json.read_text()) if out_json.exists() else {}
+    for Bv, Nv in NC.WINDOW_CONFIGS:
+        wkey = f"{Bv * Nv}/{Bv}"
+        if wkey in res:
+            continue
+        CFG_FEAT = GM.make_config("target", dead_rule="none", bank_len=Bv, n_banks=Nv)
+        WARM = max(Nv - 1, int(np.ceil(500 / Bv)))                     # 0.5 s, and every bank filled
+        rel = int(round(500 / Bv))                                     # steadiness measured from 0.5 s in
+        D._w = {}
+        keys = ("acc", "grp", "conf", "switches")
+        acc = {f"{kd}{k}": {m: [] for m in keys} for kd, k in NC.POST}
+        for u in D.subjects:
+            f = Fold(D, u)
+            per = {pk: {m: [] for m in keys} for pk in acc}
+            for t in range(1, 6):
+                m = f.calibrated((t + 1) % 5 + 1, share)
+                p, lab = f.scores(m, t)                                # (recordings, read-outs)
+                y = np.repeat(lab[:, None], p.shape[1], 1)
+                g, gy = GM.GROUP_OF[p], GM.GROUP_OF[y]
+                for kd, k in NC.POST:
+                    conf, n_sw, t_held = [], 0, 0.0
+                    for row, l in zip(g, lab):
+                        c = NC.post_process(row, kd, k)
+                        out = c[c != GM.GROUP_NONE]
+                        conf.append(np.mean(out == GM.GROUP_OF[l]) if len(out) else 0.0)
+                        h = c[rel:]
+                        n_sw += int(np.sum(h[1:] != h[:-1]))
+                        t_held += len(h) * Bv / 1000
+                    pk = f"{kd}{k}"
+                    per[pk]["acc"].append(100 * np.mean(p == y))
+                    per[pk]["grp"].append(100 * np.mean(g == gy))
+                    per[pk]["conf"].append(100 * np.mean(conf))
+                    per[pk]["switches"].append(n_sw / t_held)
+            for pk in acc:
+                for mk in keys:
+                    acc[pk][mk].append(float(np.mean(per[pk][mk])))
+            print(f"window {wkey} subject {u:2d}: groups {acc['M4']['grp'][-1]:5.1f} %, confirmed (M4) "
+                  f"{acc['M4']['conf'][-1]:5.1f} %", flush=True)
+        ci = lambda x: float(1.96 * np.std(x, ddof=1) / np.sqrt(len(x)))
+        res[wkey] = {pk: {mk: [float(np.mean(v)), ci(v)] for mk, v in d.items()} for pk, d in acc.items()}
+        res[wkey]["_cfg"] = dict(B=Bv, N=Nv)
+        out_json.write_text(json.dumps(res, indent=1))
+    print(f"\nWINDOW STUDY, FORS-EMG, {len(D.subjects)} subjects, LOSO, 12 gestures, 3 orientations, method C "
+          f"(1 trial, share {share}); each recording one held gesture")
+    print(f"{'window/step':>11s} {'post':>6s} {'gestures':>9s} {'groups':>7s} {'confirmed':>10s} {'switch/s':>9s} {'ctrl delay':>10s}")
+    for wkey, d in res.items():
+        cfg = d["_cfg"]
+        for pk, z in d.items():
+            if pk.startswith("_"):
+                continue
+            kd, k = ("M", int(pk[1:])) if pk.startswith("M") else ("vote", int(pk[4:]))
+            print(f"{wkey:>11s} {pk:>6s} {z['acc'][0]:8.1f}% {z['grp'][0]:6.1f}% {z['conf'][0]:9.1f}% {z['switches'][0]:9.2f} "
+                  f"{NC.controller_delay(cfg['B'], cfg['N'], kd, k):8.0f}ms" + ("   <- today" if (wkey, pk) == NC.REF else ""))
+
+
 def case(D, user, trial, share, out_dir):
     f = Fold(D, user)
     cal = (trial + 1) % 5 + 1
@@ -286,11 +349,15 @@ def main():
     ap.add_argument("--trial", type=int, default=1)
     ap.add_argument("--share", type=float)
     ap.add_argument("--cal-orient", choices=ORIENT, help="calibrate on one orientation only (short calibration)")
+    ap.add_argument("--window-study", action="store_true", help="windows / steps / post-processing (make_case_v3 lists)")
+    ap.add_argument("--study-json", default=str(Path(__file__).resolve().parent / "fors_window_study_v3.json"))
     a = ap.parse_args()
     Path(a.cache).parent.mkdir(parents=True, exist_ok=True)
     D = Data(a.cache)
     if a.summary:
         summary(D, a.cal_orient)
+    if a.window_study:
+        fors_window_study(D, a.share if a.share is not None else 0.9, a.study_json)
     if a.case is not None:
         js = Path(__file__).resolve().parent / "fors_summary_v3.json"
         share = a.share if a.share is not None else (json.loads(js.read_text())["share"] if js.exists() else 0.8)
