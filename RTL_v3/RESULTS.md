@@ -77,6 +77,80 @@ TMR). Latency: the slides' estimate of the processing delay for 150 ms windows +
 counts from the dataset's movement-start label, so it also contains the user's own muscle activation
 ramp. Source: `tb/make_case_v3.py --rest`.
 
+### Latency, steadiness and the window (confirm sweep and window study, 13-14 Dec 2026)
+
+**Definitions.** *Controller delay* (analytic, what the chip and its post-processing add): window/2 (the window
+is half full of the new movement) + step/2 (average wait for the next decision) + 1 ms (compute) + the
+decisions the post-processing waits for (M-1 steps for confirm-M, K//2 for a majority vote over K). Today
+(150/50, confirm-4): 75 + 25 + 1 + 150 = **251 ms**. *Latency* (measured): labelled movement start
+(NinaPro `restimulus`) -> first gesture group on the output. *Correct-group latency* (measured): movement start
+-> first **correct** group. *Switches*: output changes per second while one gesture or rest is held (from 0.5 s).
+All at the chip's output, 40 subjects LOSO, method C, gate on (D17).
+
+**Confirm sweep** (`make_case_v3.py --rest --confirm-sweep`, 150/50):
+
+| M | Latency | Correct-group latency | False activation | Held accuracy | Switches/s |
+|---|---|---|---|---|---|
+| 1 | 158 ms | 483 ms | 15.4 % | 75.0 % | 2.15 |
+| 2 | 241 ms | 621 ms | 14.7 % | 75.9 % | 0.95 |
+| 3 | 325 ms | 744 ms | 14.4 % | 76.6 % | 0.61 |
+| **4 (D17)** | **469 ms** | **857 ms** | **13.9 %** | **77.4 %** | **0.39** |
+| 6 | 722 ms | 1,055 ms | 14.8 % | 77.3 % | 0.26 |
+
+Gate off: 34-105 ms faster, false activation 19.2-20.7 %. Without confirmation the output changes 2.15 times a
+second while the user holds one gesture: the classifier's errors are scattered single windows (a window that
+straddles a change in effort, a burst of noise, or a pattern between two gestures); confirm-4 cuts this 5.5x.
+
+**Window study** (`make_case_v3.py --window-study`, NinaPro; `fors_v3.py --window-study`, FORS-EMG share 0.9).
+Window B x N and step B are chip settings (registers 0x7F5, 0x7F6), so every row runs on the chip unchanged.
+Selected rows (full tables: `window_study_v3.json`, `tb/fors_window_study_v3.json`):
+
+| Window / step | Post | Ctrl delay | NinaPro held | False act. | Switches/s | Correct-grp lat. | FORS confirmed | FORS sw/s |
+|---|---|---|---|---|---|---|---|---|
+| 100 / 25 | M1 | 64 ms | 73.5 % | 17.3 % | 4.20 | 381 ms | 90.2 % | 1.97 |
+| 100 / 25 | M4 | 138 ms | 75.6 % | 15.9 % | 0.84 | 651 ms | 92.1 % | 0.29 |
+| 100 / 25 | M6 | 188 ms | 76.8 % | 14.7 % | 0.40 | 819 ms | 92.9 % | 0.13 |
+| 100 / 50 | M3 | 176 ms | 75.2 % | 16.7 % | 0.53 | 749 ms | 92.5 % | 0.18 |
+| 120 / 30 | M6 | 226 ms | 77.1 % | 14.6 % | 0.36 | 875 ms | 92.9 % | 0.12 |
+| **150 / 50** | **M4** | **251 ms** | **77.4 %** | **13.9 %** | **0.39** | **857 ms** | **92.8 %** | **0.13** |
+| 150 / 50 | vote7 | 251 ms | 77.1 % | 13.8 % | 0.52 | 797 ms | 92.6 % | 0.19 |
+| 200 / 50 | M4 | 276 ms | 76.7 % | 14.7 % | 0.44 | 840 ms | 92.9 % | 0.15 |
+| 300 / 75 | M3 | 338 ms | 77.3 % | 13.7 % | 0.42 | 881 ms | 93.2 % | 0.13 |
+| 300 / 100 | M4 | 501 ms | 77.3 % | 14.4 % | 0.28 | 1,100 ms | 94.1 % | 0.10 |
+
+Per-window accuracy (no post-processing), groups: NinaPro 71.0 % (100/25) - 72.2 % (150/50) - 73.1 % (300/100);
+FORS-EMG 90.2 % - 90.7 % - 92.0 %; gestures on FORS-EMG 77.3 % - 78.6 % - 81.3 %.
+
+**Rule fixed before the run** (NinaPro, relative to today): held accuracy >= 76.4 %, false activation <= 14.4 %,
+switches <= 0.44/s; then the lowest correct-group latency. Result: **150/50 with confirm-4 (today)**, 857 ms; next
+300/75 M3 (881 ms), 300/100 vote5 (927 ms). D16 and D17 stand; no chip or model change.
+
+**What limits a shorter window.**
+
+1. A floor that is not in the chip: even with the shortest controller delay of the study (100/25, M1, 64 ms)
+   the correct group appears a median **381 ms** after the labelled movement start. The first few hundred
+   ms of a movement do not look like the held gesture (the muscles are still ramping and changing pattern), and the
+   classifier is trained on the gesture. The chip's compute is 1 ms of this.
+2. Shorter windows are noisier. Raw accuracy falls only 1.2-2.2 points (NinaPro) and 0.5 points (FORS-EMG) from 150 to
+   100 ms, but the output switches twice as often (4.20 vs 2.15/s at M1). To be as steady as today it needs
+   confirm-6, and the extra confirmation uses up the gain: 100/25 M6 is 38 ms faster to the correct group, with
+   0.8 points more false activation (14.7 %, just outside the rule) and 0.6 points less held accuracy. These
+   differences are smaller than the spread between users (false activation +/- 2.4).
+3. Longer windows help FORS-EMG accuracy (+1.3 points of groups at 300 ms) and steadiness, but on NinaPro they
+   add little and are slower.
+
+**Majority vote vs confirm-M.** At the same controller delay a vote over K reaches the correct group sooner
+(150/50 vote7: 797 vs 857 ms) with the same false activation, but switches more (0.52 vs 0.39/s on NinaPro,
+0.19 vs 0.13/s on FORS-EMG), so it fails the steadiness limit. Confirm-M stays (no change to `emg_head_decide`).
+
+**Literature.** Smith, Hargrove, Lock & Kuiken (IEEE TNSRE 19(2):186-192, 2011) found the best window for
+pattern-recognition control at 150-250 ms; Englehart & Hudgins (IEEE TBME 50(7):848-854, 2003) used windows up to
+256 ms with majority voting. Farrell & Weir (IEEE TNSRE 15(1):111-118, 2007) put the optimal *controller delay*
+at 100-125 ms, where the delay is about half the window plus processing. So window and delay ranges are
+compatible: a 150 ms window gives 75 ms + 25 ms + 1 ms = 101 ms (our M1 row). Confirm-4 adds 150 ms on top,
+the price of the steadiness and lower false activation chosen in D17. The slides estimate ~305 ms of processing
+delay for 150 ms + confirm-4 (counting the confirmation as 4 decisions); the analytic 251 ms counts the 3 waits.
+
 ## 2b. Calibration on the microcontroller (Phase 5d, DESIGN.md D18, D19)
 
 The chips classify on their own; the microcontroller calibrates. During a session it reads every chip's
