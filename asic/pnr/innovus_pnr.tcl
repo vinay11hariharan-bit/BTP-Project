@@ -57,7 +57,7 @@ optDesign -preCTS -outDir $REP/preCTS
 # ---- 6. Clock tree ------------------------------------------------------------------------------------------
 catch { set_ccopt_property buffer_cells   {sky130_fd_sc_hd__clkbuf_2 sky130_fd_sc_hd__clkbuf_4 sky130_fd_sc_hd__clkbuf_8 sky130_fd_sc_hd__clkbuf_16} }
 catch { set_ccopt_property inverter_cells {sky130_fd_sc_hd__clkinv_2 sky130_fd_sc_hd__clkinv_4 sky130_fd_sc_hd__clkinv_8 sky130_fd_sc_hd__clkinv_16} }
-ccopt_design
+clock_opt_design         ;# Innovus 23: the place_opt_design flow needs clock_opt_design (ccopt_design is refused)
 optDesign -postCTS -outDir $REP/postCTS
 optDesign -postCTS -hold -outDir $REP/postCTS_hold
 
