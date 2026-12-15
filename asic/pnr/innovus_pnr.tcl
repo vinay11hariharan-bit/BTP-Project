@@ -59,9 +59,12 @@ catch { set_ccopt_property buffer_cells   {sky130_fd_sc_hd__clkbuf_2 sky130_fd_s
 catch { set_ccopt_property inverter_cells {sky130_fd_sc_hd__clkinv_2 sky130_fd_sc_hd__clkinv_4 sky130_fd_sc_hd__clkinv_8 sky130_fd_sc_hd__clkinv_16} }
 clock_opt_design         ;# Innovus 23: the place_opt_design flow needs clock_opt_design (ccopt_design is refused)
 optDesign -postCTS -outDir $REP/postCTS
+setOptMode -holdTargetSlack 0.05          ;# fix hold with 50 ps to spare (first run ended at -0.000 ns, 1 path)
 optDesign -postCTS -hold -outDir $REP/postCTS_hold
 
-# ---- 7. Route -----------------------------------------------------------------------------------------------
+# ---- 7. Route (with antenna diodes where a long wire needs one; first run: 1 violation on mcu_mosi) -----------
+setNanoRouteMode -drouteFixAntenna true
+catch { setNanoRouteMode -routeInsertAntennaDiode true -routeAntennaCellName sky130_fd_sc_hd__diode_2 }
 routeDesign
 setAnalysisMode -analysisType onChipVariation
 optDesign -postRoute -outDir $REP/postRoute
@@ -73,7 +76,11 @@ catch { ecoRoute }
 
 # ---- 9. Checks: DRC, connectivity, antenna (the Assignment 4 report wants 0 violations) ---------------------
 if {[catch { verify_drc -report $REP/drc.rpt }]} { catch { verifyGeometry -report $REP/drc.rpt } }
-verifyConnectivity -type all -report $REP/connectivity.rpt
+# signal nets and power nets checked separately (as in EE671 Assignment 4). sky130 cells also have body pins
+# VNB / VPB: they connect through the wells and the well-tap cells, not through metal, so the power check lists
+# them as "unconnected"; count the others with:  grep "unconnected terminal" connectivity_power.rpt | grep -v "/VNB;\|/VPB;"
+verifyConnectivity -type regular -error 1000000 -report $REP/connectivity_signal.rpt
+verifyConnectivity -type special -error 1000000 -report $REP/connectivity_power.rpt
 catch { verifyProcessAntenna -report $REP/antenna.rpt }
 
 # ---- 10. Reports: timing, area, power ------------------------------------------------------------------------
