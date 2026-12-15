@@ -6,3 +6,11 @@ __pycache__/
 waveform/
 sim_build*/
 results.xml
+# ASIC flow outputs: made with TSMC/ARM libraries (NDA), stay on the lab server
+asic/syn/reports/
+asic/syn/out/
+asic/syn/logs/
+asic/syn/fv/
+asic/syn/genus.cmd*
+asic/syn/genus.log*
+asic/pnr/
