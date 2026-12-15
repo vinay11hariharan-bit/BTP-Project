@@ -44,7 +44,7 @@ report_gates  > reports/$RUN/gates.rpt
 report_timing > reports/$RUN/timing.rpt
 catch { report_timing -max_paths 10 > reports/$RUN/timing_10.rpt }
 report_power  > reports/$RUN/power.rpt
-catch { report_power -depth 2 > reports/$RUN/power_by_block.rpt }
+catch { report_power -by_hierarchy -levels 2 > reports/$RUN/power_by_block.rpt }
 catch { report_clock_gating > reports/$RUN/clock_gating.rpt }
 report_messages > reports/$RUN/messages.rpt
 
@@ -52,7 +52,7 @@ report_messages > reports/$RUN/messages.rpt
 write_hdl > out/$RUN/${TOP}_netlist.v
 write_sdc > out/$RUN/${TOP}.sdc
 catch { write_sdf -timescale ns > out/$RUN/${TOP}.sdf }
-catch { write_design -innovus -base_name out/$RUN/innovus/$TOP }
+# (Innovus reads the netlist, the SDC and the libraries directly; write_design -innovus is gone in Genus 23)
 
 puts "SYNTHESIS DONE: reports in reports/$RUN, netlist in out/$RUN"
 exit

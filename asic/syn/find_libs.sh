@@ -3,7 +3,11 @@
 # Usage:  bash find_libs.sh            (searches /vlsi; can take a few minutes)
 #         bash find_libs.sh /some/dir  (searches another directory)
 ROOT="${1:-/vlsi}"
+ROOT="${ROOT%/}/"   # trailing slash: follow the folder even if it is a symbolic link
 echo "Searching $ROOT ..."
+echo
+echo "== 0. Folders whose name mentions TSMC, 65 nm, PDK or ARM (first 4 levels) =="
+timeout 300 find "$ROOT" -maxdepth 4 -type d \( -iname "*tsmc*" -o -iname "*65*" -o -iname "*pdk*" -o -iname "*arm*" -o -iname "*artisan*" \) 2>/dev/null | sort | head -60
 echo
 echo "== 1. Liberty timing/power files of the TSMC 65 nm standard cells (tcbn65*.lib) =="
 echo "   GP = tcbn65gplus or tcbn65gp. Corner in the name: tc = typical, wc = worst, bc = best."

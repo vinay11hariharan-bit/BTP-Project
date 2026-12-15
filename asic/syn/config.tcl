@@ -1,11 +1,27 @@
 # config.tcl - the only file you edit before running Genus.
-# Fill in the library paths printed by find_libs.sh.
 
-# ---- Standard-cell library (TSMC 65 nm GP) -------------------------------------------------
-# The directory that holds the .lib files, and the typical-corner file name.
-# Typical corner (tc: 1.0 V, 25 C) is what we report area and power at.
-set LIB_DIRS  [list /REPLACE/WITH/THE/DIRECTORY/OF/THE/LIB/FILES]
-set LIB_FILES [list tcbn65gplustc.lib]
+# ---- Which library: sky130 | gpdk045 | tsmc65 ------------------------------------------------------
+#   sky130  : SkyWater 130 nm, a real open-source process (Apache 2.0). Its files are not on the lab
+#             server: copy sky130_fd_sc_hd_btp.tar.gz to ~/btp_semg/libs and unpack it there.
+#   gpdk045 : Cadence's generic 45 nm teaching kit (not a real process), inside the Innovus install.
+#   tsmc65  : TSMC 65 nm GP. Needs membership of the tsmc65 group; fill in the path when you have it.
+set LIBRARY sky130
+
+switch $LIBRARY {
+    sky130 {
+        set LIB_DIRS  [list [file normalize ../../libs/sky130_fd_sc_hd/lib]]
+        set LIB_FILES [list sky130_fd_sc_hd__tt_025C_1v80.lib]     ;# typical: 1.8 V, 25 C
+    }
+    gpdk045 {
+        set LIB_DIRS  [list /vlsi/cad/cadence/DDI2316/INNOVUS231/share/FoundationFlows/EXAMPLES/INNOVUS/DESIGN/GPDK/LIBS/GPDK045/timing]
+        set LIB_FILES [list typical.lib]
+    }
+    tsmc65 {
+        set LIB_DIRS  [list /REPLACE/WITH/THE/DIRECTORY/OF/THE/TSMC/LIB/FILES]
+        set LIB_FILES [list tcbn65gplustc.lib]                      ;# typical: 1.0 V, 25 C
+    }
+    default { error "LIBRARY must be sky130, gpdk045 or tsmc65" }
+}
 
 # ---- The design ------------------------------------------------------------------------------
 set TOP      emg_top
@@ -20,4 +36,4 @@ set RTL_FILES [list \
 # 1 = let Genus insert clock gating on enabled registers (lower power). Start with 0, then try 1.
 set CLOCK_GATING 0
 # Name of this run: reports go to reports/$RUN, the netlist to out/$RUN
-set RUN tc_1MHz_cg$CLOCK_GATING
+set RUN ${LIBRARY}_typ_1MHz_cg$CLOCK_GATING

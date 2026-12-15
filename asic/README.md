@@ -12,6 +12,8 @@ The numbers we need go into `RTL_v3/RESULTS.md`.
 | `syn/find_libs.sh` | lists the TSMC 65 nm library files on the server | no |
 | `syn/config.tcl` | library paths, RTL file list, options (clock gating on/off) | **yes: the library paths** |
 | `syn/emg_top.sdc` | timing constraints: the 1 MHz clock, asynchronous inputs, input and output delays | no |
+| `syn/genus_power.tcl` | power reports from an existing netlist; with `SAIF=...` the switching activity of a simulation on real EMG (`power/`) | no |
+| `pnr/innovus_pnr.tcl`, `pnr/mmmc.tcl` | place and route with Innovus: floorplan, power grid, well taps, placement, clock tree, routing, fillers, DRC/connectivity/antenna checks, timing, area, power | no |
 | `syn/genus_syn.tcl` | the synthesis run: read libraries and RTL, constrain, synthesise, write reports and the netlist | no |
 
 ## What the constraints say (`emg_top.sdc`)
@@ -40,7 +42,18 @@ Genus builds them from flip-flops: about 11,500 bits, about 80 % of the chip's f
 
 A second run can replace the largest (the weights) with an SRAM macro from the ARM memory compiler.
 
+## Libraries
+
+| `LIBRARY` in `config.tcl` | Process | Where the files are |
+|---|---|---|
+| `sky130` | SkyWater 130 nm, real, open source (Apache 2.0) | not on the lab server: unpack `sky130_fd_sc_hd_btp.tar.gz` (typical and slow corners, LEF, cell models; from open_pdks release bdc9412) into `~/btp_semg/libs` |
+| `gpdk045` | Cadence generic 45 nm, a teaching kit, not a real process | inside the Innovus install |
+| `tsmc65` | TSMC 65 nm GP | `/vlsi/pdk/tsmc_gp_65*`, readable only by the `tsmc65` group |
+
 ## Trial synthesis (Yosys, 15 Dec 2026)
 
 The RTL synthesises with no errors and no latches: about 14,500 flip-flops and 51,000 generic gates
 (Yosys `synth`, no technology library). This only checks the RTL; area and power come from Genus.
+
+With the SkyWater 130 nm typical library (Yosys `synth`, `dfflibmap`, `abc`): **604,345 um2 of cells, 43,974
+cells**; the 11,805 enable flip-flops that hold the memories are 354,000 um2 (59 %). A reference for the Genus run.

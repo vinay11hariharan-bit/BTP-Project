@@ -13,4 +13,12 @@ asic/syn/logs/
 asic/syn/fv/
 asic/syn/genus.cmd*
 asic/syn/genus.log*
-asic/pnr/
+asic/pnr/reports/
+asic/pnr/out/
+asic/pnr/logs/
+asic/pnr/*.log*
+asic/pnr/*.cmd*
+asic/pnr/timingReports/
+asic/pnr/*.rpt
+# Library files copied onto the lab server (never commit)
+libs/

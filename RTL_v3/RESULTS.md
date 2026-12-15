@@ -219,8 +219,84 @@ Apollo3 board. The 4.9-min store exceeds the SRAM and goes to flash; the 1.6-min
 | Quantity | Status |
 |---|---|
 | FPGA utilisation per chip (LUT, FF, BRAM, DSP) | measured (Phase 5b), table below |
-| ASIC area and power (synthesis), energy per decision | pending (Phase 6) |
+| ASIC area (synthesis, SkyWater 130 nm) | measured (Phase 6, first run), table below |
+| ASIC power and energy per decision | first estimate (no switching activity yet), below; final numbers need simulated activity on real EMG and clock gating |
 | Comparison with EMG chips (Wei et al. 2020: 65 nm, ~10 uW, 18 gestures ~82 % on NinaPro; Wei, Chen & Gu 2022: ~163 uW, 5 gestures 82 %) | pending (needs Phase 6 numbers) |
+
+### ASIC synthesis, first run (Phase 6: Cadence Genus 23.17, SkyWater 130 nm `sky130_fd_sc_hd`, typical corner 1.8 V 25 C, 1 MHz, 15 Dec 2026)
+
+One chip (`emg_top`, 8 electrodes), every memory built from flip-flops, no clock gating, before place and
+route (`asic/syn`). Timing met with 398.7 ns of slack in the 1,000 ns period (the worst path is an
+input-to-output pass-through with 30 % of the period reserved on each side).
+
+| Block | Cells | Area (um2) | Share |
+|---|---|---|---|
+| **Whole chip** | **32,500 (14,824 sequential, 17,676 combinational)** | **521,425** | 100 % |
+| Settings and model memories (`u_cfg`): weights 134,585, normalisation 38,680, biases 13,865 | 12,355 | 206,877 | 39.7 % |
+| Filter (`u_filt`), of which its state memory 73,435 | 7,186 | 106,090 | 20.3 % |
+| Stage 1 (`u_accum`), of which the 4 banks 70,292 | 4,576 | 79,681 | 15.3 % |
+| Raw sums for calibration (`u_xr`) | 1,679 | 29,724 | 5.7 % |
+| ADS1299 link (`u_adc`) | 1,489 | 26,682 | 5.1 % |
+| Feature copies (`u_xq`, `u_xq_mac`) | 1,350 | 21,436 | 4.1 % |
+| Board chain (`u_link`) | 1,047 | 19,774 | 3.8 % |
+| MCU link, Stage 2, Stage 3, head, control, reset | 2,730 | 30,451 | 5.8 % |
+
+The memories (all `emg_tp_ram` instances) are **384,882 um2, 73.8 % of the chip**; the classifier's logic
+(Stage 3, chain, head) is 30,856 um2 (5.9 %), 34.4 % with its weights and biases. Yosys with the same library
+gave 604,345 um2, so Genus is 14 % smaller.
+
+**Power, first estimate** (Genus default switching activity, ideal clock): 798 uW, 99.98 % of it dynamic
+(leakage 0.19 uW). 87 % is internal power of the registers: about 45 fJ per flip-flop per clock edge, i.e. the
+clock reaching all 14,824 flip-flops every microsecond, although most of them (the memories) change only a
+few times per 50 ms. Clock gating removes most of this and is the next run; the final power uses the switching
+activity of a simulation on real EMG. As it stands: 798 uW x 50 ms = 40 uJ per decision.
+
+**Second run, clock gating on** (`CLOCK_GATING 1`, otherwise the same): Genus inserted 897 integrated
+clock-gating cells covering 14,733 of the 14,824 flip-flops (99.4 %; average toggle saving 96.8 %). Of the 91
+ungated, 58 have an enable that is always on (counters, synchronisers) and 31 are in registers too narrow to
+gate.
+
+| | No clock gating | Clock gating |
+|---|---|---|
+| Cell area | 521,425 um2 | **441,049 um2** (−15.4 %: enable flip-flops become plain ones) |
+| Cells | 32,500 | 32,146 (15,721 sequential incl. the 897 gating cells, 16,425 combinational) |
+| Power, default activity | 798 uW | **126 uW** (6.3x less): registers 38.3, logic 48.7, clock gating and clock net 39.1; leakage 0.18 |
+| Energy per decision (x 50 ms) | 40 uJ | 6.3 uJ |
+
+Still Genus's default switching activity and an ideal clock (no clock tree yet), so 126 uW is not the final
+figure.
+
+**Power with real switching activity** (16 Dec 2026). One chip simulated on FORS-EMG subject 1, trial 1 (public
+data), 2.0 s after arming: 0.5 s of rest and 1.5 s of gesture 1, past the warm-up, the microcontroller silent as in
+use; 40 decisions, all bit-exact with the model (`RTL_v3/tb/activity_v3.py`, `vcd2saif.py`,
+`asic/power/emg_top_fors_s1_2s.saif`). Genus 23 (Joules engine) read it onto the clock-gated netlist: pins
+100 % and flip-flops 99.95 % annotated (14,918 of 14,924); the 897 clock-gating cells, which exist only after
+synthesis, get their activity by propagation.
+
+| | Default activity | **Real activity (FORS-EMG)** |
+|---|---|---|
+| Total power | 126.1 uW | **56.6 uW** |
+| Registers / logic / clock | 38.3 / 48.7 / 39.1 uW | 8.2 / 12.2 / **36.2 uW (64 %)** |
+| Leakage | 0.18 uW | 0.18 uW |
+| **Energy per decision** (x 50 ms) | 6.3 uJ | **2.8 uJ** |
+
+| Block | Power (uW) | Share |
+|---|---|---|
+| Settings and model memories (`u_cfg`), almost all clock | 16.85 | 29.8 % |
+| Filter (`u_filt`) | 14.81 | 26.2 % |
+| ADS1299 link (`u_adc`) | 3.88 | 6.9 % |
+| Stage 1 (`u_accum`) | 2.47 | 4.4 % |
+| Feature copies and raw sums (`u_xq`, `u_xq_mac`, `u_xr`) | 3.37 | 6.0 % |
+| MCU link (`u_mcu`) | 1.15 | 2.0 % |
+| Classifier: Stage 3, chain, head (`u_mac`, `u_link`, `u_head`) | 1.77 | 3.1 % |
+| Stage 2, control, reset | 1.08 | 1.9 % |
+| Top level (clock net and gating cells outside the blocks) | 11.21 | 19.8 % |
+
+The listing of every memory word changed the total by 0.02 uW (first read: 56.57 uW with 44 % of the array bits
+annotated), so the figure is stable. **Where the power goes: the clock.** Each of the 897 clock-gating cells
+still sees every clock edge (about 27 nW each); about 520 of them sit on the weight memory, which is written only
+at calibration. One gate in front of the whole configuration memory would stop them while the chip runs
+(estimated -14 uW). Still before place and route: an ideal clock, no clock tree and no wires.
 
 ### FPGA implementation (Phase 5b: Vivado 2026.2, XC7Z020-1 on the PYNQ-Z2, placed and routed, 8 Dec 2026)
 
