@@ -362,6 +362,24 @@ quoted or compared with the SkyWater numbers. The run only shows that the flow (
 completed, setup and hold met (hold +0.006 ns, 0 violating paths), 1 DRC violation left unfixed.
 The smaller-node point for the paper waits for TSMC 65 nm (access requested: group `tsmc65`).
 
+### One clock gate in front of each memory (DESIGN.md D20, 16 Dec 2026)
+
+The power analysis showed where the power goes: the clock (64 % in Genus). About 740 of Genus's 897 per-word
+clock gates sit on memories that are written rarely (the 520 weight words only at calibration), yet each still
+saw every clock edge. Each memory (`emg_tp_ram`) now clocks its storage through one more gate (`emg_clk_gate`)
+that opens only in the cycles it is written: the sky130 gating cell in the ASIC, a latch and an AND in
+simulation, no gate on the FPGA (`EMG_FPGA`). The writes were already conditioned on the same enable, so no
+result can change; checked with the gate in:
+
+| Check | Result |
+|---|---|
+| Front-end regression (blocks, whole chip, ADS1299 datasheet rules, 2 and 3 chips) | 47 runs pass, the 2 must-fail runs fail, 6 mutation groups all caught |
+| FORS-EMG subject 6, 2 chips (4+4) and 3 chips (3+3+2), 24.7 s each | bit-exact: 980 / 1,470 feature read-outs, 480 decisions, 978 / 1,468 raw frames |
+| FPGA bench in simulation (no gate), FORS-EMG subject 6, 1 and 2 chips | 50 of 50 decisions, 0 mismatches |
+| Real-EMG activity, 2 s (`asic/power/emg_top_fors_s1_2s_memcg.saif`) | 40 decisions bit-exact; clock edges reaching the storage in 2 s: weights, normalisation, biases 0 (of 4,000,000), feature copies 3,200, filter state 32,000 |
+
+ASIC result (Genus, Innovus, LEC on the `*_memcg` runs): pending.
+
 ### FPGA implementation (Phase 5b: Vivado 2026.2, XC7Z020-1 on the PYNQ-Z2, placed and routed, 8 Dec 2026)
 
 One v3 chip (CMAX = 8, 13 rows), from the hierarchical utilisation report:
