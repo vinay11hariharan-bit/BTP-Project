@@ -221,7 +221,7 @@ if __name__ == "__main__":
     build = Path(__file__).resolve().parent / "sim_build"
     runner = Icarus()
     runner.build(sources=srcs, hdl_toplevel="emg_axi_v3", build_dir=build, always=True, timescale=("1ns", "1ps"),
-                 parameters={"RING_LOG2": RING_LOG2_SIM})
+                 parameters={"RING_LOG2": RING_LOG2_SIM}, defines={"EMG_FPGA": 1})
     env = {"EMG_CALIB" if calib else "EMG_CASE": str(case), "EMG_SPLITS": splits}
     for k in ("EMG_SECONDS", "EMG_CONTROL", "EMG_POSTED", "EMG_RACE_SAFE", "EMG_RING_LOG2", "EMG_REFILL_CHUNK",
               "EMG_FULL_BLOCK"):

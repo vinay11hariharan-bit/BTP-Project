@@ -4,7 +4,7 @@
 # Flow: floorplan -> power ring, stripes, rails -> well taps -> place -> CTS -> route -> hold/setup fixes
 #       -> fillers -> checks (DRC, connectivity, antenna) -> timing, area, power (real EMG activity) -> outputs.
 # To look at the layout afterwards (as in EE671 Assignment 4):
-#       innovus          then at the prompt:   restoreDesign out/sky130_typ_1MHz_cg1/emg_top_done.enc.dat emg_top
+#       innovus          then at the prompt:   restoreDesign out/sky130_typ_1MHz_cg1_memcg/emg_top_done.enc.dat emg_top
 
 # Library: LIBRARY=sky130 (default) or LIBRARY=gpdk045 in front of the innovus command, e.g.
 #   LIBRARY=gpdk045 innovus -nowin -files innovus_pnr.tcl -log logs/innovus_gpdk045
@@ -39,11 +39,11 @@ switch $LIBRARY {
     }
     default { error "LIBRARY must be sky130 or gpdk045" }
 }
-set RUN     ${LIBRARY}_typ_1MHz_cg1
+set RUN     ${LIBRARY}_typ_1MHz_cg1_memcg    ;# must match RUN in ../syn/config.tcl
 set TOP     emg_top
 set NETLIST [file normalize ../syn/out/$RUN/${TOP}_netlist.v]
 set SDC     [file normalize ../syn/out/$RUN/${TOP}.sdc]
-set SAIF    [file normalize ../power/emg_top_fors_s1_2s.saif]
+set SAIF    [file normalize ../power/emg_top_fors_s1_2s_memcg.saif]
 set UTIL    0.60                ;# core utilisation: cells / core area
 set OUT     out/$RUN
 set REP     reports/$RUN

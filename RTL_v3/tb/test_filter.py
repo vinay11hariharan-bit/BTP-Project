@@ -169,7 +169,7 @@ if __name__ == "__main__":
     rtl = Path(__file__).resolve().parents[1]
     build = Path(__file__).resolve().parent / "sim_build_filter"
     runner = Icarus()
-    runner.build(sources=[rtl / "emg_filter.v", rtl / "emg_tp_ram.v"], hdl_toplevel="emg_filter",
+    runner.build(sources=[rtl / "emg_filter.v", rtl / "emg_tp_ram.v", rtl / "emg_clk_gate.v"], hdl_toplevel="emg_filter",
                  build_dir=build, always=True, timescale=("1ns", "1ps"), parameters={"CMAX": CMAX})
     results = runner.test(hdl_toplevel="emg_filter", test_module="test_filter", test_dir=Path(__file__).parent,
                           build_dir=build)

@@ -12,6 +12,7 @@ The numbers we need go into `RTL_v3/RESULTS.md`.
 | `syn/find_libs.sh` | lists the TSMC 65 nm library files on the server | no |
 | `syn/config.tcl` | library paths, RTL file list, options (clock gating on/off) | **yes: the library paths** |
 | `syn/emg_top.sdc` | timing constraints: the 1 MHz clock, asynchronous inputs, input and output delays | no |
+| `syn/emg_clk_gate_sky130.v` | the clock gate in front of each memory as the sky130 clock-gating cell; `config.tcl` reads it in place of `RTL_v3/emg_clk_gate.v` (DESIGN.md D20) | no |
 | `syn/genus_power.tcl` | power reports from an existing netlist; with `SAIF=...` the switching activity of a simulation on real EMG (`power/`) | no |
 | `pnr/innovus_pnr.tcl`, `pnr/mmmc.tcl` | place and route with Innovus: floorplan, power grid, well taps, placement, clock tree, routing, fillers, DRC/connectivity/antenna checks, timing, area, power | no |
 | `syn/genus_syn.tcl` | the synthesis run: read libraries and RTL, constrain, synthesise, write reports and the netlist | no |
@@ -28,8 +29,9 @@ The numbers we need go into `RTL_v3/RESULTS.md`.
 
 ## Memories
 
-Every memory in the RTL is an `emg_tp_ram` (one write port, one read port, 1-cycle read). In this first run
-Genus builds them from flip-flops: about 11,500 bits, about 80 % of the chip's flip-flops.
+Every memory in the RTL is an `emg_tp_ram` (one write port, one read port, 1-cycle read), with one clock gate
+in front of its storage that opens only when it is written (`emg_clk_gate`, from the runs `*_memcg` on). Genus
+builds them from flip-flops: about 11,500 bits, about 80 % of the chip's flip-flops.
 
 | Memory | Size |
 |---|---|

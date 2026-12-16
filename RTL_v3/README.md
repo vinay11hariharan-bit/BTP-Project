@@ -67,7 +67,7 @@ Out-of-range writes to C, B or N set `cfg_err` and turn `core_en` off; enabling 
 | `emg_core_ctrl.v` | sequencing, skip rule, frame header and status |
 | `emg_spi_slave.v` | microcontroller link |
 | `emg_cfg_regs.v` | settings |
-| `emg_tp_ram.v`, `cdc_toggle_sync.v`, `rst_sync.v` | RAM, clock-domain crossing, reset synchronisers |
+| `emg_tp_ram.v`, `emg_clk_gate.v`, `cdc_toggle_sync.v`, `rst_sync.v` | RAM (its storage clocked through a clock gate opened by the write enable; no gate on the FPGA: `EMG_FPGA`), clock-domain crossing, reset synchronisers |
 | `emg_lda_mac.v` | kept from `main`, not instantiated |
 | `tb/golden_model.py` | one bit-exact model of chip + processor; presets `legacy` (main) and `target` (this design) |
 | `tb/lda_golden_model.py` | compatibility layer; `tb/check_compat.py` proves it equals the original |

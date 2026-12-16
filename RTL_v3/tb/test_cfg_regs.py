@@ -321,7 +321,7 @@ if __name__ == "__main__":
     rtl = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
     build = Path(__file__).resolve().parent / ("sim_build_cfg" if len(sys.argv) == 1 else "sim_build_cfg_mut")
     runner = Icarus()
-    runner.build(sources=[rtl / "emg_cfg_regs.v", rtl / "emg_tp_ram.v"], hdl_toplevel="emg_cfg_regs",
+    runner.build(sources=[rtl / "emg_cfg_regs.v", rtl / "emg_tp_ram.v", rtl / "emg_clk_gate.v"], hdl_toplevel="emg_cfg_regs",
                  build_dir=build, always=True, timescale=("1ns", "1ps"))
     results = runner.test(hdl_toplevel="emg_cfg_regs", test_module="test_cfg_regs",
                           test_dir=Path(__file__).parent, build_dir=build)

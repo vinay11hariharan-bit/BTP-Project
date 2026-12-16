@@ -12,6 +12,8 @@ create_project emg_v3 $proj -part xc7z020clg400-1 -force
 add_files [glob $here/../RTL_v3/emg_*.v]
 add_files $here/../RTL_v3/rst_sync.v
 add_files [glob $here/rtl/*.v]
+# FPGA build: no clock gate in front of the memories (RTL_v3/emg_clk_gate.v), the clock stays on the clock network
+set_property verilog_define {EMG_FPGA} [current_fileset]
 add_files -fileset constrs_1 $here/constraints/pynq.xdc
 update_compile_order -fileset sources_1
 
