@@ -350,6 +350,33 @@ Not compared, and why that is correct: 82 RTL registers drive nothing (synthesis
 3 RTL registers were merged or constant; in the netlist, 897 latches are the latches inside Genus's clock gates
 (modelled by `set flatten model -gated_clock`) and 12 black boxes are the antenna diodes (no logic).
 Two independent checks therefore agree: the gate-level simulation on real EMG above and this proof over all inputs.
+A second run of the same dofile gave the same result (`lec_verification.rpt`: compare results PASS, incomplete
+verification 0).
+
+### The same flow at 45 nm (Cadence GPDK045, 16 Dec 2026)
+
+GPDK045 is Cadence's generic 45 nm teaching kit (`gsclib045`, 1.2 V, typical corner), shipped with Innovus. It is
+not a foundry process, so these numbers show the trend of a smaller node, not a tape-out figure. Same RTL,
+constraints, clock gating, scripts (`LIBRARY=gpdk045`) and FORS-EMG activity file as the SkyWater run.
+Genus: 35,453 cells, setup slack 398.9 ns, 41.5 uW before layout (dynamic 26.4, leakage 15.1); the GPDK045
+timing libraries carry no cell areas, so the area comes from Innovus (cell sizes in the LEF).
+
+| After place and route | SkyWater 130 nm (1.8 V) | GPDK045 45 nm (1.2 V) |
+|---|---|---|
+| Worst hold slack | +0.049 ns, 0 violating | +0.006 ns, 0 violating |
+| DRC | 0 | 1 (being checked) |
+| Cell area | 483,304 um2 (36,388 instances) | **218,488 um2** (46,437 instances) |
+| Power: sequential / combinational | 8.51 / 26.83 uW | 12.33 / 38.30 uW |
+| Power: clock tree and gates / flip-flop clock pins | 38.60 / 24.80 uW | 4.89 / 6.36 uW |
+| Internal / switching / **leakage** | 55.88 / 42.66 / **0.20** uW | 29.75 / 21.97 / **10.16** uW |
+| **Total power** | **98.7 uW** | **61.9 uW** |
+| **Energy per decision** (x 50 ms) | 4.9 uJ | **3.1 uJ** |
+
+What changes at the smaller node: the area falls 2.2x (an ideal shrink from 130 to 45 nm would be 8.3x; a
+generic library's cells are large for its node). The clock becomes 5.7x cheaper (lower voltage, smaller
+capacitance), but leakage grows 50x, from 0.3 % to 16 % of the power. At 1 MHz the chip finishes its work
+early in every 50 ms window and waits; leakage flows the whole time, so it, not switching, limits how much a
+smaller node saves: here 37 %.
 
 ### FPGA implementation (Phase 5b: Vivado 2026.2, XC7Z020-1 on the PYNQ-Z2, placed and routed, 8 Dec 2026)
 
