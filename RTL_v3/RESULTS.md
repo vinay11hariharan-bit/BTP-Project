@@ -331,6 +331,14 @@ pins (VNB, VPB: 56,300 = 2 per logic cell, and one short VGND stub per cell, 27,
 bodies through the wells and the 19,845 well-tap cells, not through metal, so Innovus cannot trace them. No other
 problem: `grep "unconnected terminal" connectivity_power.rpt | grep -v "/VNB;\|/VPB;"` is empty.
 
+**The routed netlist computes exactly what the model computes** (gate-level simulation, 16 Dec 2026).
+`RTL_v3/tb/gate_level_v3.py` runs the Phase 4 real-EMG test on the Innovus netlist (`emg_top_pnr.v`, 36,388
+SkyWater cells, clock gating, clock tree, hold buffers, antenna diodes) with the sky130 cell models (FUNCTIONAL,
+1 ns clock-to-output on every flip-flop and latch): the microcontroller model configures the chip over SPI, then
+0.9 s of FORS-EMG subject 1: **18 feature read-outs, 8 decisions and 17 raw frames (SPI 0x04), all bit-exact with
+the golden model** (ChipRef, chain_decide = processor_predict, ConfirmState; all checksums good). The filter's
+shared multiplier did about 120,000 multiplications on real EMG in this run. 24 minutes of simulation (Icarus).
+
 ### FPGA implementation (Phase 5b: Vivado 2026.2, XC7Z020-1 on the PYNQ-Z2, placed and routed, 8 Dec 2026)
 
 One v3 chip (CMAX = 8, 13 rows), from the hierarchical utilisation report:
