@@ -17,3 +17,10 @@ listed, the ones never written in the window with 0 toggles. The other register 
 chain part, coef, row_tab, bank_chg) are recorded word by word (tb/dump_activity.v).
 
 Used by asic/syn/genus_power.tcl:  SAIF=../power/emg_top_fors_s1_2s.saif genus -files genus_power.tcl ...
+
+`emg_top_fors_s1_2s_memcg.saif` (16 Dec 2026): the same 2 s of the same recording, on the design with one clock
+gate in front of each memory (DESIGN.md D20); used by the `*_memcg` runs (`innovus_pnr.tcl` reads it). Made with
+the same two commands (output name `emg_top_fors_s1_2s_memcg.saif`); 40 decisions bit-exact. Clock edges reaching
+each memory's storage in the 2 s (4,000,000 at the clock pin): weights, normalisation, biases 0; feature copies
+and raw sums 3,200 each; feature banks about 10,400 each (bank 4 unused at N = 3); filter state and Mitchell
+history 32,000 each (0.8 %).
