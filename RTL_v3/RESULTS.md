@@ -378,7 +378,26 @@ result can change; checked with the gate in:
 | FPGA bench in simulation (no gate), FORS-EMG subject 6, 1 and 2 chips | 50 of 50 decisions, 0 mismatches |
 | Real-EMG activity, 2 s (`asic/power/emg_top_fors_s1_2s_memcg.saif`) | 40 decisions bit-exact; clock edges reaching the storage in 2 s: weights, normalisation, biases 0 (of 4,000,000), feature copies 3,200, filter state 32,000 |
 
-ASIC result (Genus, Innovus, LEC on the `*_memcg` runs): pending.
+**ASIC result** (same flow, same library, same real-EMG recording; runs `sky130_typ_1MHz_cg1_memcg`):
+
+| | Before (Genus clock gating only) | **After (+ 12 memory clock gates)** |
+|---|---|---|
+| Genus: cell area | 441,049 um2 | 441,259 um2 (+210: the 12 gating cells) |
+| Genus: power, real activity (registers / logic / clock) | 56.6 uW (8.2 / 12.2 / 36.2) | **28.1 uW** (8.1 / 12.2 / **7.8**) |
+| Innovus: DRC | 0 | 0 |
+| Innovus: worst setup slack (slow corner) / hold slack | +398.44 / +0.049 ns | +398.28 / +0.049 ns, 0 violating paths |
+| Innovus: cell area (instances) | 483,304 um2 (36,388) | 484,034 um2 (36,511), +0.15 % |
+| Innovus: clock tree and gates / flip-flop clock pins | 38.60 / 24.80 uW | **12.24 / 4.90 uW** |
+| Innovus: sequential / combinational / leakage | 8.51 / 26.83 / 0.20 uW | 8.53 / 27.40 / 0.20 uW |
+| **Innovus: total power** | 98.7 uW | **53.1 uW (-46 %)** |
+| **Energy per decision** (x 50 ms) | 4.9 uJ | **2.65 uJ** |
+| Conformal LEC, RTL vs routed netlist | PASS | PASS (0 non-equivalent, 0 aborts, incomplete verification 0) |
+
+Only the clock changed: registers, logic and leakage are the same within 2 %. The clock power after layout fell
+from 63.4 to 17.1 uW: the clock tree no longer carries every edge to the ~740 per-word gates and their flip-flops
+on rarely written memories. Cost: 12 cells, 0.15 % of the area, no timing change. In Genus the filter is now the
+largest block (14.6 of 28.1 uW, its arithmetic on every sample), the configuration memory almost nothing.
+These are the chip's final figures for the paper (SkyWater 130 nm, typical corner, 1 MHz, real EMG).
 
 ### FPGA implementation (Phase 5b: Vivado 2026.2, XC7Z020-1 on the PYNQ-Z2, placed and routed, 8 Dec 2026)
 
