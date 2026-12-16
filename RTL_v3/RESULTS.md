@@ -384,7 +384,8 @@ result can change; checked with the gate in:
 |---|---|---|
 | Genus: cell area | 441,049 um2 | 441,259 um2 (+210: the 12 gating cells) |
 | Genus: power, real activity (registers / logic / clock) | 56.6 uW (8.2 / 12.2 / 36.2) | **28.1 uW** (8.1 / 12.2 / **7.8**) |
-| Innovus: DRC | 0 | 0 |
+| Innovus: DRC / antenna | 0 / 0 | 0 / 0 |
+| Innovus: core area (die) | 0.735 mm2 (0.806 mm2) | 0.735 mm2, unchanged (logic cells 65.8 % of the core) |
 | Innovus: worst setup slack (slow corner) / hold slack | +398.44 / +0.049 ns | +398.28 / +0.049 ns, 0 violating paths |
 | Innovus: cell area (instances) | 483,304 um2 (36,388) | 484,034 um2 (36,511), +0.15 % |
 | Innovus: clock tree and gates / flip-flop clock pins | 38.60 / 24.80 uW | **12.24 / 4.90 uW** |
