@@ -221,7 +221,7 @@ Apollo3 board. The 4.9-min store exceeds the SRAM and goes to flash; the 1.6-min
 | FPGA utilisation per chip (LUT, FF, BRAM, DSP) | measured (Phase 5b), table below |
 | ASIC area (synthesis, SkyWater 130 nm) | measured (Phase 6, first run), table below |
 | ASIC power and energy per decision | first estimate (no switching activity yet), below; final numbers need simulated activity on real EMG and clock gating |
-| Comparison with EMG chips (Wei et al. 2020: 65 nm, ~10 uW, 18 gestures ~82 % on NinaPro; Wei, Chen & Gu 2022: ~163 uW, 5 gestures 82 %) | pending (needs Phase 6 numbers) |
+| Comparison with published EMG classifier chips | table below ("Comparison with published chips"); Wei et al. cells still to check against the papers |
 
 ### ASIC synthesis, first run (Phase 6: Cadence Genus 23.17, SkyWater 130 nm `sky130_fd_sc_hd`, typical corner 1.8 V 25 C, 1 MHz, 15 Dec 2026)
 
@@ -400,6 +400,40 @@ from 63.4 to 17.1 uW: the clock tree no longer carries every edge to the ~740 pe
 on rarely written memories. Cost: 12 cells, 0.15 % of the area, no timing change. In Genus the filter is now the
 largest block (14.6 of 28.1 uW, its arithmetic on every sample), the configuration memory almost nothing.
 These are the chip's final figures for the paper (SkyWater 130 nm, typical corner, 1 MHz, real EMG).
+
+### Comparison with published chips (for the paper, 16 Dec 2026)
+
+This work = post-layout SkyWater 130 nm, real-EMG activity (`*_memcg` runs above). Wei et al. cells marked
+**(check)** come from the team's slides or a secondary summary; confirm each in the paper PDF before quoting
+(IEEE Xplore via the institute). The 65 nm column of this work follows when the TSMC library is available.
+
+| | **This work** | Wei, Cao, Otseidu, Hargrove & Gu, CICC 2020 / JSSC 2021 | Wei, Chen & Gu, CICC 2022 |
+|---|---|---|---|
+| Use | wearable armband, 1-3 chips chained | wearable, multi-chip networking | implantable, wireless powered |
+| Process, supply | 130 nm (SkyWater, open), 1.8 V | 65 nm LP; supply (check) | 65 nm; supply (check) |
+| Channels | 8 per chip, up to 24 (3 chips) | 12 | (check) |
+| Signal path on chip | digital: ADS1299 link, 20-450 Hz band-pass + 50 Hz notch, 5 time-domain features, normalisation | mixed-signal: LNA and 8 time-domain features without an ADC | (check) |
+| Classifier | LDA, 13 rows (12 gestures + Rest), INT8 weights; Rest gate, confirm-4 | neural network, on-chip training | neural network (3 layers, check) |
+| Calibration | on the MCU (method C, 1 trial), any MCU with SPI | on-chip training | (check) |
+| Clock | 1 MHz | (check) | (check) |
+| Cell area / die | 0.484 mm2 / 0.806 mm2 (no pads) | (check) | (check) |
+| Power | **53.1 uW digital (6.6 uW per channel)**, post-layout, real EMG; ADC excluded | about 1 uW per channel incl. front end; about 10 uW (slides, check) | about 163 uW (slides, check) |
+| Energy per decision | 2.65 uJ (decision every 50 ms) | (check) | (check) |
+| Compute latency | about 1 ms after the window's last sample (150 ms window, 50 ms step) | under 3 ms | (check) |
+| Accuracy | FORS-EMG, 19 subjects LOSO, 12 gestures: 78.6 %, 6 groups 90.7 % (confirmed 92.8 %), after 1 calibration trial. NinaPro DB2, 40 subjects LOSO, 10 gestures + Rest: 6 groups confirmed 77.4 % | 18 gestures about 82 % on NinaPro (slides, check); a summary quotes 84-90.75 % (check) | 5 gestures, 82 % (slides, check) |
+| Verified | RTL bit-exact to the model on real EMG; FPGA in real time; formal equivalence RTL vs routed netlist; gate-level simulation of the routed netlist | measured silicon | measured silicon |
+
+Points to state next to the table:
+* **Power boundary.** Wei et al. integrate the analog front end; this work uses an external ADS1299 (its own
+  power, several mW for 8 channels by its datasheet, check the figure) and reports the digital chip only.
+  Compare like with like: the classifier and feature path, or system power with the ADC included.
+* **Node.** 130 nm at 1.8 V against 65 nm. Dynamic power scales roughly with capacitance x voltage squared, so
+  the same design at 65 nm would draw several times less; quote the TSMC 65 nm run, not an estimate.
+* **Accuracy protocol.** This work's numbers are leave-one-subject-out on public datasets with a 1-trial
+  calibration, every decision bit-exact on the chip; check the protocol behind Wei et al.'s numbers
+  (subjects, per-user training) before putting them side by side.
+* **Silicon.** Wei et al. report measured chips; this work is post-layout (verified by formal equivalence
+  and gate-level simulation), FPGA-proven, not fabricated.
 
 ### FPGA implementation (Phase 5b: Vivado 2026.2, XC7Z020-1 on the PYNQ-Z2, placed and routed, 8 Dec 2026)
 
