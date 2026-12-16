@@ -22,3 +22,5 @@ asic/pnr/timingReports/
 asic/pnr/*.rpt
 # Library files copied onto the lab server (never commit)
 libs/
+asic/lec/*.log
+asic/lec/*.log*

@@ -6,9 +6,41 @@
 # To look at the layout afterwards (as in EE671 Assignment 4):
 #       innovus          then at the prompt:   restoreDesign out/sky130_typ_1MHz_cg1/emg_top_done.enc.dat emg_top
 
-set RUN     sky130_typ_1MHz_cg1
+# Library: LIBRARY=sky130 (default) or LIBRARY=gpdk045 in front of the innovus command, e.g.
+#   LIBRARY=gpdk045 innovus -nowin -files innovus_pnr.tcl -log logs/innovus_gpdk045
+set LIBRARY sky130
+if {[info exists env(LIBRARY)]} { set LIBRARY $env(LIBRARY) }
+switch $LIBRARY {
+    sky130 {      ;# SkyWater 130 nm, sky130_fd_sc_hd (real, open source), from ~/btp_semg/libs
+        set LIBDIR   [file normalize ../../libs/sky130_fd_sc_hd]
+        set LEFS     [list $LIBDIR/lef/sky130_fd_sc_hd__nom.tlef $LIBDIR/lef/sky130_fd_sc_hd.lef]
+        set LIB_TT   $LIBDIR/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+        set LIB_SS   $LIBDIR/lib/sky130_fd_sc_hd__ss_100C_1v60.lib
+        set NODE 130; set SITE unithd; set PWR VPWR; set GND VGND; set BODY {VPB VNB}
+        set RING_H met5; set RING_V met4; set STRIPE met4; set RING_W 5; set STRIPE_W 1.6
+        set WELLTAP sky130_fd_sc_hd__tapvpwrvgnd_1
+        set FILLERS {sky130_fd_sc_hd__fill_8 sky130_fd_sc_hd__fill_4 sky130_fd_sc_hd__fill_2 sky130_fd_sc_hd__fill_1}
+        set CLKBUF  {sky130_fd_sc_hd__clkbuf_2 sky130_fd_sc_hd__clkbuf_4 sky130_fd_sc_hd__clkbuf_8 sky130_fd_sc_hd__clkbuf_16}
+        set CLKINV  {sky130_fd_sc_hd__clkinv_2 sky130_fd_sc_hd__clkinv_4 sky130_fd_sc_hd__clkinv_8 sky130_fd_sc_hd__clkinv_16}
+        set DIODE   sky130_fd_sc_hd__diode_2
+    }
+    gpdk045 {     ;# Cadence generic 45 nm (gsclib045, a teaching process, not a real foundry), inside Innovus
+        set LIBDIR   /vlsi/cad/cadence/DDI2316/INNOVUS231/share/FoundationFlows/EXAMPLES/INNOVUS/DESIGN/GPDK/LIBS/GPDK045
+        set LEFS     [list $LIBDIR/gsclib045.lef]
+        set LIB_TT   $LIBDIR/timing/typical.lib
+        set LIB_SS   $LIBDIR/timing/slow.lib
+        set NODE 45; set SITE CoreSite; set PWR VDD; set GND VSS; set BODY {}
+        set RING_H Metal9; set RING_V Metal8; set STRIPE Metal8; set RING_W 2; set STRIPE_W 1
+        set WELLTAP {}
+        set FILLERS {FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1}
+        set CLKBUF  {CLKBUFX2 CLKBUFX4 CLKBUFX8 CLKBUFX12 CLKBUFX16}
+        set CLKINV  {CLKINVX2 CLKINVX4 CLKINVX8 CLKINVX12 CLKINVX16}
+        set DIODE   ANTENNA
+    }
+    default { error "LIBRARY must be sky130 or gpdk045" }
+}
+set RUN     ${LIBRARY}_typ_1MHz_cg1
 set TOP     emg_top
-set LIBDIR  [file normalize ../../libs/sky130_fd_sc_hd]
 set NETLIST [file normalize ../syn/out/$RUN/${TOP}_netlist.v]
 set SDC     [file normalize ../syn/out/$RUN/${TOP}.sdc]
 set SAIF    [file normalize ../power/emg_top_fors_s1_2s.saif]
@@ -22,32 +54,34 @@ setMultiCpuUsage -localCpu 8
 # ---- 1. Read the design ----------------------------------------------------------------------------------
 set init_verilog   $NETLIST
 set init_top_cell  $TOP
-set init_lef_file  [list $LIBDIR/lef/sky130_fd_sc_hd__nom.tlef $LIBDIR/lef/sky130_fd_sc_hd.lef]
+set init_lef_file  $LEFS
 set init_mmmc_file mmmc.tcl
-set init_pwr_net   {VPWR}
-set init_gnd_net   {VGND}
+set init_pwr_net   $PWR
+set init_gnd_net   $GND
 init_design
-setDesignMode -process 130
+setDesignMode -process $NODE
 
-globalNetConnect VPWR -type pgpin -pin VPWR -all
-globalNetConnect VPWR -type pgpin -pin VPB  -all
-globalNetConnect VGND -type pgpin -pin VGND -all
-globalNetConnect VGND -type pgpin -pin VNB  -all
-globalNetConnect VPWR -type tiehi -all
-globalNetConnect VGND -type tielo -all
+globalNetConnect $PWR -type pgpin -pin $PWR -all
+globalNetConnect $GND -type pgpin -pin $GND -all
+if {[llength $BODY]} {               ;# sky130 body pins: N-well to power, P-well to ground
+    globalNetConnect $PWR -type pgpin -pin [lindex $BODY 0] -all
+    globalNetConnect $GND -type pgpin -pin [lindex $BODY 1] -all
+}
+globalNetConnect $PWR -type tiehi -all
+globalNetConnect $GND -type tielo -all
 
 # ---- 2. Floorplan: a square core at 60 % utilisation, 20 um margin for the power ring -----------------------
-floorPlan -site unithd -r 1.0 $UTIL 20 20 20 20
+floorPlan -site $SITE -r 1.0 $UTIL 20 20 20 20
 
-# ---- 3. Power: ring on met4/met5, vertical stripes on met4, cell rails on met1 -----------------------------
-addRing -nets {VPWR VGND} -type core_rings -layer {top met5 bottom met5 left met4 right met4} \
-        -width 5 -spacing 2 -offset 2
-addStripe -nets {VPWR VGND} -layer met4 -direction vertical -width 1.6 -spacing 1.7 \
+# ---- 3. Power: ring on the two top metals, vertical stripes, cell rails ---------------------------------------
+addRing -nets [list $PWR $GND] -type core_rings -layer [list top $RING_H bottom $RING_H left $RING_V right $RING_V] \
+        -width $RING_W -spacing 2 -offset 2
+addStripe -nets [list $PWR $GND] -layer $STRIPE -direction vertical -width $STRIPE_W -spacing 1.7 \
         -set_to_set_distance 80 -start_from left -start_offset 20
-sroute -connect {corePin} -nets {VPWR VGND}
+sroute -connect {corePin} -nets [list $PWR $GND]
 
-# ---- 4. Well taps: sky130 hd cells have no taps of their own; one every 14 um ------------------------------
-addWellTap -cell sky130_fd_sc_hd__tapvpwrvgnd_1 -cellInterval 14 -prefix WELLTAP
+# ---- 4. Well taps (sky130 hd cells have no taps of their own; one every 14 um; gpdk045 needs none) ------------------------------
+if {$WELLTAP ne ""} { addWellTap -cell $WELLTAP -cellInterval 14 -prefix WELLTAP }
 
 # ---- 5. Place (the pins are placed around the edge automatically) ------------------------------------------
 catch { setPlaceMode -place_global_place_io_pins true }
@@ -55,8 +89,8 @@ placeDesign
 optDesign -preCTS -outDir $REP/preCTS
 
 # ---- 6. Clock tree ------------------------------------------------------------------------------------------
-catch { set_ccopt_property buffer_cells   {sky130_fd_sc_hd__clkbuf_2 sky130_fd_sc_hd__clkbuf_4 sky130_fd_sc_hd__clkbuf_8 sky130_fd_sc_hd__clkbuf_16} }
-catch { set_ccopt_property inverter_cells {sky130_fd_sc_hd__clkinv_2 sky130_fd_sc_hd__clkinv_4 sky130_fd_sc_hd__clkinv_8 sky130_fd_sc_hd__clkinv_16} }
+catch { set_ccopt_property buffer_cells   $CLKBUF }
+catch { set_ccopt_property inverter_cells $CLKINV }
 clock_opt_design         ;# Innovus 23: the place_opt_design flow needs clock_opt_design (ccopt_design is refused)
 optDesign -postCTS -outDir $REP/postCTS
 setOptMode -holdTargetSlack 0.05          ;# fix hold with 50 ps to spare (first run ended at -0.000 ns, 1 path)
@@ -64,14 +98,14 @@ optDesign -postCTS -hold -outDir $REP/postCTS_hold
 
 # ---- 7. Route (with antenna diodes where a long wire needs one; first run: 1 violation on mcu_mosi) -----------
 setNanoRouteMode -drouteFixAntenna true
-catch { setNanoRouteMode -routeInsertAntennaDiode true -routeAntennaCellName sky130_fd_sc_hd__diode_2 }
+catch { setNanoRouteMode -routeInsertAntennaDiode true -routeAntennaCellName $DIODE }
 routeDesign
 setAnalysisMode -analysisType onChipVariation
 optDesign -postRoute -outDir $REP/postRoute
 optDesign -postRoute -hold -outDir $REP/postRoute_hold
 
 # ---- 8. Fillers ---------------------------------------------------------------------------------------------
-addFiller -cell {sky130_fd_sc_hd__fill_8 sky130_fd_sc_hd__fill_4 sky130_fd_sc_hd__fill_2 sky130_fd_sc_hd__fill_1} -prefix FILL
+addFiller -cell $FILLERS -prefix FILL
 catch { ecoRoute }
 
 # ---- 9. Checks: DRC, connectivity, antenna (the Assignment 4 report wants 0 violations) ---------------------

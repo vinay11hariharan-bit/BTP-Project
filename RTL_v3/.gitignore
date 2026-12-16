@@ -22,3 +22,4 @@ tb/fors_summary_v3*.json
 window_study_v3.json
 tb/fors_window_study_v3.json
 tb/sim_build_activity/
+tb/sim_build_gate_level/
