@@ -298,6 +298,39 @@ still sees every clock edge (about 27 nW each); about 520 of them sit on the wei
 at calibration. One gate in front of the whole configuration memory would stop them while the chip runs
 (estimated -14 uW). Still before place and route: an ideal clock, no clock tree and no wires.
 
+### Place and route (Phase 6: Cadence Innovus 23.17, SkyWater 130 nm, 16 Dec 2026)
+
+`asic/pnr/innovus_pnr.tcl` on the clock-gated Genus netlist: square floorplan at 60 % utilisation, power ring
+(met4/met5), met4 stripes every 80 um, met1 rails, well taps every 13.8 um, placement, clock tree
+(`clock_opt_design`), routing with antenna diodes, hold fixing with 50 ps margin, fillers. Setup checked at the
+slow corner (1.60 V, 100 C), hold and power at the typical corner (1.80 V, 25 C); wire parasitics from the
+technology LEF (sky130 has no Cadence extraction file). Power with the real FORS-EMG activity (`asic/power`).
+
+| Quantity (the EE671 Assignment 4 table) | Value |
+|---|---|
+| Clock frequency | 1 MHz |
+| Worst setup slack (slow corner) | +398.44 ns (register to register +944.14 ns: the longest path is about 55 ns) |
+| Worst hold slack (typical corner) | +0.049 ns, 0 violating paths |
+| DRC / antenna | 0 / 0 violations |
+| Cell area | **483,304 um2** (36,388 instances, density 68.0 %) |
+| Core / die | 858 x 857 um (0.735 mm2) / 899 x 897 um (**0.806 mm2**) |
+| Power, sequential | 8.51 uW |
+| Power, combinational | 26.83 uW |
+| Power, clock (clock tree and gating cells / flip-flop clock pins) | 38.60 / 24.80 uW |
+| Total internal / switching / leakage | 55.88 / 42.66 / 0.20 uW |
+| **Total power** | **98.7 uW** |
+| **Energy per decision** (x 50 ms) | **4.9 uJ** |
+
+Activity annotation in Innovus: inputs 100 %, flip-flop outputs 93 % (14,733 of 15,821, the rest the 897
+clock-gating cells, whose outputs are propagated). Against Genus (56.6 uW, ideal clock, no wires) the registers
+are unchanged (8.2 -> 8.5 uW); the increase is the real clock tree, which carries the clock to 897 gating cells
+over 0.86 mm, and the wires (combinational 12.2 -> 26.8 uW). The clock is 64 % of the post-layout power.
+
+Connectivity: every signal net is connected. The checks list only the ground and power nets at the cells' body
+pins (VNB, VPB: 56,300 = 2 per logic cell, and one short VGND stub per cell, 27,910): sky130 cells connect their
+bodies through the wells and the 19,845 well-tap cells, not through metal, so Innovus cannot trace them. No other
+problem: `grep "unconnected terminal" connectivity_power.rpt | grep -v "/VNB;\|/VPB;"` is empty.
+
 ### FPGA implementation (Phase 5b: Vivado 2026.2, XC7Z020-1 on the PYNQ-Z2, placed and routed, 8 Dec 2026)
 
 One v3 chip (CMAX = 8, 13 rows), from the hierarchical utilisation report:
