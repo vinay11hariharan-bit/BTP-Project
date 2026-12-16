@@ -393,6 +393,7 @@ result can change; checked with the gate in:
 | **Innovus: total power** | 98.7 uW | **53.1 uW (-46 %)** |
 | **Energy per decision** (x 50 ms) | 4.9 uJ | **2.65 uJ** |
 | Conformal LEC, RTL vs routed netlist | PASS | PASS (0 non-equivalent, 0 aborts, incomplete verification 0) |
+| Gate-level simulation of the routed netlist, 0.9 s of FORS-EMG subject 1 (sky130 cell models) | bit-exact | bit-exact: 18 feature read-outs, 8 decisions, 17 raw frames (16 min) |
 
 Only the clock changed: registers, logic and leakage are the same within 2 %. The clock power after layout fell
 from 63.4 to 17.1 uW: the clock tree no longer carries every edge to the ~740 per-word gates and their flip-flops
