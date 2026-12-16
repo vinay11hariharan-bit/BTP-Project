@@ -339,6 +339,18 @@ SkyWater cells, clock gating, clock tree, hold buffers, antenna diodes) with the
 the golden model** (ChipRef, chain_decide = processor_predict, ConfirmState; all checksums good). The filter's
 shared multiplier did about 120,000 multiplications on real EMG in this run. 24 minutes of simulation (Icarus).
 
+**The routed netlist is logically identical to the RTL** (formal equivalence, Cadence Conformal LEC 24.10, 16 Dec
+2026; `asic/lec/lec_rtl_vs_pnr.do`). Golden = the 15 RTL files, revised = the Innovus netlist `emg_top_pnr.v`.
+Verdict **PASS**: all 15 inputs, 18 outputs and 14,824 flip-flops mapped one to one; **14,824 flip-flops and
+18 outputs equivalent, 0 non-equivalent, 0 aborted, 0 not compared**; "Incomplete verification: 0".
+The first compare left 12 points aborted, all in the filter's shared 16 x 24 multiplier (`u_filt/mult_117`):
+the abort analysis cut it into 251 internal points and proved every one equivalent (27 minutes CPU in all).
+29 further registers that synthesis merged as duplicates were proven equivalent to the ones kept (24 + 5).
+Not compared, and why that is correct: 82 RTL registers drive nothing (synthesis removed them; unreachable),
+3 RTL registers were merged or constant; in the netlist, 897 latches are the latches inside Genus's clock gates
+(modelled by `set flatten model -gated_clock`) and 12 black boxes are the antenna diodes (no logic).
+Two independent checks therefore agree: the gate-level simulation on real EMG above and this proof over all inputs.
+
 ### FPGA implementation (Phase 5b: Vivado 2026.2, XC7Z020-1 on the PYNQ-Z2, placed and routed, 8 Dec 2026)
 
 One v3 chip (CMAX = 8, 13 rows), from the hierarchical utilisation report:
