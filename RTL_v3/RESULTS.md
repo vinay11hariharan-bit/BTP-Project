@@ -401,39 +401,58 @@ on rarely written memories. Cost: 12 cells, 0.15 % of the area, no timing change
 largest block (14.6 of 28.1 uW, its arithmetic on every sample), the configuration memory almost nothing.
 These are the chip's final figures for the paper (SkyWater 130 nm, typical corner, 1 MHz, real EMG).
 
-### Comparison with published chips (for the paper, 16 Dec 2026)
+### Comparison with published chips (for the paper; checked against the papers, 16 Dec 2026)
 
-This work = post-layout SkyWater 130 nm, real-EMG activity (`*_memcg` runs above). Wei et al. cells marked
-**(check)** come from the team's slides or a secondary summary; confirm each in the paper PDF before quoting
-(IEEE Xplore via the institute). The 65 nm column of this work follows when the TSMC library is available.
+Sources (PDFs read): [W21] Y. Wei, Q. Cao, K. Otseidu, L. J. Hargrove, J. Gu, "A Gesture Classification SoC for
+Rehabilitation With ADC-Less Mixed-Signal Feature Extraction and Training Capable Neural Network Classifier",
+IEEE JSSC 56(3), Mar. 2021 (journal version of CICC 2020). [W22] Y. Wei, X. Chen, J. Gu, "A 65nm Implantable
+Gesture Classification SoC for Rehabilitation ...", IEEE CICC 2022. "derived" = computed here from the
+paper's figures (power x decision period), not stated in the paper.
 
-| | **This work** | Wei, Cao, Otseidu, Hargrove & Gu, CICC 2020 / JSSC 2021 | Wei, Chen & Gu, CICC 2022 |
+| | **This work** | [W21] JSSC 2021 | [W22] CICC 2022 |
 |---|---|---|---|
-| Use | wearable armband, 1-3 chips chained | wearable, multi-chip networking | implantable, wireless powered |
-| Process, supply | 130 nm (SkyWater, open), 1.8 V | 65 nm LP; supply (check) | 65 nm; supply (check) |
-| Channels | 8 per chip, up to 24 (3 chips) | 12 | (check) |
-| Signal path on chip | digital: ADS1299 link, 20-450 Hz band-pass + 50 Hz notch, 5 time-domain features, normalisation | mixed-signal: LNA and 8 time-domain features without an ADC | (check) |
-| Classifier | LDA, 13 rows (12 gestures + Rest), INT8 weights; Rest gate, confirm-4 | neural network, on-chip training | neural network (3 layers, check) |
-| Calibration | on the MCU (method C, 1 trial), any MCU with SPI | on-chip training | (check) |
-| Clock | 1 MHz | (check) | (check) |
-| Cell area / die | 0.484 mm2 / 0.806 mm2 (no pads) | (check) | (check) |
-| Power | **53.1 uW digital (6.6 uW per channel)**, post-layout, real EMG; ADC excluded | about 1 uW per channel incl. front end; about 10 uW (slides, check) | about 163 uW (slides, check) |
-| Energy per decision | 2.65 uJ (decision every 50 ms) | (check) | (check) |
-| Compute latency | about 1 ms after the window's last sample (150 ms window, 50 ms step) | under 3 ms | (check) |
-| Accuracy | FORS-EMG, 19 subjects LOSO, 12 gestures: 78.6 %, 6 groups 90.7 % (confirmed 92.8 %), after 1 calibration trial. NinaPro DB2, 40 subjects LOSO, 10 gestures + Rest: 6 groups confirmed 77.4 % | 18 gestures about 82 % on NinaPro (slides, check); a summary quotes 84-90.75 % (check) | 5 gestures, 82 % (slides, check) |
-| Verified | RTL bit-exact to the model on real EMG; FPGA in real time; formal equivalence RTL vs routed netlist; gate-level simulation of the routed netlist | measured silicon | measured silicon |
+| Status | post-layout (formal equivalence, gate-level sim), FPGA real time | measured silicon | measured silicon |
+| Use | wearable armband, 1-3 chips chained | wearable, multi-chip | implantable, wireless powered |
+| Process, supply | 130 nm SkyWater, 1.8 V | 65 nm LP; 0.6 V digital, 1 V analog | 65 nm; 0.75 V digital, 1 / 1.8 V |
+| Area | 0.484 mm2 cells, 0.806 mm2 die (no pads; digital only) | 3.28 mm2 (LNA, feature circuits, NN, 39 kB SRAM) | 3.4 mm2 (incl. coil, LNA, LDOs) |
+| Clock | 1 MHz | 100 kHz - 3 MHz | 10 MHz |
+| Channels | 8 per chip, 24 with 3 chips | 6 differential / 12 single-ended per chip, 36 with 3 chips | 6 |
+| Front end | external ADS1299 (24-bit), digital band-pass 20-450 Hz + 50 Hz notch on chip | on-chip LNA + ADC-less mixed-signal features | on-chip LNA + ADC |
+| Features | 5 per channel (MAV, WL, ZC, SSC, power), digital | 8 per channel (mean, variance, slope abs., ZC, 4 histograms), mixed-signal | 8 per channel (48 total) |
+| Classifier | LDA, 13 rows (12 gestures + Rest), INT8; Rest gate + confirm-4 on chip | 8-bit NN, 4 layers (12-24-18 + 18 gait) | 3-layer NN (48/32/16) |
+| Adaptation to the user | calibration on the MCU (method C), 1 trial | on-chip training (8-bit, stochastic rounding) | weights sent wirelessly |
+| **Power** | **53.1 uW, digital only** (6.6 uW/ch), post-layout, real EMG | **12.31 uW total incl. front end** (1.1 uW/ch; digital 9.6 uW at 0.6 V), duty-cycled average | **163 uW total** (digital 135, analog 18, LDO+IO 10) |
+| Decision period | 50 ms (150 ms windows) | 100 ms (200 ms overlapped windows) | 100 ms |
+| Energy per decision | 2.65 uJ | 1.23 uJ (derived) | 16.3 uJ (derived) |
+| Compute latency after the window | ~1 ms (3 chips) | < 3 ms (3 chips), < 5 ms (1 chip) | 5 ms target |
+| Multi-chip accuracy cost | **none: bit-identical decisions for any split** | ~2 % at 3 chips, ~4 % at 5 chips (local hidden layers) | single chip |
+| Chain traffic per decision | 448 bits, independent of the number of chips | 192 bits per chip (576 for 3 chips) | - |
+| Accuracy (protocol) | FORS-EMG, **19 subjects, leave one subject out**, 12 gestures: 78.6 %, 6 groups 90.7 % (confirmed 92.8 %), 1-trial calibration; NinaPro DB2, **40 subjects LOSO**, 10 gestures + Rest: 77.4 % groups confirmed. Every decision bit-exact on the chip | NinaPro, **single user**: 69 % (global model) -> 82 % after on-chip training; per-user results for 3 NinaPro and 3 Rehab users ~73-84 % (Fig. 20); gesture count not stated (18-neuron output layer) | **82 %, 5 gestures**, pre-recorded EMG |
+| Post-processing and user metrics | Rest gate, confirm-4; false activation, dropout and latency measured on 40 subjects | not reported | not reported |
+| Fault detection | lead-off, dead electrode, lost sample, bad ADC header, settings range, chain stall | not reported | not reported |
 
-Points to state next to the table:
-* **Power boundary.** Wei et al. integrate the analog front end; this work uses an external ADS1299 (its own
-  power, several mW for 8 channels by its datasheet, check the figure) and reports the digital chip only.
-  Compare like with like: the classifier and feature path, or system power with the ADC included.
-* **Node.** 130 nm at 1.8 V against 65 nm. Dynamic power scales roughly with capacitance x voltage squared, so
-  the same design at 65 nm would draw several times less; quote the TSMC 65 nm run, not an estimate.
-* **Accuracy protocol.** This work's numbers are leave-one-subject-out on public datasets with a 1-trial
-  calibration, every decision bit-exact on the chip; check the protocol behind Wei et al.'s numbers
-  (subjects, per-user training) before putting them side by side.
-* **Silicon.** Wei et al. report measured chips; this work is post-layout (verified by formal equivalence
-  and gate-level simulation), FPGA-proven, not fabricated.
+Software reference (not a chip, a different group): W. Wei et al. (Wentao Wei, Zhejiang Univ.), "Surface-EMG-based
+gesture recognition by multi-view deep learning", IEEE TBME 66(10), 2019: multi-view CNN, NinaPro DB2 50 gestures
+82.7 % (150 ms) / 83.7 % (200 ms), **intra-subject** (trained on the same person). Not comparable with
+leave-one-subject-out; cite it only as the software state of the art.
+
+Where this work stands (for the paper's discussion):
+* **Not better: raw power and silicon.** [W21] draws 12.3 uW with its front end; this chip 53.1 uW without it,
+  and the external ADS1299 costs milliwatts. The node and supply explain most of the gap (130 nm at 1.8 V vs
+  65 nm at 0.6 V: the supply alone is 9x in V^2), but that must be shown with the TSMC 65 nm run, not claimed.
+  [W21] and [W22] are measured chips; this one is post-layout.
+* **Better: exact multi-chip scaling.** Decisions are bit-identical for any split over 1-3 chips, with traffic
+  fixed at 448 bits per decision; [W21]'s distributed network loses ~2 % at 3 chips and ~4 % at 5.
+* **Better: evaluation.** Leave-one-subject-out on two public datasets (19 and 40 subjects), with every chip
+  decision equal to the model, against single users or a few users in [W21] and [W22].
+* **Better: latency and rate.** ~1 ms compute and a decision every 50 ms at a 1 MHz clock, against < 3-5 ms and
+  every 100 ms.
+* **Better: completeness for use.** Filtering with a mains notch, Rest gate, confirm-M and fault flags are on
+  the chip, and the user-level behaviour (false activation, dropout, latency) is measured; neither paper reports it.
+* **Better than [W22]** in power and energy per decision (53.1 vs 163 uW; 2.65 vs 16.3 uJ), but [W22] includes
+  its front end and wireless power, so state this with that caveat.
+* **Trade-off, not a win: adaptation.** [W21] trains on the chip (+13 points for one user); this work keeps
+  calibration on the MCU (+20 points on FORS-EMG, every one of 19 subjects improves) and keeps the chip small.
 
 ### FPGA implementation (Phase 5b: Vivado 2026.2, XC7Z020-1 on the PYNQ-Z2, placed and routed, 8 Dec 2026)
 
