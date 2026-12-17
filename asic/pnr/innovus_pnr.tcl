@@ -1,4 +1,4 @@
-# innovus_pnr.tcl - place and route of one v3 chip (emg_top) with Cadence Innovus, SkyWater 130 nm.
+# innovus_pnr.tcl - place and route of one v3 chip (emg_top) with Cadence Innovus, SkyWater 130 nm or TSMC 65 nm GP.
 # Run from asic/pnr:    innovus -nowin -files innovus_pnr.tcl -log logs/innovus
 # Input: the clock-gated Genus netlist and its SDC (asic/syn/out/$RUN), the sky130 library (~/btp_semg/libs).
 # Flow: floorplan -> power ring, stripes, rails -> well taps -> place -> CTS -> route -> hold/setup fixes
@@ -7,10 +7,12 @@
 #       innovus          then at the prompt:   restoreDesign out/sky130_typ_1MHz_cg1_memcg/emg_top_done.enc.dat emg_top
 #       (the 10 MHz run: out/sky130_typ_10MHz_cg1_memcg/...)
 
-# Library: LIBRARY=sky130 (default) or LIBRARY=gpdk045 in front of the innovus command, e.g.
-#   LIBRARY=gpdk045 innovus -nowin -files innovus_pnr.tcl -log logs/innovus_gpdk045
+# Library: LIBRARY=sky130 (default), tsmc65 or gpdk045 in front of the innovus command, e.g.
+#   LIBRARY=tsmc65 innovus -nowin -files innovus_pnr.tcl -log logs/innovus_tsmc65
 set LIBRARY sky130
 if {[info exists env(LIBRARY)]} { set LIBRARY $env(LIBRARY) }
+set TAP_INTERVAL 14     ;# um between well taps in a row
+set CAP_TT ""; set CAP_SS ""   ;# capacitance tables (none: wire parasitics from the technology LEF)
 switch $LIBRARY {
     sky130 {      ;# SkyWater 130 nm, sky130_fd_sc_hd (real, open source), from ~/btp_semg/libs
         set LIBDIR   [file normalize ../../libs/sky130_fd_sc_hd]
@@ -38,7 +40,24 @@ switch $LIBRARY {
         set CLKINV  {CLKINVX2 CLKINVX4 CLKINVX8 CLKINVX12 CLKINVX16}
         set DIODE   ANTENNA
     }
-    default { error "LIBRARY must be sky130 or gpdk045" }
+    tsmc65 {      ;# TSMC 65 nm GP, tcbn65gplus (standard Vt), 6 metal layers; on the lab server only (NDA)
+        source ../tsmc65_paths.tcl   ;# tsmc_home: the kit's 'digital' folder
+        set TSMC     [tsmc_home]
+        set LEFS     [list $TSMC/Back_End/lef/tcbn65gplus_200a/lef/tcbn65gplus_6lmT2.lef]
+        set LIB_TT   $TSMC/Front_End/timing_power_noise/NLDM/tcbn65gplus_200a/tcbn65gplustc.lib   ;# 1.0 V, 25 C
+        set LIB_SS   $TSMC/Front_End/timing_power_noise/NLDM/tcbn65gplus_200a/tcbn65gpluswc.lib   ;# 0.9 V, 125 C
+        set CAPDIR   $TSMC/Back_End/lef/tcbn65gplus_200a/techfiles/captable
+        set CAP_TT   $CAPDIR/cln65g+_1p06m+alrdl_typical_top2.captable
+        set CAP_SS   $CAPDIR/cln65g+_1p06m+alrdl_rcworst_top2.captable
+        set NODE 65; set SITE core; set PWR VDD; set GND VSS; set BODY {}
+        set RING_H M5; set RING_V M6; set STRIPE M6; set RING_W 2; set STRIPE_W 1
+        set WELLTAP auto; set TAP_INTERVAL 25     ;# the kit's tap cell if it has one (found after reading the LEF)
+        set FILLERS auto                          ;# every FILL* cell of the LEF
+        set CLKBUF  {CKBD2 CKBD4 CKBD8 CKBD12 CKBD16}
+        set CLKINV  {CKND2 CKND4 CKND8 CKND12 CKND16}
+        set DIODE   ANTENNA
+    }
+    default { error "LIBRARY must be sky130, tsmc65 or gpdk045" }
 }
 # Clock: CLOCK_MHZ=1 (default, the real chip) or CLOCK_MHZ=10 (the worst case: the same chip clocked 10x faster,
 # with the real-EMG activity played 10x faster), e.g.
@@ -84,6 +103,23 @@ if {[llength $BODY]} {               ;# sky130 body pins: N-well to power, P-wel
 globalNetConnect $PWR -type tiehi -all
 globalNetConnect $GND -type tielo -all
 
+# cells found in the LEF by name (TSMC: fillers and the well-tap cell are physical-only, not in the .lib)
+proc lib_cells {pattern} {
+    set out {}
+    foreach c [dbGet head.libCells] {
+        set n [dbGet $c.name]
+        if {[string match $pattern $n] && ![string match *DCAP* $n]} { lappend out [list $n [dbGet $c.size_x]] }
+    }
+    set names {}
+    foreach c [lsort -real -decreasing -index 1 $out] { lappend names [lindex $c 0] }
+    return $names
+}
+if {$FILLERS eq "auto"} { set FILLERS [lib_cells FILL*] }
+if {$WELLTAP eq "auto"} { set WELLTAP [lindex [lib_cells TAPCELL*] 0] }
+puts "FILLERS: $FILLERS"
+puts "WELLTAP: [expr {$WELLTAP eq {} ? {none (the cells have their own well taps)} : $WELLTAP}]"
+if {![llength $FILLERS]} { error "no filler cells found in the LEF" }
+
 # ---- 2. Floorplan: a square core at 60 % utilisation, 20 um margin for the power ring -----------------------
 floorPlan -site $SITE -r 1.0 $UTIL 20 20 20 20
 
@@ -94,8 +130,8 @@ addStripe -nets [list $PWR $GND] -layer $STRIPE -direction vertical -width $STRI
         -set_to_set_distance 80 -start_from left -start_offset 20
 sroute -connect {corePin} -nets [list $PWR $GND]
 
-# ---- 4. Well taps (sky130 hd cells have no taps of their own; one every 14 um; gpdk045 needs none) ------------------------------
-if {$WELLTAP ne ""} { addWellTap -cell $WELLTAP -cellInterval 14 -prefix WELLTAP }
+# ---- 4. Well taps (sky130 hd cells have no taps of their own: one every 14 um; TSMC: every 25 um if the kit has a tap cell) --
+if {$WELLTAP ne ""} { addWellTap -cell $WELLTAP -cellInterval $TAP_INTERVAL -prefix WELLTAP }
 
 # ---- 5. Place (the pins are placed around the edge automatically) ------------------------------------------
 catch { setPlaceMode -place_global_place_io_pins true }

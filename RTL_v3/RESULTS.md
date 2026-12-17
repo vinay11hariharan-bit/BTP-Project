@@ -417,7 +417,7 @@ net in 0.2 s). One decision every 5 ms instead of 50 ms. This is how the FPGA be
 | Innovus: cell area (instances) | 484,034 um2 (36,511) | **482,964 um2** (36,328) | 1.00 (-0.2 %) |
 | Innovus: setup slack, slow corner: all / register to register | +398.28 / +944 ns | **+37.97 / +43.17 ns**, 0 violating paths (longest register path about 57 ns) | |
 | Innovus: hold slack | +0.049 ns | +0.048 ns, 0 violating paths | |
-| Innovus: DRC | 0 | 1 (being repaired with `ecoRoute -fix_drc`) | |
+| Innovus: DRC / antenna | 0 / 0 | 0 / 0 after `ecoRoute -fix_drc` (the run ended with 1 short on li1 between a wire and a filler cell; the repair is now in `innovus_pnr.tcl`) | |
 | Innovus: power (internal / switching / leakage) | 53.1 uW | **519.7 uW** (265.7 / 253.8 / 0.2) | 9.79 |
 | Innovus: sequential / combinational / clock tree / flip-flop clock pins | | 78.9 / 263.0 / 129.1 / 48.7 uW | |
 | **Energy per decision** | 53.1 uW x 50 ms = **2.65 uJ** | 519.7 uW x 5 ms = **2.60 uJ** | 0.98 |

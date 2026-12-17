@@ -24,3 +24,4 @@ asic/pnr/*.rpt
 libs/
 asic/lec/*.log
 asic/lec/*.log*
+asic/lec/*.rpt

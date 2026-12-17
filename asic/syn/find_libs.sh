@@ -32,8 +32,8 @@ echo "== 5. ARM memory compilers (for the weight memory later) =="
 timeout 900 find "$ROOT" -maxdepth 8 -type d \( -iname "*rf_2p*" -o -iname "*rf_sp*" -o -iname "*sram_sp*" -o -iname "*sram_dp*" -o -iname "*memory_compiler*" -o -iname "*memcomp*" \) 2>/dev/null | sort | head -30
 echo
 # ---- cell names the scripts need, from the first typical-corner GP library found
-TC=$(echo "$LIBS" | grep -i "gplus" | grep -i "tc" | grep -iv "hvt\|lvt" | head -1)
-[ -z "$TC" ] && TC=$(echo "$LIBS" | grep -i "tc" | grep -iv "hvt\|lvt" | head -1)
+TC=$(echo "$LIBS" | grep -i "gplustc\.lib" | head -1)
+[ -z "$TC" ] && TC=$(echo "$LIBS" | grep -iE "tc\.lib(\.gz)?$" | grep -iv "hvt\|lvt" | head -1)
 echo "== 6. Cell names in $TC =="
 if [ -n "$TC" ]; then
     CAT=cat; case "$TC" in *.gz) CAT=zcat;; esac

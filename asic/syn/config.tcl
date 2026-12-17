@@ -4,8 +4,14 @@
 #   sky130  : SkyWater 130 nm, a real open-source process (Apache 2.0). Its files are not on the lab
 #             server: copy sky130_fd_sc_hd_btp.tar.gz to ~/btp_semg/libs and unpack it there.
 #   gpdk045 : Cadence's generic 45 nm teaching kit (not a real process), inside the Innovus install.
-#   tsmc65  : TSMC 65 nm GP. Needs membership of the tsmc65 group; fill in the path when you have it.
+#   tsmc65  : TSMC 65 nm GP (tcbn65gplus, standard Vt), on the lab server only (groups tsmc65 and
+#             tsmc_gp_65_stdio). Its files, and every netlist and report made with them, stay on the server (NDA).
+# Set it here, or in front of the command:   LIBRARY=tsmc65 genus -files genus_syn.tcl -log logs/genus_tsmc65
 set LIBRARY sky130
+if {[info exists env(LIBRARY)]} { set LIBRARY $env(LIBRARY) }
+
+# TSMC 65 nm GP: tsmc_home finds the kit's 'digital' folder (asic/tsmc65_paths.tcl, also read by Innovus)
+source [file normalize ../tsmc65_paths.tcl]
 
 switch $LIBRARY {
     sky130 {
@@ -17,7 +23,7 @@ switch $LIBRARY {
         set LIB_FILES [list typical.lib]
     }
     tsmc65 {
-        set LIB_DIRS  [list /REPLACE/WITH/THE/DIRECTORY/OF/THE/TSMC/LIB/FILES]
+        set LIB_DIRS  [list [tsmc_home]/Front_End/timing_power_noise/NLDM/tcbn65gplus_200a]
         set LIB_FILES [list tcbn65gplustc.lib]                      ;# typical: 1.0 V, 25 C
     }
     default { error "LIBRARY must be sky130, gpdk045 or tsmc65" }

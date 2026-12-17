@@ -10,6 +10,8 @@ The numbers we need go into `RTL_v3/RESULTS.md`.
 | File | What it is | Edit it? |
 |---|---|---|
 | `syn/find_libs.sh` | lists the TSMC 65 nm library files on the server | no |
+| `syn/check_tsmc65.sh`, `tsmc65_paths.tcl` | checks the TSMC files and cell names the scripts use; where the TSMC kit is | no |
+| `syn/emg_clk_gate_tsmc65.v`, `lec/lec_rtl_vs_pnr_tsmc65.do` | the TSMC clock-gating cell in front of each memory; the equivalence check for the TSMC layout | no |
 | `syn/config.tcl` | library paths, RTL file list, options (clock gating on/off, `CLOCK_MHZ` 1 or 10) | **yes: the library paths** |
 | `syn/emg_top.sdc` | timing constraints: the 1 MHz clock, asynchronous inputs, input and output delays (`config.tcl` writes a copy with the period of `CLOCK_MHZ` to `reports/$RUN/`, and the runs read that copy) | no |
 | `power/scale_saif.py` | makes the activity file of the 10 MHz run: the same switching, 10 times faster | no |
@@ -73,7 +75,23 @@ A second run can replace the largest (the weights) with an SRAM macro from the A
 |---|---|---|
 | `sky130` | SkyWater 130 nm, real, open source (Apache 2.0) | not on the lab server: unpack `sky130_fd_sc_hd_btp.tar.gz` (typical and slow corners, LEF, cell models; from open_pdks release bdc9412) into `~/btp_semg/libs` |
 | `gpdk045` | Cadence generic 45 nm, a teaching kit, not a real process | inside the Innovus install |
-| `tsmc65` | TSMC 65 nm GP | `/vlsi/pdk/tsmc_gp_65*`, readable only by the `tsmc65` group |
+| `tsmc65` | TSMC 65 nm GP, `tcbn65gplus` (standard Vt), 6 metal layers | `/vlsi/pdk/tsmc_gp_65_stdio/tcbn65gplus_200a/TSMCHOME/digital` (found by `tsmc65_paths.tcl`), readable by the `tsmc65` and `tsmc_gp_65_stdio` groups |
+
+## TSMC 65 nm GP run (from 17 Dec 2026)
+
+Same scripts, `LIBRARY=tsmc65` in front of each command (or `set LIBRARY tsmc65` in `syn/config.tcl`).
+What the scripts use: typical corner `tcbn65gplustc.lib` (1.0 V, 25 C) for synthesis, hold and power; slow corner
+`tcbn65gpluswc.lib` (0.9 V, 125 C) for setup; `tcbn65gplus_6lmT2.lef` (site `core`, power `VDD`/`VSS`); capacitance
+tables `cln65g+_1p06m+alrdl_typical_top2` and `_rcworst_top2`; power ring on M5/M6, stripes on M6; clock gate
+`CKLNQD1` (`syn/emg_clk_gate_tsmc65.v`); clock tree `CKBD*`/`CKND*`; antenna diode `ANTENNA`; fillers and the
+well-tap cell (if the kit has one) found in the LEF by name. Nothing made with this library leaves the server
+(netlists, reports, layouts, LEC logs); only summary numbers go into `RTL_v3/RESULTS.md`.
+
+    bash check_tsmc65.sh                                       (from asic/syn: checks the files and cell names)
+    LIBRARY=tsmc65 genus -files genus_syn.tcl -log logs/genus_tsmc65
+    LIBRARY=tsmc65 SAIF=../power/emg_top_fors_s1_2s_memcg.saif genus -files genus_power.tcl -log logs/genus_power_tsmc65
+    LIBRARY=tsmc65 innovus -nowin -files innovus_pnr.tcl -log logs/innovus_tsmc65      (from asic/pnr)
+    lec -xl -nogui -dofile lec_rtl_vs_pnr_tsmc65.do                                     (from asic/lec)
 
 ## Trial synthesis (Yosys, 15 Dec 2026)
 
