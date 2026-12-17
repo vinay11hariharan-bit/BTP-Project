@@ -360,7 +360,7 @@ process: its cell sizes and leakage do not represent any real 45 nm technology, 
 quoted or compared with the SkyWater numbers. The run only shows that the flow (`LIBRARY=gpdk045` in
 `asic/syn/config.tcl` and `innovus_pnr.tcl`) carries over to another library unchanged: Genus and Innovus
 completed, setup and hold met (hold +0.006 ns, 0 violating paths), 1 DRC violation left unfixed.
-The smaller-node point for the paper waits for TSMC 65 nm (access requested: group `tsmc65`).
+The smaller-node point is the TSMC 65 nm GP run below.
 
 ### One clock gate in front of each memory (DESIGN.md D20, 16 Dec 2026)
 
@@ -440,6 +440,42 @@ for the internal nets (no simulation file; confidence "Medium"), so a rough numb
 On the FPGA the chip logic is under 1 % of the board's power; the processor dominates. One chip at 10 MHz is
 about 3 mW on the FPGA against 0.52 mW in the sky130 layout (about 6x less), with different activity models.
 
+### TSMC 65 nm GP (17 Dec 2026)
+
+The same design and flow in TSMC 65 nm GP (`tcbn65gplus`, standard-Vt cells, 6 metal layers): synthesis and
+power at the typical corner (1.0 V, 25 C), setup at the slow corner (0.9 V, 125 C), hold at typical; wires from
+the kit's capacitance tables (typical, worst RC); memory clock gates `CKLNQD1`; 1 MHz; power with the same 2 s of
+real FORS-EMG (`emg_top_fors_s1_2s_memcg.saif`). Run `tsmc65_typ_1MHz_cg1_memcg`. The libraries, netlists and
+reports stay on the lab server (TSMC NDA); only these summary numbers leave it.
+
+| | SkyWater 130 nm (1.8 V) | **TSMC 65 nm GP (1.0 V)** | 65 / 130 |
+|---|---|---|---|
+| Genus: cell area (cells) | 441,259 um2 (32,500) | **151,073 um2** (31,368) | 0.34 |
+| Genus: worst slack | +398.7 ns (input-to-output pass-through) | +398.9 ns (the same path) | |
+| Genus: power, real activity | 28.1 uW (leakage 0.2) | 815.6 uW: **leakage 808.0**, dynamic 7.6 | 29 |
+| Innovus: cell area (instances) | 484,034 um2 (36,511) | **181,457 um2** (37,426) | 0.37 |
+| Innovus: core / die | 0.735 / 0.806 mm2 | about 0.252 / 0.29 mm2 (from the 60 % floorplan rule; to confirm in `summary.rpt`) | 0.36 |
+| Innovus: setup slack, slow corner: all / register to register | +398.28 / +944 ns | **+398.74 / +974.40 ns**, 0 violating paths (longest register path about 26 ns) | |
+| Innovus: hold slack | +0.049 ns | +0.043 ns, 0 violating paths | |
+| Innovus: DRC / antenna | 0 / 0 | **0 / 0** | |
+| Innovus: dynamic power (internal + switching) | 52.9 uW | **16.7 uW** (10.9 + 5.8) | 0.32 |
+| Innovus: leakage | 0.2 uW | **1,103.6 uW** (flip-flops 577.8, logic 492.3, clock 33.5) | about 5,500 |
+| **Innovus: total power** | **53.1 uW** | **1,120.3 uW** | 21 |
+| Energy per decision (x 50 ms) | 2.65 uJ | 56.0 uJ (dynamic alone 0.84 uJ) | 21 |
+| Conformal LEC, RTL vs routed netlist | PASS | running (14,824 flip-flops mapped one to one; 0 non-equivalent at 99 %, the multiplier's hard points left) | |
+
+What it shows:
+* **Area and switching scale as expected.** Cells are 2.7x smaller and the dynamic power 3.2x lower, about what
+  the supply alone gives (1.8 V to 1.0 V is 3.2x in V^2). Timing has even more margin (longest register path
+  about 26 ns of 1,000).
+* **GP leaks.** TSMC's GP ("general purpose") process is built for speed: its standard-Vt transistors leak
+  about 30 nW per cell at 25 C. With 37,000 cells, 14,824 of them flip-flops (11,496 hold the memories), leakage is
+  1.1 mW, 98.5 % of the power. At a 1 MHz clock almost nothing switches, so leakage decides everything.
+  SkyWater 130 nm leaks 5,500x less. Clock gating, which saved 46 % in sky130, cannot help with leakage.
+* **Not for the paper as it stands.** A 65 nm point needs a low-leakage library: the high-Vt cells
+  (`tcbn65gplushvt`, on the server) and, better, TSMC 65 nm LP (low power, what [W21] used; not found on the
+  server). Until then the paper's chip numbers stay SkyWater 130 nm.
+
 ### Comparison with published chips (for the paper; checked against the papers, 16 Dec 2026)
 
 Sources (PDFs read): [W21] Y. Wei, Q. Cao, K. Otseidu, L. J. Hargrove, J. Gu, "A Gesture Classification SoC for
@@ -452,15 +488,15 @@ paper's figures (power x decision period), not stated in the paper.
 |---|---|---|---|
 | Status | post-layout (formal equivalence, gate-level sim), FPGA real time | measured silicon | measured silicon |
 | Use | wearable armband, 1-3 chips chained | wearable, multi-chip | implantable, wireless powered |
-| Process, supply | 130 nm SkyWater, 1.8 V | 65 nm LP; 0.6 V digital, 1 V analog | 65 nm; 0.75 V digital, 1 / 1.8 V |
-| Area | 0.484 mm2 cells, 0.806 mm2 die (no pads; digital only) | 3.28 mm2 (LNA, feature circuits, NN, 39 kB SRAM) | 3.4 mm2 (incl. coil, LNA, LDOs) |
+| Process, supply | 130 nm SkyWater, 1.8 V (also run in 65 nm GP, 1.0 V: see above) | 65 nm LP; 0.6 V digital, 1 V analog | 65 nm; 0.75 V digital, 1 / 1.8 V |
+| Area | 0.484 mm2 cells, 0.806 mm2 die (no pads; digital only); 65 nm GP: 0.181 mm2 cells, about 0.29 mm2 die | 3.28 mm2 (LNA, feature circuits, NN, 39 kB SRAM) | 3.4 mm2 (incl. coil, LNA, LDOs) |
 | Clock | 1 MHz | 100 kHz - 3 MHz | 10 MHz |
 | Channels | 8 per chip, 24 with 3 chips | 6 differential / 12 single-ended per chip, 36 with 3 chips | 6 |
 | Front end | external ADS1299 (24-bit), digital band-pass 20-450 Hz + 50 Hz notch on chip | on-chip LNA + ADC-less mixed-signal features | on-chip LNA + ADC |
 | Features | 5 per channel (MAV, WL, ZC, SSC, power), digital | 8 per channel (mean, variance, slope abs., ZC, 4 histograms), mixed-signal | 8 per channel (48 total) |
 | Classifier | LDA, 13 rows (12 gestures + Rest), INT8; Rest gate + confirm-4 on chip | 8-bit NN, 4 layers (12-24-18 + 18 gait) | 3-layer NN (48/32/16) |
 | Adaptation to the user | calibration on the MCU (method C), 1 trial | on-chip training (8-bit, stochastic rounding) | weights sent wirelessly |
-| **Power** | **53.1 uW, digital only** (6.6 uW/ch), post-layout, real EMG | **12.31 uW total incl. front end** (1.1 uW/ch; digital 9.6 uW at 0.6 V), duty-cycled average | **163 uW total** (digital 135, analog 18, LDO+IO 10) |
+| **Power** | **53.1 uW, digital only** (6.6 uW/ch), post-layout, real EMG; 65 nm GP: 16.7 uW dynamic + 1,104 uW leakage | **12.31 uW total incl. front end** (1.1 uW/ch; digital 9.6 uW at 0.6 V), duty-cycled average | **163 uW total** (digital 135, analog 18, LDO+IO 10) |
 | Decision period | 50 ms (150 ms windows) | 100 ms (200 ms overlapped windows) | 100 ms |
 | Energy per decision | 2.65 uJ | 1.23 uJ (derived) | 16.3 uJ (derived) |
 | Compute latency after the window | ~1 ms (3 chips) | < 3 ms (3 chips), < 5 ms (1 chip) | 5 ms target |
@@ -477,8 +513,9 @@ leave-one-subject-out; cite it only as the software state of the art.
 
 Where this work stands (for the paper's discussion):
 * **Not better: raw power and silicon.** [W21] draws 12.3 uW with its front end; this chip 53.1 uW without it,
-  and the external ADS1299 costs milliwatts. The node and supply explain most of the gap (130 nm at 1.8 V vs
-  65 nm at 0.6 V: the supply alone is 9x in V^2), but that must be shown with the TSMC 65 nm run, not claimed.
+  and the external ADS1299 costs milliwatts. The TSMC 65 nm GP run (17 Dec 2026) shows the node does cut the
+  switching power: 16.7 uW dynamic at 1.0 V, against [W21]'s 9.6 uW for its whole digital part at 0.6 V. But GP
+  leaks 1.1 mW, so the 65 nm comparison needs a low-leakage library (high-Vt GP, or 65 nm LP as in [W21]).
   [W21] and [W22] are measured chips; this one is post-layout.
 * **Better: exact multi-chip scaling.** Decisions are bit-identical for any split over 1-3 chips, with traffic
   fixed at 448 bits per decision; [W21]'s distributed network loses ~2 % at 3 chips and ~4 % at 5.
@@ -553,5 +590,6 @@ subjects identical.
   decisions, every real-time step on the chip, microsecond-level compute with a 2 % duty cycle.
 * FORS-EMG units: the recordings are taken as millivolts (RMS 0.06-0.14); the filter output shift is
   calibrated on the data, so the scale matters little.
-* ASIC numbers for the paper: SkyWater 130 nm (a real, open process; anyone can reproduce them) and, once
-  access is granted, TSMC 65 nm. Do not quote the GPDK045 run: a teaching library, not a real process.
+* ASIC numbers for the paper: SkyWater 130 nm (a real, open process; anyone can reproduce them). TSMC 65 nm GP
+  (standard Vt) is run but leaks 1.1 mW: quote a 65 nm point only from a low-leakage library (high-Vt, or 65 nm
+  LP). Do not quote the GPDK045 run: a teaching library, not a real process.

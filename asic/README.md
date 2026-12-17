@@ -1,7 +1,7 @@
 # ASIC flow for the v3 chip (Phase 6)
 
-Logic synthesis of one chip (`RTL_v3/emg_top.v`, 8 electrodes, 1 MHz) with Cadence Genus in TSMC 65 nm GP,
-then (later) place and route with Innovus. The scripts are ours; the TSMC and ARM library files stay on the lab
+Logic synthesis (Cadence Genus), place and route (Innovus) and equivalence check (Conformal) of one chip
+(`RTL_v3/emg_top.v`, 8 electrodes, 1 MHz) in SkyWater 130 nm (the paper's numbers) and TSMC 65 nm GP. The scripts are ours; the TSMC and ARM library files stay on the lab
 server and never go into git (they are under NDA), and neither do the netlists and reports made from them.
 The numbers we need go into `RTL_v3/RESULTS.md`.
 
