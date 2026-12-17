@@ -472,9 +472,35 @@ What it shows:
   about 30 nW per cell at 25 C. With 37,000 cells, 14,824 of them flip-flops (11,496 hold the memories), leakage is
   1.1 mW, 98.5 % of the power. At a 1 MHz clock almost nothing switches, so leakage decides everything.
   SkyWater 130 nm leaks 5,500x less. Clock gating, which saved 46 % in sky130, cannot help with leakage.
-* **Kept as the comparison, not the main number.** The main 65 nm numbers come from the high-Vt cells of the
-  same process (`tcbn65gplushvt`, `LIBRARY=tsmc65hvt`; run pending). TSMC 65 nm LP, what [W21] used, is not on
-  the server.
+* **Kept as the comparison.** The main 65 nm row is the high-Vt run below. TSMC 65 nm LP, what [W21] used, is not
+  on the server.
+
+### TSMC 65 nm GP, high-Vt cells (17 Dec 2026): the main 65 nm row
+
+The same run with the high-Vt kit `tcbn65gplushvt` (`LIBRARY=tsmc65hvt`, run `tsmc65hvt_typ_1MHz_cg1_memcg`):
+same corners, capacitance tables, activity and flow.
+
+| | SkyWater 130 nm | TSMC 65 nm GP, standard Vt | **TSMC 65 nm GP, high Vt** |
+|---|---|---|---|
+| Genus: cell area | 441,259 um2 | 151,073 um2 | **151,160 um2** (31,392 cells) |
+| Genus: power (leakage / dynamic) | 28.1 uW (0.2 / 27.9) | 815.6 uW (808.0 / 7.6) | 528.3 uW (520.9 / 7.4) |
+| Innovus: cell area (instances) | 484,034 um2 (36,511) | 181,457 um2 (37,426) | **170,043 um2** (34,794) |
+| Innovus: core / die | 0.735 / 0.806 mm2 | 0.252 / 0.294 mm2 | **0.252 / 0.294 mm2** |
+| Innovus: setup slack, slow corner: all / register to register | +398.28 / +944 ns | +398.74 / +974.40 ns | **+398.59 / +975.47 ns**, 0 violating paths |
+| Innovus: hold slack | +0.049 ns | +0.043 ns | +0.050 ns, 0 violating paths |
+| Innovus: DRC / antenna | 0 / 0 | 0 / 0 | **0 / 0** |
+| Innovus: dynamic power (internal + switching) | 52.9 uW | 16.7 uW | **15.7 uW** (10.6 + 5.1) |
+| Innovus: leakage | 0.2 uW | 1,103.6 uW | **706.8 uW** (97.8 % of the total) |
+| **Innovus: total power** | **53.1 uW** | 1,120.3 uW | **722.5 uW** |
+| Energy per decision (x 50 ms) | **2.65 uJ** | 56.0 uJ | 36.1 uJ (dynamic alone 0.79 uJ) |
+| Conformal LEC | PASS | PASS | **PASS** |
+
+What it shows: high-Vt cells cut the leakage by only 36 % (1,104 to 707 uW), not the 10x hoped for. In 65 nm GP a
+large part of the leakage does not depend on the threshold (gate and junction leakage of the thin-oxide GP
+transistors), so it stays at about 20 nW per cell. Area, timing and switching power are as with standard Vt
+(the routed design has 2,632 fewer instances, 0.170 against 0.181 mm2 of cells; the die is the same). Conclusion for the paper: **the power headline stays SkyWater 130 nm**
+(53.1 uW, 2.65 uJ); the 65 nm row is quoted for area (0.29 mm2 die) and switching power (15.7 uW), with its
+leakage stated and explained; a fair low-power 65 nm point needs TSMC 65 nm LP.
 
 ### Comparison with published chips (for the paper; checked against the papers, 16 Dec 2026)
 
@@ -488,15 +514,15 @@ paper's figures (power x decision period), not stated in the paper.
 |---|---|---|---|
 | Status | post-layout (formal equivalence, gate-level sim), FPGA real time | measured silicon | measured silicon |
 | Use | wearable armband, 1-3 chips chained | wearable, multi-chip | implantable, wireless powered |
-| Process, supply | 130 nm SkyWater, 1.8 V (also run in 65 nm GP, 1.0 V: see above) | 65 nm LP; 0.6 V digital, 1 V analog | 65 nm; 0.75 V digital, 1 / 1.8 V |
-| Area | 0.484 mm2 cells, 0.806 mm2 die (no pads; digital only); 65 nm GP: 0.181 mm2 cells, 0.294 mm2 die | 3.28 mm2 (LNA, feature circuits, NN, 39 kB SRAM) | 3.4 mm2 (incl. coil, LNA, LDOs) |
+| Process, supply | 130 nm SkyWater, 1.8 V (also 65 nm GP high Vt, 1.0 V: see above) | 65 nm LP; 0.6 V digital, 1 V analog | 65 nm; 0.75 V digital, 1 / 1.8 V |
+| Area | 0.484 mm2 cells, 0.806 mm2 die (no pads; digital only); 65 nm GP high Vt: 0.170 mm2 cells, 0.294 mm2 die | 3.28 mm2 (LNA, feature circuits, NN, 39 kB SRAM) | 3.4 mm2 (incl. coil, LNA, LDOs) |
 | Clock | 1 MHz | 100 kHz - 3 MHz | 10 MHz |
 | Channels | 8 per chip, 24 with 3 chips | 6 differential / 12 single-ended per chip, 36 with 3 chips | 6 |
 | Front end | external ADS1299 (24-bit), digital band-pass 20-450 Hz + 50 Hz notch on chip | on-chip LNA + ADC-less mixed-signal features | on-chip LNA + ADC |
 | Features | 5 per channel (MAV, WL, ZC, SSC, power), digital | 8 per channel (mean, variance, slope abs., ZC, 4 histograms), mixed-signal | 8 per channel (48 total) |
 | Classifier | LDA, 13 rows (12 gestures + Rest), INT8; Rest gate + confirm-4 on chip | 8-bit NN, 4 layers (12-24-18 + 18 gait) | 3-layer NN (48/32/16) |
 | Adaptation to the user | calibration on the MCU (method C), 1 trial | on-chip training (8-bit, stochastic rounding) | weights sent wirelessly |
-| **Power** | **53.1 uW, digital only** (6.6 uW/ch), post-layout, real EMG; 65 nm GP: 16.7 uW dynamic + 1,104 uW leakage | **12.31 uW total incl. front end** (1.1 uW/ch; digital 9.6 uW at 0.6 V), duty-cycled average | **163 uW total** (digital 135, analog 18, LDO+IO 10) |
+| **Power** | **53.1 uW, digital only** (6.6 uW/ch), post-layout, real EMG; 65 nm GP high Vt: 15.7 uW dynamic + 707 uW leakage | **12.31 uW total incl. front end** (1.1 uW/ch; digital 9.6 uW at 0.6 V), duty-cycled average | **163 uW total** (digital 135, analog 18, LDO+IO 10) |
 | Decision period | 50 ms (150 ms windows) | 100 ms (200 ms overlapped windows) | 100 ms |
 | Energy per decision | 2.65 uJ | 1.23 uJ (derived) | 16.3 uJ (derived) |
 | Compute latency after the window | ~1 ms (3 chips) | < 3 ms (3 chips), < 5 ms (1 chip) | 5 ms target |
@@ -514,8 +540,9 @@ leave-one-subject-out; cite it only as the software state of the art.
 Where this work stands (for the paper's discussion):
 * **Not better: raw power and silicon.** [W21] draws 12.3 uW with its front end; this chip 53.1 uW without it,
   and the external ADS1299 costs milliwatts. The TSMC 65 nm GP run (17 Dec 2026) shows the node does cut the
-  switching power: 16.7 uW dynamic at 1.0 V, against [W21]'s 9.6 uW for its whole digital part at 0.6 V. But GP
-  leaks 1.1 mW, so the 65 nm comparison needs a low-leakage library (high-Vt GP, or 65 nm LP as in [W21]).
+  switching power: 15.7 uW dynamic at 1.0 V (high-Vt cells), within 2x of [W21]'s 9.6 uW for its whole digital
+  part at 0.6 V. But GP leaks (707 uW even with high-Vt cells), so a fair 65 nm power comparison needs 65 nm LP,
+  the process [W21] used.
   [W21] and [W22] are measured chips; this one is post-layout.
 * **Better: exact multi-chip scaling.** Decisions are bit-identical for any split over 1-3 chips, with traffic
   fixed at 448 bits per decision; [W21]'s distributed network loses ~2 % at 3 chips and ~4 % at 5.
@@ -591,5 +618,5 @@ subjects identical.
 * FORS-EMG units: the recordings are taken as millivolts (RMS 0.06-0.14); the filter output shift is
   calibrated on the data, so the scale matters little.
 * ASIC numbers for the paper: SkyWater 130 nm (a real, open process; anyone can reproduce them). TSMC 65 nm GP
-  (standard Vt) is run but leaks 1.1 mW: quote a 65 nm point only from a low-leakage library (high-Vt, or 65 nm
-  LP). Do not quote the GPDK045 run: a teaching library, not a real process.
+  high Vt for area and switching power, with its leakage (707 uW) stated; standard Vt (1.1 mW) only as a
+  comparison. A low-power 65 nm point needs 65 nm LP. Do not quote the GPDK045 run: a teaching library, not a real process.
