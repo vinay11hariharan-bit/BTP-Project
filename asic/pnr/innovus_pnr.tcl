@@ -51,8 +51,9 @@ switch $LIBRARY {
         set CAP_SS   $CAPDIR/cln65g+_1p06m+alrdl_rcworst_top2.captable
         set NODE 65; set SITE core; set PWR VDD; set GND VSS; set BODY {}
         set RING_H M5; set RING_V M6; set STRIPE M6; set RING_W 2; set STRIPE_W 1
-        set WELLTAP auto; set TAP_INTERVAL 25     ;# the kit's tap cell if it has one (found after reading the LEF)
-        set FILLERS auto                          ;# every FILL* cell of the LEF
+        set WELLTAP {}                            ;# none: the tcbn65gplus cells carry their own well taps (no TAP* cell)
+        set FILLERS {FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1}   ;# the plain fillers only, not the special
+                                                  ;# N-well ones (FILL_NW_*, FILL1_LL) that the LEF also holds
         set CLKBUF  {CKBD2 CKBD4 CKBD8 CKBD12 CKBD16}
         set CLKINV  {CKND2 CKND4 CKND8 CKND12 CKND16}
         set DIODE   ANTENNA
