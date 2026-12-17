@@ -25,3 +25,4 @@ libs/
 asic/lec/*.log
 asic/lec/*.log*
 asic/lec/*.rpt
+asic/syn/gen/

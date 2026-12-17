@@ -472,9 +472,9 @@ What it shows:
   about 30 nW per cell at 25 C. With 37,000 cells, 14,824 of them flip-flops (11,496 hold the memories), leakage is
   1.1 mW, 98.5 % of the power. At a 1 MHz clock almost nothing switches, so leakage decides everything.
   SkyWater 130 nm leaks 5,500x less. Clock gating, which saved 46 % in sky130, cannot help with leakage.
-* **Not for the paper as it stands.** A 65 nm point needs a low-leakage library: the high-Vt cells
-  (`tcbn65gplushvt`, on the server) and, better, TSMC 65 nm LP (low power, what [W21] used; not found on the
-  server). Until then the paper's chip numbers stay SkyWater 130 nm.
+* **Kept as the comparison, not the main number.** The main 65 nm numbers come from the high-Vt cells of the
+  same process (`tcbn65gplushvt`, `LIBRARY=tsmc65hvt`; run pending). TSMC 65 nm LP, what [W21] used, is not on
+  the server.
 
 ### Comparison with published chips (for the paper; checked against the papers, 16 Dec 2026)
 
