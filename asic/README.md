@@ -10,8 +10,9 @@ The numbers we need go into `RTL_v3/RESULTS.md`.
 | File | What it is | Edit it? |
 |---|---|---|
 | `syn/find_libs.sh` | lists the TSMC 65 nm library files on the server | no |
-| `syn/config.tcl` | library paths, RTL file list, options (clock gating on/off) | **yes: the library paths** |
-| `syn/emg_top.sdc` | timing constraints: the 1 MHz clock, asynchronous inputs, input and output delays | no |
+| `syn/config.tcl` | library paths, RTL file list, options (clock gating on/off, `CLOCK_MHZ` 1 or 10) | **yes: the library paths** |
+| `syn/emg_top.sdc` | timing constraints: the 1 MHz clock, asynchronous inputs, input and output delays (`config.tcl` writes a copy with the period of `CLOCK_MHZ` to `reports/$RUN/`, and the runs read that copy) | no |
+| `power/scale_saif.py` | makes the activity file of the 10 MHz run: the same switching, 10 times faster | no |
 | `syn/emg_clk_gate_sky130.v` | the clock gate in front of each memory as the sky130 clock-gating cell; `config.tcl` reads it in place of `RTL_v3/emg_clk_gate.v` (DESIGN.md D20) | no |
 | `syn/genus_power.tcl` | power reports from an existing netlist; with `SAIF=...` the switching activity of a simulation on real EMG (`power/`) | no |
 | `pnr/innovus_pnr.tcl`, `pnr/mmmc.tcl` | place and route with Innovus: floorplan, power grid, well taps, placement, clock tree, routing, fillers, DRC/connectivity/antenna checks, timing, area, power | no |
@@ -26,6 +27,28 @@ The numbers we need go into `RTL_v3/RESULTS.md`.
 | `prs_up_i`, `prs_dn_i`, `id_i` | false path | fixed by the wiring, never change while running |
 | `run_i`, `all_rdy_i`, `up_dat_i`, `up_vld_i`, `adc_miso` | input delay 30 % of the period | the neighbour chip is on the same clock; `adc_miso` is sampled at a known point of the chip's own SCLK |
 | all outputs | output delay 30 % of the period, load 0.01 pF | the next chip, the MCU or the ADS1299 |
+
+## The 10 MHz worst case (Sir's request: 10x the clock for worst-case area and power)
+
+The same chip, clocked at 10 MHz instead of 1 MHz, with the same real EMG played 10 times faster (20 kSPS
+instead of 2 kSPS, one decision every 5 ms instead of 50 ms). This is exactly what the FPGA bench does at its
+default 10 MHz. It bounds the chip from above:
+
+- area: the synthesis meets a 100 ns clock instead of 1,000 ns; our longest path is about 57 ns, so the area
+  should change little (a few faster cells);
+- power: every net switches 10 times as often, so the dynamic power is about 10 times higher;
+- energy per decision: the same (10x the power, 1/10 of the time per decision).
+
+The real system needs only 1 MHz (the ADS1299 gives 2 kSPS); 10 MHz is a margin and a worst case, not a mode
+of use. Commands (from `asic/syn`, then `asic/pnr`):
+
+    CLOCK_MHZ=10 genus -files genus_syn.tcl -log logs/genus_10MHz
+    CLOCK_MHZ=10 SAIF=../power/emg_top_fors_s1_2s_memcg_10MHz.saif genus -files genus_power.tcl -log logs/genus_power_10MHz
+    CLOCK_MHZ=10 innovus -nowin -files innovus_pnr.tcl -log logs/innovus_10MHz
+
+Outputs go to `reports/sky130_typ_10MHz_cg1_memcg` and `out/sky130_typ_10MHz_cg1_memcg`; the 1 MHz run
+(no `CLOCK_MHZ`) is unchanged. `power/emg_top_fors_s1_2s_memcg_10MHz.saif` was made with
+`python3 power/scale_saif.py power/emg_top_fors_s1_2s_memcg.saif power/emg_top_fors_s1_2s_memcg_10MHz.saif 10`.
 
 ## Memories
 

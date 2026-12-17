@@ -24,3 +24,13 @@ the same two commands (output name `emg_top_fors_s1_2s_memcg.saif`); 40 decision
 each memory's storage in the 2 s (4,000,000 at the clock pin): weights, normalisation, biases 0; feature copies
 and raw sums 3,200 each; feature banks about 10,400 each (bank 4 unused at N = 3); filter state and Mitchell
 history 32,000 each (0.8 %).
+
+`emg_top_fors_s1_2s_memcg_10MHz.saif` (17 Dec 2026): the 10 MHz worst case (`../README.md`). The same file as
+`emg_top_fors_s1_2s_memcg.saif` played 10 times faster: the same toggle count on every net (TC, IG) in 0.2 s
+instead of 2 s, and the time each net spends at 0, 1 and X (T0, T1, TX) divided by 10. Made with:
+
+    python3 scale_saif.py emg_top_fors_s1_2s_memcg.saif emg_top_fors_s1_2s_memcg_10MHz.saif 10
+
+Checks: duration 200,000,000 ns; T0 + T1 + TX equals the duration on every net; the toggle counts are the same
+as in the 1 MHz file; clk_sys 20 M toggles per second (10 MHz), adc_sclk 4.32 M per second, dec_valid 400 per
+second (200 decisions per second, one every 5 ms).

@@ -61,6 +61,10 @@ Tcl console: `cd C:/BTP/btp_fpga/BTP-Project/fpga_v3` then `source build.tcl`
 (or `cd fpga_v3; vivado -mode batch -source build.tcl`). Outputs in `fpga_v3/out/`:
 `emg_v3.bit` and `emg_v3.hwh` (**both** go to the board), `timing.txt` (WNS and WHS must be ≥ 0),
 `utilization.txt`, `utilization_hier.txt` (one chip = `u_bench/brd[0].u_chip`).
+Power estimate (after the build, no new build): `source power.tcl` in the Tcl console (or
+`vivado -mode batch -source power.tcl`) writes `out/power_10MHz.txt` (the build clock, the worst case) and
+`out/power_1MHz.txt` (the chip's real clock); the row of `u_bench/brd[0].u_chip` in "By Hierarchy" is one chip.
+Vivado's default switching activity (12.5 %), so a rough number; the Zynq processor dominates the total.
 
 ## 3. Make trial files
 

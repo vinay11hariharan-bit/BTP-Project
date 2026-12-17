@@ -5,6 +5,7 @@
 #       -> fillers -> checks (DRC, connectivity, antenna) -> timing, area, power (real EMG activity) -> outputs.
 # To look at the layout afterwards (as in EE671 Assignment 4):
 #       innovus          then at the prompt:   restoreDesign out/sky130_typ_1MHz_cg1_memcg/emg_top_done.enc.dat emg_top
+#       (the 10 MHz run: out/sky130_typ_10MHz_cg1_memcg/...)
 
 # Library: LIBRARY=sky130 (default) or LIBRARY=gpdk045 in front of the innovus command, e.g.
 #   LIBRARY=gpdk045 innovus -nowin -files innovus_pnr.tcl -log logs/innovus_gpdk045
@@ -39,11 +40,24 @@ switch $LIBRARY {
     }
     default { error "LIBRARY must be sky130 or gpdk045" }
 }
-set RUN     ${LIBRARY}_typ_1MHz_cg1_memcg    ;# must match RUN in ../syn/config.tcl
+# Clock: CLOCK_MHZ=1 (default, the real chip) or CLOCK_MHZ=10 (the worst case: the same chip clocked 10x faster,
+# with the real-EMG activity played 10x faster), e.g.
+#   CLOCK_MHZ=10 innovus -nowin -files innovus_pnr.tcl -log logs/innovus_10MHz
+# Run Genus with the same CLOCK_MHZ first: its SDC (in ../syn/out/$RUN) carries the clock period.
+set CLOCK_MHZ 1
+if {[info exists env(CLOCK_MHZ)]} { set CLOCK_MHZ $env(CLOCK_MHZ) }
+set RUN     ${LIBRARY}_typ_${CLOCK_MHZ}MHz_cg1_memcg    ;# must match RUN in ../syn/config.tcl
 set TOP     emg_top
 set NETLIST [file normalize ../syn/out/$RUN/${TOP}_netlist.v]
 set SDC     [file normalize ../syn/out/$RUN/${TOP}.sdc]
-set SAIF    [file normalize ../power/emg_top_fors_s1_2s_memcg.saif]
+if {$CLOCK_MHZ == 1} {
+    set SAIF [file normalize ../power/emg_top_fors_s1_2s_memcg.saif]
+} else {
+    set SAIF [file normalize ../power/emg_top_fors_s1_2s_memcg_${CLOCK_MHZ}MHz.saif]   ;# from ../power/scale_saif.py
+}
+if {![file exists $NETLIST]} { error "no netlist $NETLIST: run Genus with CLOCK_MHZ=$CLOCK_MHZ first" }
+if {![file exists $SAIF]}    { error "no activity file $SAIF: make it with ../power/scale_saif.py" }
+puts "RUN $RUN   clock $CLOCK_MHZ MHz   SAIF $SAIF"
 set UTIL    0.60                ;# core utilisation: cells / core area
 set OUT     out/$RUN
 set REP     reports/$RUN

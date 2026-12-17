@@ -41,7 +41,26 @@ if {[file exists $CG_CELL_FILE]} {
 # ---- Options ------------------------------------------------------------------------------------
 # 1 = let Genus insert clock gating on enabled registers (lower power; the Phase 6 runs use 1).
 set CLOCK_GATING 1
+# Clock in MHz: 1 = the chip's real clock. 10 = the worst-case run (the same design clocked 10x faster, as the
+# FPGA bench runs it; area under a 100 ns constraint, power with the real-EMG activity played 10x faster).
+# Set it here, or in front of the command:   CLOCK_MHZ=10 genus -files genus_syn.tcl -log logs/genus_10MHz
+set CLOCK_MHZ 1
+if {[info exists env(CLOCK_MHZ)]} { set CLOCK_MHZ $env(CLOCK_MHZ) }
 # Name of this run: reports go to reports/$RUN, the netlist to out/$RUN
 # (_memcg: the design with one clock gate in front of each memory, 16 Dec 2026; the first runs, without it,
 #  were ${LIBRARY}_typ_1MHz_cg0 and _cg1)
-set RUN ${LIBRARY}_typ_1MHz_cg${CLOCK_GATING}_memcg
+set RUN ${LIBRARY}_typ_${CLOCK_MHZ}MHz_cg${CLOCK_GATING}_memcg
+
+# The constraints for this clock: emg_top.sdc with its period set to 1000 / CLOCK_MHZ ns (the input and output
+# delays are 30 % of the period, so they scale with it). Written next to the reports and read from there.
+proc run_sdc {} {
+    global CLOCK_MHZ RUN
+    set period [format %.1f [expr {1000.0 / $CLOCK_MHZ}]]
+    set f [open emg_top.sdc r]; set txt [read $f]; close $f
+    if {![regsub {set PERIOD [0-9.]+} $txt "set PERIOD $period" txt]} { error "emg_top.sdc: no 'set PERIOD' line" }
+    file mkdir reports/$RUN
+    set out reports/$RUN/emg_top_${CLOCK_MHZ}MHz.sdc
+    set f [open $out w]; puts -nonewline $f $txt; close $f
+    puts "CONSTRAINTS: $out (clock period $period ns)"
+    return $out
+}

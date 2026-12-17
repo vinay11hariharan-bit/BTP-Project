@@ -21,7 +21,7 @@ check_design -all       >> reports/$RUN/check_design.rpt
 set_db auto_ungroup none
 
 # ---- 3. Constraints ------------------------------------------------------------------------------
-read_sdc emg_top.sdc
+read_sdc [run_sdc]
 catch { check_timing_intent > reports/$RUN/check_timing_intent.rpt }
 
 if {$CLOCK_GATING} {

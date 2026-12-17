@@ -3,6 +3,8 @@
 # Uses RUN from config.tcl (the library and CLOCK_GATING decide which netlist is read).
 # With real switching activity (a SAIF file from RTL_v3/tb/activity_v3.py + vcd2saif.py, real EMG):
 #   SAIF=../power/emg_top_fors_s1_2s.saif genus -files genus_power.tcl -log logs/genus_power_saif
+# The 10 MHz worst case (after CLOCK_MHZ=10 genus -files genus_syn.tcl), with the activity played 10x faster:
+#   CLOCK_MHZ=10 SAIF=../power/emg_top_fors_s1_2s_memcg_10MHz.saif genus -files genus_power.tcl -log logs/genus_power_10MHz
 
 source config.tcl
 set NETLIST out/$RUN/${TOP}_netlist.v
@@ -12,7 +14,7 @@ file mkdir reports/$PRUN
 set_db init_lib_search_path $LIB_DIRS
 read_libs $LIB_FILES
 read_netlist $NETLIST
-read_sdc emg_top.sdc
+read_sdc [run_sdc]
 
 if {[info exists env(SAIF)]} { set SAIF $env(SAIF) }
 if {[info exists SAIF] && $SAIF ne ""} {
