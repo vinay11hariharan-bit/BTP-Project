@@ -401,6 +401,45 @@ on rarely written memories. Cost: 12 cells, 0.15 % of the area, no timing change
 largest block (14.6 of 28.1 uW, its arithmetic on every sample), the configuration memory almost nothing.
 These are the chip's final figures for the paper (SkyWater 130 nm, typical corner, 1 MHz, real EMG).
 
+### The 10 MHz worst case (Prof. Somappa's request: 10x the clock for worst-case area and power, 17 Dec 2026)
+
+The same chip clocked at 10 MHz instead of 1 MHz, with the same 2 s of real FORS-EMG played 10 times faster
+(`asic/power/emg_top_fors_s1_2s_memcg_10MHz.saif`, made by `asic/power/scale_saif.py`: the same toggles on every
+net in 0.2 s). One decision every 5 ms instead of 50 ms. This is how the FPGA bench runs by default. Runs
+`sky130_typ_10MHz_cg1_memcg` (Genus and Innovus with `CLOCK_MHZ=10`: a 100 ns clock, input and output delays
+30 % of it), same library and corners as the 1 MHz run.
+
+| | 1 MHz (the chip's clock) | **10 MHz (worst case)** | Ratio |
+|---|---|---|---|
+| Genus: cell area | 441,259 um2 | **441,252 um2** | 1.00 |
+| Genus: worst slack | +398.7 ns of 1,000 (input-to-output pass-through) | +38.7 ns of 100 (the same pass-through, 1.3 ns) | |
+| Genus: power, real activity (registers / logic / clock) | 28.1 uW (8.1 / 12.2 / 7.8) | **279.6 uW** (80.0 / 121.8 / 77.7) | 9.95 |
+| Innovus: cell area (instances) | 484,034 um2 (36,511) | **482,964 um2** (36,328) | 1.00 (-0.2 %) |
+| Innovus: setup slack, slow corner: all / register to register | +398.28 / +944 ns | **+37.97 / +43.17 ns**, 0 violating paths (longest register path about 57 ns) | |
+| Innovus: hold slack | +0.049 ns | +0.048 ns, 0 violating paths | |
+| Innovus: DRC | 0 | 1 (being repaired with `ecoRoute -fix_drc`) | |
+| Innovus: power (internal / switching / leakage) | 53.1 uW | **519.7 uW** (265.7 / 253.8 / 0.2) | 9.79 |
+| Innovus: sequential / combinational / clock tree / flip-flop clock pins | | 78.9 / 263.0 / 129.1 / 48.7 uW | |
+| **Energy per decision** | 53.1 uW x 50 ms = **2.65 uJ** | 519.7 uW x 5 ms = **2.60 uJ** | 0.98 |
+
+What it shows: the area is the same (the longest path, about 57 ns at the slow corner, fits the 100 ns clock, so
+no cell had to be made bigger); the power grows with the clock (about 10x, all dynamic; leakage 0.2 uW either
+way); the energy per decision does not change. The chip needs only 1 MHz in use (the ADS1299 gives 2 kSPS); at the
+slow corner it would still meet timing up to about 17 MHz (1 / 57 ns), ignoring the input and output budgets.
+
+**FPGA power (Vivado report_power, PYNQ-Z2 build with 3 chips, `fpga_v3/power.tcl`).** Vivado's default activity
+for the internal nets (no simulation file; confidence "Medium"), so a rough number:
+
+| | 1 MHz | 10 MHz |
+|---|---|---|
+| Whole programmable logic (3 chips + AXI bench) | about 1 mW | 13 mW (clocks 3, logic 3, signals 4, block RAM 3) |
+| One chip (`u_bench/brd[k].u_chip`) | under 1 mW (below the report's print limit) | 3 mW |
+| Zynq processor (PS7: ARM, DDR) | 1,524 mW | 1,524 mW |
+| Device static (whole XC7Z020) | 149 mW | 150 mW |
+
+On the FPGA the chip logic is under 1 % of the board's power; the processor dominates. One chip at 10 MHz is
+about 3 mW on the FPGA against 0.52 mW in the sky130 layout (about 6x less), with different activity models.
+
 ### Comparison with published chips (for the paper; checked against the papers, 16 Dec 2026)
 
 Sources (PDFs read): [W21] Y. Wei, Q. Cao, K. Otseidu, L. J. Hargrove, J. Gu, "A Gesture Classification SoC for

@@ -121,6 +121,8 @@ optDesign -postRoute -hold -outDir $REP/postRoute_hold
 # ---- 8. Fillers ---------------------------------------------------------------------------------------------
 addFiller -cell $FILLERS -prefix FILL
 catch { ecoRoute }
+# repair what the router left (the 10 MHz run ended with 1 DRC violation); a no-op on a clean layout
+catch { ecoRoute -fix_drc }
 
 # ---- 9. Checks: DRC, connectivity, antenna (the Assignment 4 report wants 0 violations) ---------------------
 if {[catch { verify_drc -report $REP/drc.rpt }]} { catch { verifyGeometry -report $REP/drc.rpt } }
