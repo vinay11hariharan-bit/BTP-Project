@@ -454,7 +454,7 @@ reports stay on the lab server (TSMC NDA); only these summary numbers leave it.
 | Genus: worst slack | +398.7 ns (input-to-output pass-through) | +398.9 ns (the same path) | |
 | Genus: power, real activity | 28.1 uW (leakage 0.2) | 815.6 uW: **leakage 808.0**, dynamic 7.6 | 29 |
 | Innovus: cell area (instances) | 484,034 um2 (36,511) | **181,457 um2** (37,426) | 0.37 |
-| Innovus: core / die | 0.735 / 0.806 mm2 | about 0.252 / 0.29 mm2 (from the 60 % floorplan rule; to confirm in `summary.rpt`) | 0.36 |
+| Innovus: core / die | 0.735 / 0.806 mm2 | **0.252 / 0.294 mm2** (251,801 / 293,545 um2) | 0.34 / 0.36 |
 | Innovus: setup slack, slow corner: all / register to register | +398.28 / +944 ns | **+398.74 / +974.40 ns**, 0 violating paths (longest register path about 26 ns) | |
 | Innovus: hold slack | +0.049 ns | +0.043 ns, 0 violating paths | |
 | Innovus: DRC / antenna | 0 / 0 | **0 / 0** | |
@@ -462,7 +462,7 @@ reports stay on the lab server (TSMC NDA); only these summary numbers leave it.
 | Innovus: leakage | 0.2 uW | **1,103.6 uW** (flip-flops 577.8, logic 492.3, clock 33.5) | about 5,500 |
 | **Innovus: total power** | **53.1 uW** | **1,120.3 uW** | 21 |
 | Energy per decision (x 50 ms) | 2.65 uJ | 56.0 uJ (dynamic alone 0.84 uJ) | 21 |
-| Conformal LEC, RTL vs routed netlist | PASS | running (14,824 flip-flops mapped one to one; 0 non-equivalent at 99 %, the multiplier's hard points left) | |
+| Conformal LEC, RTL vs routed netlist | PASS | **PASS** (14,824 flip-flops mapped one to one; 0 non-equivalent, incomplete verification 0) | |
 
 What it shows:
 * **Area and switching scale as expected.** Cells are 2.7x smaller and the dynamic power 3.2x lower, about what
@@ -489,7 +489,7 @@ paper's figures (power x decision period), not stated in the paper.
 | Status | post-layout (formal equivalence, gate-level sim), FPGA real time | measured silicon | measured silicon |
 | Use | wearable armband, 1-3 chips chained | wearable, multi-chip | implantable, wireless powered |
 | Process, supply | 130 nm SkyWater, 1.8 V (also run in 65 nm GP, 1.0 V: see above) | 65 nm LP; 0.6 V digital, 1 V analog | 65 nm; 0.75 V digital, 1 / 1.8 V |
-| Area | 0.484 mm2 cells, 0.806 mm2 die (no pads; digital only); 65 nm GP: 0.181 mm2 cells, about 0.29 mm2 die | 3.28 mm2 (LNA, feature circuits, NN, 39 kB SRAM) | 3.4 mm2 (incl. coil, LNA, LDOs) |
+| Area | 0.484 mm2 cells, 0.806 mm2 die (no pads; digital only); 65 nm GP: 0.181 mm2 cells, 0.294 mm2 die | 3.28 mm2 (LNA, feature circuits, NN, 39 kB SRAM) | 3.4 mm2 (incl. coil, LNA, LDOs) |
 | Clock | 1 MHz | 100 kHz - 3 MHz | 10 MHz |
 | Channels | 8 per chip, 24 with 3 chips | 6 differential / 12 single-ended per chip, 36 with 3 chips | 6 |
 | Front end | external ADS1299 (24-bit), digital band-pass 20-450 Hz + 50 Hz notch on chip | on-chip LNA + ADC-less mixed-signal features | on-chip LNA + ADC |
