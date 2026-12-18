@@ -32,8 +32,8 @@ The numbers we need go into `RTL_v3/RESULTS.md`.
 
 ## The 10 MHz worst case (Sir's request: 10x the clock for worst-case area and power)
 
-The same chip, clocked at 10 MHz instead of 1 MHz, with the same real EMG played 10 times faster (20 kSPS
-instead of 2 kSPS, one decision every 5 ms instead of 50 ms). This is exactly what the FPGA bench does at its
+The same chip, clocked at 10 MHz instead of 1 MHz, with the same real EMG played 10 times faster (10 kSPS
+instead of 1 kSPS, one decision every 5 ms instead of 50 ms). This is exactly what the FPGA bench does at its
 default 10 MHz. It bounds the chip from above:
 
 - area: the synthesis meets a 100 ns clock instead of 1,000 ns; our longest path is about 57 ns, so the area
@@ -41,7 +41,7 @@ default 10 MHz. It bounds the chip from above:
 - power: every net switches 10 times as often, so the dynamic power is about 10 times higher;
 - energy per decision: the same (10x the power, 1/10 of the time per decision).
 
-The real system needs only 1 MHz (the ADS1299 gives 2 kSPS); 10 MHz is a margin and a worst case, not a mode
+The real system needs only 1 MHz (it samples the ADS1299 at 1 kSPS); 10 MHz is a margin and a worst case, not a mode
 of use. Commands (from `asic/syn`, then `asic/pnr`):
 
     CLOCK_MHZ=10 genus -files genus_syn.tcl -log logs/genus_10MHz

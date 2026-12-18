@@ -424,7 +424,7 @@ net in 0.2 s). One decision every 5 ms instead of 50 ms. This is how the FPGA be
 
 What it shows: the area is the same (the longest path, about 57 ns at the slow corner, fits the 100 ns clock, so
 no cell had to be made bigger); the power grows with the clock (about 10x, all dynamic; leakage 0.2 uW either
-way); the energy per decision does not change. The chip needs only 1 MHz in use (the ADS1299 gives 2 kSPS); at the
+way); the energy per decision does not change. The chip needs only 1 MHz in use (it samples the ADS1299 at 1 kSPS); at the
 slow corner it would still meet timing up to about 17 MHz (1 / 57 ns), ignoring the input and output budgets.
 
 **FPGA power (Vivado report_power, PYNQ-Z2 build with 3 chips, `fpga_v3/power.tcl`).** Vivado's default activity
@@ -501,6 +501,22 @@ transistors), so it stays at about 20 nW per cell. Area, timing and switching po
 (the routed design has 2,632 fewer instances, 0.170 against 0.181 mm2 of cells; the die is the same). Conclusion for the paper: **the power headline stays SkyWater 130 nm**
 (53.1 uW, 2.65 uJ); the 65 nm row is quoted for area (0.29 mm2 die) and switching power (15.7 uW), with its
 leakage stated and explained; a fair low-power 65 nm point needs TSMC 65 nm LP.
+
+### TSMC 65 nm GP high Vt at 10 MHz (the worst case in 65 nm, 18 Dec 2026)
+
+The 10 MHz worst case repeated with the high-Vt kit (`LIBRARY=tsmc65hvt CLOCK_MHZ=10`, run
+`tsmc65hvt_typ_10MHz_cg1_memcg`, activity `emg_top_fors_s1_2s_memcg_10MHz.saif`), same flow as the 1 MHz run.
+
+| | 1 MHz | 10 MHz |
+|---|---|---|
+| Genus / Innovus: area, slack, power | see the high-Vt table above | *to be added (run done on the server)* |
+| **Conformal LEC, RTL vs routed netlist** | PASS | **PASS** (non-standard modelling 0, incomplete verification 0, user modification 0, design ambiguity 0) |
+
+LEC also lists one *recommended* clock-domain-crossing check ("multiple clocks in the design: yes"). It is a
+recommendation, not a failure: the chip has one clock (`clk_sys`), and LEC sees the outputs of the clock-gating
+cells (the 12 memory clock gates and those Genus adds) as further clocks. They are gated copies of the same clock,
+so there is no real crossing; the asynchronous inputs (reset, ADS1299 DRDY, MCU SPI) go through 2-flip-flop
+synchronisers in the RTL (`asic/syn/emg_top.sdc`).
 
 ### Comparison with published chips (for the paper; checked against the papers, 16 Dec 2026)
 
