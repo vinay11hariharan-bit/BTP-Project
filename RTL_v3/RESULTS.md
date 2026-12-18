@@ -421,6 +421,7 @@ net in 0.2 s). One decision every 5 ms instead of 50 ms. This is how the FPGA be
 | Innovus: power (internal / switching / leakage) | 53.1 uW | **519.7 uW** (265.7 / 253.8 / 0.2) | 9.79 |
 | Innovus: sequential / combinational / clock tree / flip-flop clock pins | | 78.9 / 263.0 / 129.1 / 48.7 uW | |
 | **Energy per decision** | 53.1 uW x 50 ms = **2.65 uJ** | 519.7 uW x 5 ms = **2.60 uJ** | 0.98 |
+| Conformal LEC, RTL vs routed netlist | PASS | **PASS** (18 Dec 2026: non-standard modelling 0, incomplete verification 0, user modification 0, design ambiguity 0; the one recommended clock-domain-crossing check is the clock-gate outputs seen as clocks, as in the TSMC runs) | |
 
 What it shows: the area is the same (the longest path, about 57 ns at the slow corner, fits the 100 ns clock, so
 no cell had to be made bigger); the power grows with the clock (about 10x, all dynamic; leakage 0.2 uW either
