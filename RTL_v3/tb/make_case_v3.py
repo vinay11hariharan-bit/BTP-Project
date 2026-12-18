@@ -65,6 +65,13 @@ Commands (in Colab, after copying golden_model.py and this file next to each oth
         test repetition (rep 4), 1.5 s of each gesture of repetition 3 with 0.5 s of rest before it,
         + 0.5 s warm-up; saves cases/ninapro_s1_r3.npz (codes, mu', k, filter shift, T_REST, the
         model, labels, and the golden accuracy on the whole test repetition)
+  python3 make_case_v3.py --data /content/db2 --cal-study [--cal-k 0,1,2,3]
+        (18 Dec 2026) the calibration budget: the general model (K = 0) and method C with K = 1, 2, 3
+        calibration repetitions, all on the SAME test repetitions; the share is chosen on validation for
+        each K. At the chip's settings (team T_REST rule, confirm-4): window and held accuracy, false
+        activation, dropout, latency, false activations per minute, dropouts per minute, movements right;
+        then the ERROR MAP: every test read-out by its distance to the nearest label change, so errors at
+        onset / release can be told apart from steady-state errors. Saves cal_study_v3.json.
   --cache DIR keeps every subject's window sums (default ./v3cache) so the filter runs only once.
 """
 import argparse
@@ -685,6 +692,189 @@ def window_table(res):
             print(f"  {w:>8s} {pk:>6s}: correct-group latency {lat:.0f} ms")
 
 
+# ------------------------------------------------------------------ calibration budget + error map (18 Dec 2026)
+# Two questions, both answered on the SAME test repetitions (every rotation), so the rows compare directly:
+#  1. how much better is the user's model with K = 1, 2, 3 calibration repetitions (and none)?
+#     rotation i: test reps[i], validation reps[i+1], calibration reps[i+2 .. i+1+K]; the share is chosen
+#     on the validation repetitions for each K separately (more of the user's own data may want more weight).
+#  2. WHERE in time are the remaining errors? Every read-out of the test repetition is placed by its
+#     distance to the nearest label change (movement start or end, from the dataset's restimulus labels):
+#     if most errors sit within ~0.5 s of a change, they are timing (onset / release) and not wrong
+#     classification, and the fixes are different (latency and release rules instead of a better model).
+# Chip settings: the team's T_REST rule and confirm-4 (D17); no chip change.
+EDGE_BINS = (250, 500, 1000)                                       # ms: 0-250, 250-500, 500-1000, beyond
+EDGE_ROWS = (["after start 0-250 ms", "after start 250-500 ms", "after start 500-1000 ms",
+              "middle (> 1 s from both)", "before end 500-1000 ms", "before end 250-500 ms",
+              "before end 0-250 ms"])
+EDGE_KEYS = ("rest_n", "rest_false", "rest_false_raw", "gest_n", "gest_rest", "gest_wrong",
+             "gest_rest_raw", "gest_wrong_raw")
+
+
+def edge_rows(n):
+    """Row of EDGE_ROWS for each read-out of a run of n read-outs with one label (read-out j is j*B ms after
+    the label began and (n-j)*B ms before it ends)."""
+    ds, de = np.arange(n) * B, (n - np.arange(n)) * B
+    d = np.minimum(ds, de)
+    k = np.searchsorted(EDGE_BINS, d, side="right")               # 0, 1, 2, 3 (3 = beyond the last bin)
+    return np.where(k == 3, 3, np.where(ds <= de, k, 6 - k))
+
+
+def edge_counts(c, grp_raw, segs, t, acc):
+    """Add this test repetition's read-outs to the error map acc (EDGE_KEYS -> counts per row), at the
+    confirmed output c and at the window decision grp_raw (before confirm-M)."""
+    nr = len(EDGE_ROWS)
+    for a, b, lb, rp in segs:
+        if rp != t or lb < 0:
+            continue
+        rows, cs, gs = edge_rows(b - a), c[a:b], grp_raw[a:b]
+        add = lambda key, mask: acc[key].__iadd__(np.bincount(rows[mask], minlength=nr))
+        idle = (cs == GM.REST_GROUP) | (cs == GM.GROUP_NONE)
+        if lb == GM.REST:
+            add("rest_n", np.ones(b - a, bool))
+            add("rest_false", ~idle)
+            add("rest_false_raw", gs != GM.REST_GROUP)
+        else:
+            g = GM.GROUP_OF[lb]
+            add("gest_n", np.ones(b - a, bool))
+            add("gest_rest", idle)
+            add("gest_wrong", ~idle & (cs != g))
+            add("gest_rest_raw", gs == GM.REST_GROUP)
+            add("gest_wrong_raw", (gs != GM.REST_GROUP) & (gs != g))
+
+
+def episodes(c, segs, t):
+    """Usability counts: false-activation episodes (a gesture group appears during rest, after the release
+    time) per minute of rest, dropout episodes (the output falls to Rest during a held gesture, after it first
+    showed a gesture) per minute of gestures, and per-movement success (the right group for at least half of
+    the held part, from 0.5 s in)."""
+    n_fa = n_do = 0
+    t_rest = t_gest = 0.0
+    ok = n_mov = 0
+    for a, b, lb, rp in segs:
+        if rp != t or lb < 0:
+            continue
+        cs = c[a:b]
+        if lb == GM.REST:
+            if b - a <= RELEASE:
+                continue
+            on = (cs[RELEASE:] != GM.REST_GROUP) & (cs[RELEASE:] != GM.GROUP_NONE)
+            n_fa += int(on[0]) + int(np.sum(on[1:] & ~on[:-1]))
+            t_rest += len(on) * B / 60000
+        else:
+            n_mov += 1
+            ok += int(len(cs) > RELEASE and np.mean(cs[RELEASE:] == GM.GROUP_OF[lb]) >= 0.5)
+            t_gest += len(cs) * B / 60000
+            active = np.flatnonzero((cs != GM.REST_GROUP) & (cs != GM.GROUP_NONE))
+            if len(active):
+                r = cs[active[0]:] == GM.REST_GROUP
+                n_do += int(np.sum(r[1:] & ~r[:-1]))
+    return n_fa, t_rest, n_do, t_gest, ok, n_mov
+
+
+def cal_study(D, Ks=(0, 1, 2, 3), out_json="cal_study_v3.json"):
+    users = sorted(D.files)
+    M = GM.CONFIRM_M
+    std_keys = ("win_grp", "held", "latency", "lat_ok", "false", "dropout", "missed", "switches")
+    win_keys = ("val", "acc", "grp", "bal")
+    shares_of = {K: ((None,) if K == 0 else SHARES) for K in Ks}
+    # per (K, share): per-user means of every metric; pooled error-map counts; pooled episode counts
+    R_ = {(K, s): {k: [] for k in win_keys + std_keys} for K in Ks for s in shares_of[K]}
+    EM = {(K, s): {k: np.zeros(len(EDGE_ROWS), np.int64) for k in EDGE_KEYS} for K in Ks for s in shares_of[K]}
+    EP = {(K, s): np.zeros(6) for K in Ks for s in shares_of[K]}
+    for u in users:
+        f = Fold(D, u)
+        reps, n = f.reps, len(f.reps)
+        assert n - 2 >= max(Ks), f"subject {u}: {n} repetitions, at most {n - 2} can calibrate"
+        F, R, wl, wr = f.W[u]
+        nb = F.shape[0]
+        ends = (np.arange(nb) + 1) * B - 1
+        segs = segments(D.lab[u][ends], D.rep[u][ends])
+        per = {key: {k: [] for k in win_keys + std_keys} for key in R_}
+        for i in range(n):
+            t, v = reps[i], reps[(i + 1) % n]
+            mt, mv = (wl >= 0) & (wr == t), (wl >= 0) & (wr == v)
+            for K in Ks:
+                cal = [reps[(i + 2 + j) % n] for j in range(K)]
+                for s in shares_of[K]:
+                    m = f.general() if K == 0 else f.calibrated(cal, s, "team")
+                    p0 = GM.processor_predict(m["mq"], GM.requant(F, m["mu"], m["k"]), None)
+                    p = np.where(R < m["t_rest"], GM.REST, p0)
+                    grp = GM.GROUP_OF[p]
+                    c = confirm_hyst(grp, M, M)
+                    pr = per[(K, s)]
+                    pr["val"].append(100 * np.mean(p[mv] == wl[mv]))
+                    pr["acc"].append(100 * np.mean(p[mt] == wl[mt]))
+                    pr["grp"].append(100 * np.mean(grp[mt] == GM.GROUP_OF[wl[mt]]))
+                    pr["bal"].append(balanced(p[mt], wl[mt]))
+                    for k, x in held_metrics(c, segs, t, grp).items():
+                        pr[k].append(x)
+                    edge_counts(c, grp, segs, t, EM[(K, s)])
+                    EP[(K, s)] += episodes(c, segs, t)
+        for key in R_:
+            for k in R_[key]:
+                R_[key][k].append(float(np.nanmean(per[key][k])))
+        best_now = {K: max(shares_of[K], key=lambda s: (np.mean(R_[(K, s)]["val"]) if s is not None else 0))
+                    for K in Ks}
+        print(f"user {u:2d}: held accuracy (groups, confirmed) " +
+              "  ".join(f"K={K} {R_[(K, best_now[K])]['held'][-1]:5.1f} %" for K in Ks), flush=True)
+
+    ci = lambda x: float(1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x)))) if len(x) > 1 else 0.0
+    best = {K: max(shares_of[K], key=lambda s: (np.mean(R_[(K, s)]["val"]) if s is not None else 0)) for K in Ks}
+    print(f"\nCALIBRATION BUDGET, NinaPro DB2, {len(users)} subjects, LOSO, method C, team T_REST rule, confirm-{M}.")
+    print("Same test repetitions for every K (all rotations); share chosen on the validation repetitions per K.")
+    print("  K = 0 is the general model without calibration. One repetition is about 80 s of the user's time")
+    print("  (10 movements x 5 s + 3 s rest each).")
+    print(f"{'K':>2s} {'share':>5s} {'win 11-class':>13s} {'win groups':>13s} {'balanced':>13s} {'held':>13s} "
+          f"{'false act.':>13s} {'dropout':>13s} {'missed':>7s} {'corr.lat':>9s} {'sw/s':>5s}")
+    for K in Ks:
+        z = R_[(K, best[K])]
+        f2 = lambda k: f"{np.nanmean(z[k]):6.2f}+/-{ci(z[k]):4.2f}"
+        print(f"{K:2d} {('-' if best[K] is None else f'{best[K]:.1f}'):>5s} {f2('acc'):>13s} {f2('grp'):>13s} "
+              f"{f2('bal'):>13s} {f2('held'):>13s} {f2('false'):>13s} {f2('dropout'):>13s} "
+              f"{np.nanmean(z['missed']):6.2f}% {np.nanmean(z['lat_ok']):6.0f} ms {np.nanmean(z['switches']):5.2f}")
+    print("\nUSE COUNTS (pooled over subjects and rotations, confirmed output):")
+    print(f"{'K':>2s} {'false activations / min of rest':>32s} {'dropouts / min of gesture':>26s} {'movements right':>16s}")
+    for K in Ks:
+        n_fa, tr, n_do, tg, ok, nm = EP[(K, best[K])]
+        print(f"{K:2d} {n_fa / tr:32.2f} {n_do / tg:26.2f} {100 * ok / nm:15.1f}%")
+
+    out = dict(subjects=len(users), confirm_M=M, gate="team", Ks=list(Ks),
+               share={str(K): best[K] for K in Ks},
+               results={str(K): {k: [float(np.nanmean(v)), ci(v)] for k, v in R_[(K, best[K])].items()} for K in Ks},
+               per_share_validation={str(K): {str(s): float(np.mean(R_[(K, s)]["val"])) for s in shares_of[K]}
+                                     for K in Ks},
+               use_counts={str(K): dict(zip(("false_episodes", "rest_min", "dropout_episodes", "gesture_min",
+                                             "movements_right", "movements"), map(float, EP[(K, best[K])])))
+                           for K in Ks},
+               error_map={str(K): {k: v.tolist() for k, v in EM[(K, best[K])].items()} for K in Ks},
+               error_map_rows=EDGE_ROWS)
+    for K in Ks:
+        e = EM[(K, best[K])]
+        print(f"\nERROR MAP, K = {K}: every read-out of the test repetitions, by its distance to the nearest label "
+              f"change (pooled); 'raw' = the window decision before confirm-{M}.")
+        print(f"  rest rows: false = a gesture group shown during rest (the first {RELEASE * B} ms after a movement "
+              f"ends are the 'after start 0-500' rest rows; the false-activation number above leaves them out)")
+        print(f"  gesture rows: shows Rest / wrong group = the output is not the movement's group")
+        print(f"{'':26s} {'REST: n':>8s} {'false':>7s} {'raw':>6s} {'| GESTURE: n':>13s} {'shows Rest':>11s} "
+              f"{'wrong grp':>10s} {'raw Rest':>9s} {'raw wrong':>10s}")
+        pc = lambda a, b: 100 * a / b if b else float("nan")
+        for r, name in enumerate(EDGE_ROWS):
+            print(f"{name:26s} {e['rest_n'][r]:8d} {pc(e['rest_false'][r], e['rest_n'][r]):6.1f}% "
+                  f"{pc(e['rest_false_raw'][r], e['rest_n'][r]):5.1f}% {e['gest_n'][r]:12d} "
+                  f"{pc(e['gest_rest'][r], e['gest_n'][r]):10.1f}% {pc(e['gest_wrong'][r], e['gest_n'][r]):9.1f}% "
+                  f"{pc(e['gest_rest_raw'][r], e['gest_n'][r]):8.1f}% {pc(e['gest_wrong_raw'][r], e['gest_n'][r]):9.1f}%")
+        err = e["rest_false"] + e["gest_rest"] + e["gest_wrong"]
+        tot = e["rest_n"] + e["gest_n"]
+        near = np.array([r not in (2, 3, 4) for r in range(len(EDGE_ROWS))])    # within 500 ms of a change
+        print(f"  within 0.5 s of a label change: {100 * tot[near].sum() / tot.sum():.1f} % of the time, "
+              f"{100 * err[near].sum() / max(err.sum(), 1):.1f} % of all errors")
+        print(f"  steady state (>= 0.5 s from both changes): output right {100 - pc(err[~near].sum(), tot[~near].sum()):.1f} %"
+              f"   |   near a change: right {100 - pc(err[near].sum(), tot[near].sum()):.1f} %"
+              f"   |   everything: right {100 - pc(err.sum(), tot.sum()):.1f} %")
+    Path(out_json).write_text(json.dumps(out, indent=1))
+    print(f"\nsaved {out_json}")
+
+
 # ------------------------------------------------------------------ the simulation case
 def case(D, user, test_rep, share, out_dir, gate="team"):
     f = Fold(D, user)
@@ -739,6 +929,10 @@ def main():
     ap.add_argument("--study-json", default="window_study_v3.json", help="where --window-study keeps its results")
     ap.add_argument("--confirm-sweep", action="store_true",
                     help="with --rest: confirm-M for M = 1, 2, 3, 4, 6 (latency, false activation, switches per second)")
+    ap.add_argument("--cal-study", action="store_true",
+                    help="calibration with 0, 1, 2, 3 repetitions on the same test repetitions + the error map "
+                         "by distance to the nearest label change (saves cal_study_v3.json)")
+    ap.add_argument("--cal-k", default="0,1,2,3", help="with --cal-study: the numbers of calibration repetitions")
     ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
@@ -756,6 +950,8 @@ def main():
         rest_study(D, share, a.confirm_sweep)
     if a.window_study:
         window_study(D, share, a.study_json)
+    if a.cal_study:
+        cal_study(D, tuple(int(k) for k in a.cal_k.split(",")))
     if a.test is not None:
         gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
         print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))
