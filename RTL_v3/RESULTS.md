@@ -507,10 +507,27 @@ leakage stated and explained; a fair low-power 65 nm point needs TSMC 65 nm LP.
 The 10 MHz worst case repeated with the high-Vt kit (`LIBRARY=tsmc65hvt CLOCK_MHZ=10`, run
 `tsmc65hvt_typ_10MHz_cg1_memcg`, activity `emg_top_fors_s1_2s_memcg_10MHz.saif`), same flow as the 1 MHz run.
 
-| | 1 MHz | 10 MHz |
-|---|---|---|
-| Genus / Innovus: area, slack, power | see the high-Vt table above | *to be added (run done on the server)* |
-| **Conformal LEC, RTL vs routed netlist** | PASS | **PASS** (non-standard modelling 0, incomplete verification 0, user modification 0, design ambiguity 0) |
+| | 1 MHz | **10 MHz (worst case)** | Ratio |
+|---|---|---|---|
+| Genus: cell area (cells) | 151,160 um2 (31,392) | **151,162 um2** (31,392) | 1.00 |
+| Genus: worst slack | +398.8 ns of 1,000 | +38.8 ns of 100 (the input-to-output pass-through) | |
+| Genus: power, real activity (leakage / internal / switching) | 528.3 uW (520.9 / 6.1 / 1.3) | 594.8 uW (520.9 / 61.0 / 12.9) | dynamic 10.0 |
+| Innovus: cell area | 170,043 um2 | **170,087 um2** | 1.00 |
+| Innovus: core / die | 0.252 / 0.294 mm2 | **0.252 / 0.294 mm2** | same |
+| Innovus: setup slack, slow corner: all / register to register | +398.59 / +975.47 ns | **+38.67 / +75.98 ns**, 0 violating paths (longest register path about 24 ns) | |
+| Innovus: hold slack | +0.050 ns | +0.050 ns, 0 violating paths | |
+| Innovus: DRC / antenna | 0 / 0 | **0 / 0** | |
+| Innovus: dynamic power (internal + switching) | 15.7 uW (10.6 + 5.1) | **154.3 uW** (103.8 + 50.5) | 9.8 |
+| Innovus: leakage | 706.8 uW | 710.3 uW | 1.00 |
+| **Innovus: total power** | 722.5 uW | **864.6 uW** | 1.20 |
+| Energy per decision | 722.5 uW x 50 ms = 36.1 uJ | 864.6 uW x 5 ms = **4.3 uJ** | 0.12 |
+| **Conformal LEC, RTL vs routed netlist** | PASS | **PASS** (non-standard modelling 0, incomplete verification 0, user modification 0, design ambiguity 0) | |
+
+What it shows: as in SkyWater, the area is the same and the dynamic power grows 10x with the clock. Unlike
+SkyWater, the total grows only 1.2x, because leakage (710 uW) does not depend on the clock and is 82 % of the
+total even at 10 MHz. For the same reason the energy per decision falls 8x at 10 MHz: the leakage is paid over
+5 ms per decision instead of 50. In GP, a faster clock with idle time switched off (power gating) would save
+energy; in a low-leakage process (SkyWater, 65 nm LP) it would not.
 
 LEC also lists one *recommended* clock-domain-crossing check ("multiple clocks in the design: yes"). It is a
 recommendation, not a failure: the chip has one clock (`clk_sys`), and LEC sees the outputs of the clock-gating
