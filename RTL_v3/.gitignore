@@ -25,6 +25,7 @@ rest_fix_v3.json
 clf_study_v3.json
 quant_feat_v3.json
 user_sim_v3.json
+switch_study_v3.json
 tb/fors_window_study_v3.json
 tb/sim_build_activity/
 tb/sim_build_gate_level/
