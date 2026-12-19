@@ -82,6 +82,10 @@ Commands (in Colab, after copying golden_model.py and this file next to each oth
         with float weights and with float features, a two-stage rest/moving + gesture decision, stronger
         adaptation of means and covariance (MCU only), and a small neural network the MCU could run; chosen
         per family on validation, reported on test. Saves clf_study_v3.json.
+  python3 make_case_v3.py --data /content/db2 --quant-feat
+        (19 Dec 2026) part 1: the INT8 weight loss - a common row shift picked by the MCU, float bias vs float
+        weights, 10/12/16-bit weights; part 2: the headroom of better features in float (log of the window
+        sums, log moments of x, dx, ddx). Same gate, confirm-4 and rotations. Saves quant_feat_v3.json.
   --cache DIR keeps every subject's window sums (default ./v3cache) so the filter runs only once.
 """
 import argparse
@@ -1434,6 +1438,247 @@ def clf_study(D, share, out_json="clf_study_v3.json"):
     print(f"saved {out_json}")
 
 
+# ------------------------------------------------------------------ INT8 weight loss + feature headroom (19 Dec 2026)
+# --clf-study: float weights beat the chip's INT8 weights by ~1.5 points (36 of 40 users), INT8 features cost
+# nothing, and no classifier type on today's features got past ~77 % balanced held. Two parts, same 1 calibration
+# repetition, method C, team T_REST gate, confirm-4, rotations and test repetitions as before.
+# PART 1, the weights. The class rows can all be shifted by one common vector (W_k - w0, b_k - b0) without changing
+# which row wins, so the MCU can pick w0 to make the rows smaller before rounding (more precision per row):
+#   midrange: w0 = (max + min) / 2 over the rows, per feature; mean: w0 = the mean row; rest: w0 = the Rest row
+#   (Rest becomes all zeros); MCU picks: of none / midrange / mean / rest, the one whose decisions on the user's own
+#   calibration windows agree most with the float model's (the MCU has these windows from the raw frames).
+#   Also: INT8 weights with float biases and float weights with rounded biases (which part loses), and 10, 12,
+#   16-bit weights (a chip change: wider weight memory). Chip limits checked: per-row shift <= 15 (4 bits).
+# PART 2, the features (software, float, to measure the headroom before any chip change): LDA, method C (share
+# chosen on validation), on
+#   chip5      the chip's 5 window sums per electrode (as B2 of --clf-study)
+#   chip5 log  log(1 + each window sum): LDA assumes bell-shaped classes, and the log makes the sums closer to that
+#   moments    log(1 + sum x^2), log(1 + sum dx^2), log(1 + sum ddx^2) per electrode, x = the chip's INT8 filter
+#              output, dx and ddx its first and second differences: differences of these logs are ratios that
+#              follow the signal's frequency content rather than how hard the user squeezes (Hjorth's mobility
+#              and complexity, Hjorth 1970; the same idea as the spectral-moment features of Khushaba et al., 2017)
+#   chip5 log + moments
+QW_SHIFTS = ("none", "midrange", "mean", "rest")
+QW_BITS = (8, 10, 12, 16)
+FEAT_SETS = ("chip5", "chip5 log", "moments", "chip5 log + moments")
+FEAT_SHARES = (0.6, 0.8, 0.9)
+
+
+def quant_rows_bits(model, bits=8, shift="none"):
+    """quantize_rows with a common row shift and a weight width; returns the model and whether it fits the chip's
+    4-bit per-row shift."""
+    W, b, cls = model
+    W, b = np.asarray(W, float), np.asarray(b, float)
+    if shift == "midrange":
+        w0, b0 = (W.max(0) + W.min(0)) / 2, (b.max() + b.min()) / 2
+    elif shift == "mean":
+        w0, b0 = W.mean(0), b.mean()
+    elif shift == "rest":
+        r = int(np.flatnonzero(np.asarray(cls) == GM.REST)[0])
+        w0, b0 = W[r].copy(), b[r]
+    else:
+        w0, b0 = 0.0, 0.0
+    W, b = W - w0, b - b0
+    qmax = 2 ** (bits - 1) - 1
+    mx = np.abs(W).max(1)
+    e = np.where(mx > 0, np.ceil(np.log2(np.maximum(mx, 1e-300) / qmax)), np.nan)
+    e = np.where(np.isnan(e), np.nanmin(e), e).astype(int)              # an all-zero row: any shift, take the smallest
+    Wq = np.clip(np.round(W / 2.0 ** e[:, None]), -qmax - 1, qmax).astype(np.int64)
+    bq = np.round(b / 2.0 ** e).astype(np.int64)
+    return (Wq, bq, e, cls), int(e.max() - e.min()) <= GM.SH_MAX
+
+
+def feature_windows(D, sid, shift):
+    """Window features for one subject (cached): the chip's window sums F and the moment sums of x, dx, ddx."""
+    key = ("xf", sid, shift)
+    if key not in D._w:
+        F = D.win(sid, shift)[0].astype(float)
+        nb = F.shape[0]
+        x = GM.filter_out_int8(D.y[sid].astype(np.int64), shift, DESIGN.S)[:nb * B].astype(float)
+        assert len(x) == nb * B, "fewer samples than read-outs"
+        dx = np.diff(x, axis=0, prepend=x[:1])
+        ddx = np.diff(dx, axis=0, prepend=dx[:1])
+        mom = []
+        for s_ in (x, dx, ddx):
+            bank = (s_ * s_).reshape(nb, B, -1).sum(1)
+            cs = np.cumsum(np.vstack([np.zeros((1, bank.shape[1])), bank]), 0)
+            win = cs[1:] - cs[np.maximum(np.arange(1, nb + 1) - N, 0)]
+            mom.append(win)
+        mom = np.log1p(np.stack(mom, 2).reshape(nb, -1)).astype(np.float32)
+        D._w[key] = (np.log1p(np.maximum(F, 0)).astype(np.float32), mom)      # float32: ~7 MB per subject
+    lg, mom = D._w[key]
+    F = D.win(sid, shift)[0]
+    return {"chip5": F, "chip5 log": lg, "moments": mom, "chip5 log + moments": np.hstack([lg, mom])}
+
+
+def quant_feat_study(D, share, out_json="quant_feat_v3.json"):
+    users = sorted(D.files)
+    M = GM.CONFIRM_M
+    p1 = (["float weights (reference)", "W8 today", "W8 weights, float bias", "float weights, rounded bias"]
+          + [f"W8 shift {s}" for s in QW_SHIFTS[1:]] + ["W8 shift: MCU picks"]
+          + [f"W{b} {s}" for b in QW_BITS[1:] for s in ("no shift", "MCU picks")])
+    p2 = [f"{fs} | share {sh:g}" for fs in FEAT_SETS for sh in FEAT_SHARES]
+    configs = p1 + p2
+    keys = REST_KEYS + ("win11", "wingrp", "winbal", "same_float")
+    res = {c: {"val": [], **{k: [] for k in keys}} for c in configs}
+    EMq = {c: {k: np.zeros(len(EDGE_ROWS), np.int64) for k in EDGE_KEYS} for c in configs}
+    nofit = {c: 0 for c in p1}
+    picks = {b: {s: 0 for s in QW_SHIFTS} for b in QW_BITS}
+
+    for u in users:
+        f = Fold(D, u)
+        F, R, wl, wr = f.W[u]
+        ends = (np.arange(F.shape[0]) + 1) * B - 1
+        segs = segments(D.lab[u][ends], D.rep[u][ends])
+        # part 2: general (other subjects) summaries per feature set, each subject re-centred on its own centre
+        gen2, scale2 = {}, {}
+        for fs in FEAT_SETS:
+            parts = []
+            for s in f.tr:
+                Ws_ = D.win(s, f.shift)
+                msk = Ws_[2] >= 0
+                Z, ys = feature_windows(D, s, f.shift)[fs][msk].astype(float), Ws_[2][msk]
+                parts.append((Z - np.mean([Z[ys == c].mean(0) for c in np.unique(ys)], 0), ys))
+            scale2[fs] = np.sqrt(np.mean([np.mean(z * z, 0) for z, _ in parts], 0)) + 1e-12
+            st = None
+            for z, ys in parts:
+                s2 = GM.class_stats(z / scale2[fs], ys)
+                st = s2 if st is None else tuple(a + b for a, b in zip(st, s2))
+            gen2[fs] = st
+        per = {c: {k: [] for k in res[c]} for c in configs}
+        n = len(f.reps)
+        for i in range(n):
+            t, v, cal = f.reps[i], f.reps[(i + 1) % n], [f.reps[(i + 2) % n]]
+            m = f.calibrated(cal, share, "team")
+            T = m["t_rest"]
+            Fc, Rc, yc = labelled(F, R, wl, wr, cal)
+            q = GM.requant(F, m["mu"], m["k"]).astype(np.int64)
+            qc = GM.requant(Fc, m["mu"], m["k"]).astype(np.int64)
+            model = GM.lda(*GM.blend(f.gen, GM.class_stats(qc, yc), share))
+            W, b, cls = model
+            pf = GM.predict_float(model, q.astype(float))
+            pfc = GM.predict_float(model, qc.astype(float))
+            P = {"float weights (reference)": pf}
+            mq8, ok = quant_rows_bits(model, 8, "none")
+            P["W8 today"] = GM.processor_predict(mq8, q, None)
+            assert np.array_equal(P["W8 today"], GM.processor_predict(m["mq"], q, None))
+            nofit["W8 today"] += not ok
+            Wq, bq, e, _ = mq8
+            P["W8 weights, float bias"] = cls[np.argmax((q @ Wq.T) * 2.0 ** e[None, :] + b[None, :], 1)]
+            P["float weights, rounded bias"] = cls[np.argmax(q @ np.asarray(W).T + (bq * 2.0 ** e)[None, :], 1)]
+            for bits in QW_BITS:
+                cand = {}
+                for s in QW_SHIFTS:
+                    mq, ok = quant_rows_bits(model, bits, s)
+                    agree = np.mean(GM.processor_predict(mq, qc, None) == pfc) if ok else -1
+                    cand[s] = (agree, mq, ok)
+                best = max(QW_SHIFTS, key=lambda s: cand[s][0])            # ties: the first (none)
+                picks[bits][best] += 1
+                pick_pred = GM.processor_predict(cand[best][1], q, None)
+                if bits == 8:
+                    for s in QW_SHIFTS[1:]:
+                        P[f"W8 shift {s}"] = GM.processor_predict(cand[s][1], q, None)
+                        nofit[f"W8 shift {s}"] += not cand[s][2]
+                    P["W8 shift: MCU picks"] = pick_pred
+                else:
+                    P[f"W{bits} no shift"] = GM.processor_predict(cand["none"][1], q, None)
+                    nofit[f"W{bits} no shift"] += not cand["none"][2]
+                    P[f"W{bits} MCU picks"] = pick_pred
+            # part 2
+            for fs in FEAT_SETS:
+                Xu = feature_windows(D, u, f.shift)[fs].astype(float)
+                msk_c = (wl >= 0) & np.isin(wr, cal)
+                Zc, yz = Xu[msk_c], wl[msk_c]
+                cu = np.mean([Zc[yz == c].mean(0) for c in np.unique(yz)], 0)
+                Zall = (Xu - cu) / scale2[fs]
+                ust = GM.class_stats((Zc - cu) / scale2[fs], yz)
+                for sh in FEAT_SHARES:
+                    P[f"{fs} | share {sh:g}"] = GM.predict_float(GM.lda(*GM.blend(gen2[fs], ust, sh)), Zall)
+            mt = (wl >= 0) & (wr == t)
+            for c in configs:
+                p = P[c]
+                dec = np.where(R < T, GM.REST, p)
+                grp = GM.GROUP_OF[dec]
+                cs = confirm_fast(grp, M)
+                pr = per[c]
+                pr["val"].append(stream_eval(cs, grp, segs, v)["bal_held"])
+                r = stream_eval(cs, grp, segs, t)
+                for k in REST_KEYS:
+                    pr[k].append(r[k])
+                pr["win11"].append(100 * np.mean(dec[mt] == wl[mt]))
+                pr["wingrp"].append(100 * np.mean(grp[mt] == GM.GROUP_OF[wl[mt]]))
+                pr["winbal"].append(balanced(dec[mt], wl[mt]))
+                pr["same_float"].append(100 * np.mean(p[mt] == pf[mt]))
+                edge_counts(cs, grp, segs, t, EMq[c])
+        for c in configs:
+            for k in per[c]:
+                res[c][k].append(float(np.nanmean(per[c][k])))
+        print(f"user {u:2d}: balanced held  W8 today {res['W8 today']['bal_held'][-1]:5.1f}  "
+              f"W8 MCU picks {res['W8 shift: MCU picks']['bal_held'][-1]:5.1f}  "
+              f"float {res['float weights (reference)']['bal_held'][-1]:5.1f}  "
+              f"chip5 log+moments {res['chip5 log + moments | share 0.8']['bal_held'][-1]:5.1f}", flush=True)
+
+    ci = lambda x: float(1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x)))) if len(x) > 1 else 0.0
+    mean = lambda x: float(np.nanmean(x))
+    base = np.array(res["W8 today"]["bal_held"])
+
+    def table(title, rows, mark):
+        print(f"\n{title}")
+        print(f"{'':34s} {'valid.':>6s} {'same as float':>13s} {'win 11-cl':>9s} {'win grp':>8s} {'bal.held':>13s} "
+              f"{'gest.held':>9s} {'rest.held':>9s} {'false':>6s} {'dropout':>7s} {'corr.lat':>8s} {'FA/min':>6s} "
+              f"{'moves':>6s} {'better users':>12s}")
+        for c in rows:
+            z = res[c]
+            better = int(np.sum(np.array(z["bal_held"]) > base))
+            sf = f"{mean(z['same_float']):12.1f}%" if c in p1 else f"{'-':>13s}"
+            print(f"{c:34s} {mean(z['val']):6.1f} {sf} {mean(z['win11']):8.1f}% "
+                  f"{mean(z['wingrp']):7.1f}% {mean(z['bal_held']):6.2f}+/-{ci(z['bal_held']):4.2f} "
+                  f"{mean(z['gest_held']):8.1f}% {mean(z['rest_held']):8.1f}% {mean(z['false']):5.1f}% "
+                  f"{mean(z['dropout']):6.1f}% {mean(z['lat_ok']):6.0f}ms {mean(z['fa_min']):6.2f} {mean(z['moves']):5.1f}% "
+                  f"{better:7d}/{len(users)}" + mark.get(c, ""))
+
+    print(f"\nINT8 WEIGHTS AND FEATURE HEADROOM, NinaPro DB2, {len(users)} subjects, LOSO, 1 calibration repetition, "
+          f"team T_REST gate, confirm-{M}, test repetitions (all rotations).")
+    table("PART 1, THE WEIGHTS (method C, share %g; features = the chip's INT8 features)" % share, p1,
+          {"W8 today": "   <- chip as built"})
+    print("  same as float = test windows where the decision (before the gate) equals the float model's")
+    print("  better users = users whose balanced held accuracy is higher than with 'W8 today'")
+    print("  rotations where the model does NOT fit the chip's 4-bit per-row shift: " +
+          ", ".join(f"{c}: {nofit[c]}" for c in p1 if nofit.get(c)) if any(nofit.values()) else
+          "  every model fits the chip's 4-bit per-row shift")
+    print("  MCU picks (count of rotations): " + "; ".join(
+        f"W{b}: " + ", ".join(f"{s} {picks[b][s]}" for s in QW_SHIFTS) for b in QW_BITS))
+    chosen2 = {}
+    for fs in FEAT_SETS:
+        chosen2[fs] = max((c for c in p2 if c.startswith(fs + " |")), key=lambda c: mean(res[c]["val"]))
+    table("PART 2, THE FEATURES (float LDA, method C; share chosen on validation per set)", p2,
+          {c: "   <- chosen" for c in chosen2.values()})
+    pc = lambda a, b_: 100 * a / b_ if b_ else float("nan")
+    st_ = np.array([r in (2, 3, 4) for r in range(len(EDGE_ROWS))])
+    print("\nWHERE THE ERRORS ARE (steady = >= 0.5 s from both label changes)")
+    print(f"{'':34s} {'steady: wrong grp':>17s} {'shows Rest':>11s} {'false (rest)':>13s} {'near a change: right':>21s} "
+          f"{'all errors vs W8 today':>23s}")
+    e0 = None
+    pieces_out = {}
+    for c in ["W8 today", "float weights (reference)", "W8 shift: MCU picks", "W12 MCU picks"] + list(chosen2.values()):
+        e = EMq[c]
+        err = e["rest_false"] + e["gest_rest"] + e["gest_wrong"]
+        e0 = err.sum() if e0 is None else e0
+        p_ = dict(wrong=pc(e["gest_wrong"][st_].sum(), e["gest_n"][st_].sum()),
+                  shows_rest=pc(e["gest_rest"][st_].sum(), e["gest_n"][st_].sum()),
+                  false=pc(e["rest_false"][st_].sum(), e["rest_n"][st_].sum()),
+                  near_right=100 - pc(err[~st_].sum(), (e["rest_n"] + e["gest_n"])[~st_].sum()),
+                  errors_vs_today=100 * (err.sum() / e0 - 1))
+        pieces_out[c] = p_
+        print(f"{c:34s} {p_['wrong']:16.1f}% {p_['shows_rest']:10.1f}% {p_['false']:12.1f}% {p_['near_right']:20.1f}% "
+              f"{p_['errors_vs_today']:+22.1f}%")
+    out = dict(subjects=len(users), share=share, confirm_M=M, chosen_features=chosen2, picks=picks, nofit=nofit,
+               results={c: {k: [mean(v_), ci(v_)] for k, v_ in res[c].items()} for c in configs},
+               error_pieces=pieces_out)
+    Path(out_json).write_text(json.dumps(out, indent=1))
+    print(f"\nsaved {out_json}")
+
+
 # ------------------------------------------------------------------ the simulation case
 def case(D, user, test_rep, share, out_dir, gate="team"):
     f = Fold(D, user)
@@ -1498,6 +1743,9 @@ def main():
     ap.add_argument("--clf-study", action="store_true",
                     help="what limits the classifier: INT8 vs float LDA, two-stage, stronger adaptation, small "
                          "network (saves clf_study_v3.json)")
+    ap.add_argument("--quant-feat", action="store_true",
+                    help="recovering the INT8 weight loss on the MCU, wider weights, and the headroom of better "
+                         "features (saves quant_feat_v3.json)")
     ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
@@ -1521,6 +1769,8 @@ def main():
         rest_fix(D, share)
     if a.clf_study:
         clf_study(D, share)
+    if a.quant_feat:
+        quant_feat_study(D, share)
     if a.test is not None:
         gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
         print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))
