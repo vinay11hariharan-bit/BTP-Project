@@ -95,6 +95,11 @@ Commands (in Colab, after copying golden_model.py and this file next to each oth
         (19 Dec 2026) when the wrong motion of --user-sim happens and which command causes it, then rules on the
         MCU between the chip and the hand: a switch must last longer, lock until Rest, a start must last longer.
         6, 4 and 3 grips, MCU fix + gate x1.5, smooth control. Saves switch_study_v3.json.
+  python3 make_case_v3.py --data /content/db2 --switch-study2
+        (19 Dec 2026) second round of MCU switch rules: switch +0.4 to +1 s, a longer delay for a command opposite to
+        the last movement (e.g. opening after grip), start delay; scored as recorded and with the user relaxing
+        0.5 s after the hand reached (an assumption), with the chance a relaxed hold is kept 10/30/60 s.
+        4 and 3 grips. Saves switch_study2_v3.json.
   --cache DIR keeps every subject's window sums (default ./v3cache) so the filter runs only once.
 """
 import argparse
@@ -1730,9 +1735,10 @@ US_ACT = {_G["G1 grip"]: (0, +1), _G["G2 opening"]: (0, -1), _G["G3 radial"]: (1
 US_LO = np.array([0.0, -1.0, 0.0, 0.0])
 
 
-def hand_trial(cs, R, s0, a, b, e1, target, ctrl, Rref, detail=None):
+def hand_trial(cs, R, s0, a, b, e1, target, ctrl, Rref, detail=None, score_ms=None):
     """Simulate one movement; returns (reach_ms or None, lost, wrong_travel, rest_events, rest_minutes).
-    detail (a dict) gets when the wrong motion reached 10 % and from which command, and when the hand slipped."""
+    detail (a dict) gets when the wrong motion reached 10 % and from which command, and when the hand slipped.
+    score_ms: if given, the movement is scored only until score_ms after the right position was reached."""
     x = np.zeros(4)
     ai, sg = US_ACT[target]
     if sg < 0 and ai == 0:
@@ -1762,7 +1768,7 @@ def hand_trial(cs, R, s0, a, b, e1, target, ctrl, Rref, detail=None):
             travel = abs(new - x[j])
             x[j] = new
         prev = cmd
-        if a <= i < b:
+        if a <= i < b and (score_ms is None or reach is None or (i - a) * B < reach + score_ms):
             if cmd is not None and cmd != target:
                 wrong += travel
                 if detail is not None and "wrong_ms" not in detail and wrong >= US_MOVE - 1e-9:
@@ -2114,6 +2120,136 @@ def switch_study(D, share, out_json="switch_study_v3.json"):
     print(f"\nsaved {out_json}")
 
 
+# ------------------------------------------------------------------ switch rules, second round (19 Dec 2026)
+# --switch-study found: with 3 grips, "switch +0.4 s" (a different command must last 0.4 s longer before the hand
+# follows it) gave 80 % clean movements; most remaining problems come more than 2 s into a long squeeze, and half are
+# grip <-> opening (the same part of the hand going the other way). This run tries:
+#   switch +X        : longer switch delays (0.4 to 1 s)
+#   opposite +Y      : a command that moves a part the other way from its last movement (grip after opening, opening
+#                      after grip, radial after ulnar ...) must last Y longer, also after a Rest: opening a closed
+#                      hand (letting go of an object) always needs Y of opening command. It slows every intended
+#                      release by Y; the 'open time' column shows it (median time for opening movements to reach).
+#   start +Z         : a command after Rest (that is not an opposite one) must last Z longer (fewer moves at rest)
+# Two ways of scoring each movement:
+#   as recorded      : the NinaPro subject keeps squeezing for the whole movement (about 5 s), scored to the end
+#   relax after 0.5 s: scored only until 0.5 s after the hand reached the right position. This assumes the user
+#                      relaxes then (Rest holds the hand, so there is no need to keep squeezing); it is NOT measured in
+#                      the recordings, whose subjects kept squeezing. While the user is relaxed the hand can still move
+#                      by itself at the 'rest moves' rate measured during the real rests; 'hold kept 10/30/60 s' is the
+#                      chance of no such move during a hold that long, exp(-rate x time), taking the moves as random.
+# Classifier, hand, grips choice and measures as --switch-study (MCU fix + gate x1.5, smooth control).
+SW2_RULES = (("none", 0, None, 0), ("switch +0.4 s", 8, None, 0), ("switch +0.6 s", 12, None, 0),
+             ("switch +0.8 s", 16, None, 0), ("switch +1.0 s", 20, None, 0),
+             ("switch +0.4, opposite +0.6", 8, 12, 0), ("switch +0.4, opposite +0.8", 8, 16, 0),
+             ("switch +0.4, opposite +1.0", 8, 20, 0), ("switch +0.4, start +0.1", 8, None, 2),
+             ("switch +0.4, start +0.2", 8, None, 4), ("sw +0.4, opp +0.8, start +0.2", 8, 16, 4),
+             ("sw +0.6, opp +1.0, start +0.2", 12, 20, 4))
+SW2_GRIPS = (4, 3)
+SW2_SCORE = (("as recorded", None), ("relax after 0.5 s", 500))
+SW2_HOLD_S = (10, 30, 60)
+
+
+def apply_rules2(cs, S, S_opp, S0):
+    """MCU rules on the confirmed group stream; returns the command stream for the hand (Rest = no command).
+    S: extra read-outs for a switch; S_opp: None, or extra read-outs for a command opposite to the last movement
+    (kept across Rest); S0: extra read-outs for a start after Rest."""
+    out = np.full(len(cs), GM.REST_GROUP, dtype=np.int64)
+    active, last, pend, pc = None, None, None, 0
+    for i, g in enumerate(cs.tolist()):
+        if g not in US_ACT:
+            active, pend, pc = None, None, 0
+            continue
+        if g == active:
+            out[i] = g
+            pend, pc = None, 0
+            continue
+        pc = pc + 1 if g == pend else 1
+        pend = g
+        opp = S_opp is not None and last is not None and US_ACT[g][0] == US_ACT[last][0] and US_ACT[g][1] != US_ACT[last][1]
+        need = S_opp if opp else (S0 if active is None else S)
+        if pc > need:
+            active = last = out[i] = g
+            pend, pc = None, 0
+    return out
+
+
+def switch_study2(D, share, out_json="switch_study2_v3.json"):
+    users = sorted(D.files)
+    keys = ("reached", "reach_ms", "open_ms", "lost", "wrong", "clean", "rest_ev_min")
+    combos = [(gp, rn, sn) for gp in SW2_GRIPS for rn, *_ in SW2_RULES for sn, _ in SW2_SCORE]
+    res = {c: {k: [] for k in keys} for c in combos}
+    opening = _G["G2 opening"]
+    for u, R, segs, items in us_streams(D, share, SW2_GRIPS):
+        per = {c: {k: [] for k in keys} for c in combos}
+        for t, gp, groups, cs, Rref in items:
+            trials = []
+            for j, (a, b, lb, rp) in enumerate(segs):
+                if rp != t or lb < 0 or lb == GM.REST or GM.GROUP_OF[lb] not in groups:
+                    continue
+                e1 = segs[j + 1][1] if j + 1 < len(segs) and segs[j + 1][2] == GM.REST else b
+                trials.append((a, b, e1, int(GM.GROUP_OF[lb])))
+            if not trials:
+                continue
+            for rn, S, So, S0 in SW2_RULES:
+                cmd = apply_rules2(cs, S, So, S0)
+                if rn == "none":
+                    assert np.array_equal(cmd, np.where(np.isin(cs, list(US_ACT)), cs, GM.REST_GROUP))
+                if rn == "switch +0.4 s":
+                    assert np.array_equal(cmd, apply_rules(cs, 8, None, 0))
+                for sn, sms in SW2_SCORE:
+                    o = {k: [] for k in ("reach", "lost", "wrong", "ev", "rmin", "tg")}
+                    for a, b, e1, tg in trials:
+                        r_, lo_, w_, ev_, rm_ = hand_trial(cmd, R, a, a, b, e1, tg, "smooth", Rref, None, sms)
+                        for k_, v_ in zip(("reach", "lost", "wrong", "ev", "rmin", "tg"), (r_, lo_, w_, ev_, rm_, tg)):
+                            o[k_].append(v_)
+                    rd = [r_ is not None for r_ in o["reach"]]
+                    ro = [r_ for r_, tg in zip(o["reach"], o["tg"]) if r_ is not None and tg == opening]
+                    pr = per[(gp, rn, sn)]
+                    pr["reached"].append(100 * np.mean(rd))
+                    pr["reach_ms"].append(np.median([r_ for r_ in o["reach"] if r_ is not None]) if any(rd) else np.nan)
+                    pr["open_ms"].append(np.median(ro) if ro else np.nan)
+                    pr["lost"].append(100 * np.mean([lo_ for lo_, r_ in zip(o["lost"], rd) if r_]) if any(rd) else np.nan)
+                    pr["wrong"].append(100 * np.mean(np.array(o["wrong"]) >= US_MOVE))
+                    pr["clean"].append(100 * np.mean([r_ and not lo_ and w_ < US_MOVE for r_, lo_, w_ in
+                                                      zip(rd, o["lost"], o["wrong"])]))
+                    pr["rest_ev_min"].append(sum(o["ev"]) / sum(o["rmin"]) if sum(o["rmin"]) else np.nan)
+        for c in combos:
+            for k in keys:
+                res[c][k].append(float(np.nanmean(per[c][k])) if per[c][k] else np.nan)
+        z0 = res[(3, "switch +0.4 s", "as recorded")]
+        z1 = res[(3, "sw +0.4, opp +0.8, start +0.2", "as recorded")]
+        print(f"user {u:2d}: 3 grips, clean movements  switch +0.4 s {z0['clean'][-1]:5.1f} %   + opposite +0.8, start +0.2 "
+              f"{z1['clean'][-1]:5.1f} %   rest moves/min {z0['rest_ev_min'][-1]:5.2f} -> {z1['rest_ev_min'][-1]:5.2f}",
+              flush=True)
+
+    ci = lambda x: float(1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x)))) if len(x) > 1 else 0.0
+    mean = lambda x: float(np.nanmean(x))
+    print(f"\nSWITCH RULES, SECOND ROUND, NinaPro DB2, {len(users)} subjects, LOSO, 1 calibration repetition, MCU fix + "
+          f"gate x1.5, confirm-{GM.CONFIRM_M}, smooth control. 'none' and 'switch +0.4 s' as recorded repeat "
+          f"--switch-study.")
+    print("  open time = median time for opening movements to reach (the cost of 'opposite' on letting go)")
+    print("  hold kept = chance the hand does not move by itself during a relaxed hold of 10 / 30 / 60 s")
+    for gp in SW2_GRIPS:
+        for sn, _ in SW2_SCORE:
+            print(f"\n{gp} grips, {sn}")
+            print(f"{'rule':>30s} {'reached':>8s} {'time':>7s} {'open time':>9s} {'lost':>6s} {'wrong':>6s} "
+                  f"{'clean':>13s} {'>=80%':>6s} {'>=90%':>6s} {'<60%':>5s} {'rest moves/min':>15s} "
+                  f"{'hold kept 10/30/60 s':>21s}")
+            for rn, *_ in SW2_RULES:
+                z = res[(gp, rn, sn)]
+                cl, rt = np.array(z["clean"]), np.array(z["rest_ev_min"])
+                keep = [100 * float(np.nanmean(np.exp(-rt * h / 60))) for h in SW2_HOLD_S]
+                print(f"{rn:>30s} {mean(z['reached']):7.1f}% {mean(z['reach_ms']):5.0f}ms {mean(z['open_ms']):7.0f}ms "
+                      f"{mean(z['lost']):5.1f}% {mean(z['wrong']):5.1f}% {mean(cl):6.1f}+/-{ci(cl):4.1f}% "
+                      f"{int(np.sum(cl >= 80)):6d} {int(np.sum(cl >= 90)):6d} {int(np.sum(cl < 60)):5d} "
+                      f"{mean(rt):8.2f}+/-{ci(rt):4.2f}   " + " / ".join(f"{k_:4.1f}%" for k_ in keep))
+    out = dict(subjects=len(users), share=share, confirm_M=GM.CONFIRM_M,
+               results={f"{gp} grips | {rn} | {sn}": {k: [mean(v_), ci(v_)] for k, v_ in res[(gp, rn, sn)].items()}
+                        for gp, rn, sn in combos})
+    Path(out_json).write_text(json.dumps(out, indent=1))
+    print(f"\nsaved {out_json}")
+
+
 # ------------------------------------------------------------------ the simulation case
 def case(D, user, test_rep, share, out_dir, gate="team"):
     f = Fold(D, user)
@@ -2187,6 +2323,10 @@ def main():
     ap.add_argument("--switch-study", action="store_true",
                     help="when the wrong motion of --user-sim happens, and MCU switch rules (switch delay, lock until "
                          "Rest, start delay) on the hand model (saves switch_study_v3.json)")
+    ap.add_argument("--switch-study2", action="store_true",
+                    help="second round of MCU switch rules: longer switch delays, a longer delay for the opposite "
+                         "direction, start delay; scored as recorded and with the user relaxing after reaching "
+                         "(saves switch_study2_v3.json)")
     ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
@@ -2216,6 +2356,8 @@ def main():
         user_sim(D, share)
     if a.switch_study:
         switch_study(D, share)
+    if a.switch_study2:
+        switch_study2(D, share)
     if a.test is not None:
         gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
         print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))
