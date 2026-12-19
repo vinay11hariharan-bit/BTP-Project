@@ -100,6 +100,10 @@ Commands (in Colab, after copying golden_model.py and this file next to each oth
         the last movement (e.g. opening after grip), start delay; scored as recorded and with the user relaxing
         0.5 s after the hand reached (an assumption), with the chance a relaxed hold is kept 10/30/60 s.
         4 and 3 grips. Saves switch_study2_v3.json.
+  python3 make_case_v3.py --data /content/db2 --switch-study3
+        (19 Dec 2026) third round, 3 grips: letting go after a grip (the opposite delay), why movements do not
+        reach (Rest / wrong gesture / too slow / held by the rules / broken up), full speed at 1/3 instead of 1/2
+        of the calibration strength, and 'hold +X' after 1 s of Rest. Saves switch_study3_v3.json.
   --cache DIR keeps every subject's window sums (default ./v3cache) so the filter runs only once.
 """
 import argparse
@@ -1768,6 +1772,8 @@ def hand_trial(cs, R, s0, a, b, e1, target, ctrl, Rref, detail=None, score_ms=No
             travel = abs(new - x[j])
             x[j] = new
         prev = cmd
+        if detail is not None and a <= i < b and "first_ms" not in detail and cmd == target and travel > 0:
+            detail["first_ms"] = (i - a) * B                     # the right part first moved the right way
         if a <= i < b and (score_ms is None or reach is None or (i - a) * B < reach + score_ms):
             if cmd is not None and cmd != target:
                 wrong += travel
@@ -2250,6 +2256,190 @@ def switch_study2(D, share, out_json="switch_study2_v3.json"):
     print(f"\nsaved {out_json}")
 
 
+# ------------------------------------------------------------------ switch rules, third round (19 Dec 2026)
+# --switch-study2 picked, for 3 grips: switch +0.4 s, opposite +0.8 s, start +0.2 s (85 % clean movements as recorded).
+# Three things were left open; this run looks at them (3 grips, MCU fix + gate x1.5, smooth control):
+# 1. Letting go. In NinaPro each movement is done 6 times in a row, so before a test opening movement the last
+#    movement was usually opening too and the 'opposite' delay never applied. Here every movement is simulated on its
+#    own, starting from rest, and an opening movement starts with the hand closed by a grip (the MCU remembers grip as
+#    the last movement), so letting go pays the opposite delay. 'let-go delay' = median time from the start of an
+#    opening movement until the hand starts to open; 'open time' = until it is 80 % open. 'first move' = the same for
+#    all movements. (Because every movement now starts from rest, the rows can differ a little from --switch-study2.)
+# 2. Why movements do not reach. For each movement that never got to 80 % of its position, the cause:
+#      chip said Rest       the chip's confirmed output was mostly Rest (the squeeze stayed under the gate)
+#      chip: wrong gesture  the output was mostly another gesture
+#      too slow             mostly the right gesture, and the hand would have got there at full fixed speed (a weak
+#                           squeeze or the 0.3 s speed build-up kept it slow)
+#      held by the rules    mostly right, not too slow, and without the rules it would have got there
+#      broken up            mostly right, but switching too often to get there either way
+#    And full speed reached at a third of the user's median calibration gesture strength instead of half.
+# 3. Holding. 'hold +X': once the hand has not moved for 1 s, any new command must last X longer before the hand
+#    moves. It protects a relaxed hold; it also slows every movement started from rest (first move / time columns).
+#    The NinaPro rests after a movement are only about 2.5 s long (after the 0.5 s release), so this protection
+#    is on for only part of each measured rest.
+SW3_RULES = (("none", 0, None, 0, None), ("sw +0.4, start +0.2", 8, None, 4, None),
+             ("sw +0.4, opp +0.6, start +0.2", 8, 12, 4, None), ("sw +0.4, opp +0.8, start +0.2", 8, 16, 4, None),
+             ("sw +0.4, opp +0.6, st +0.2, hold +0.4", 8, 12, 4, 8),
+             ("sw +0.4, opp +0.8, st +0.2, hold +0.4", 8, 16, 4, 8),
+             ("sw +0.4, opp +0.8, st +0.2, hold +0.6", 8, 16, 4, 12))
+SW3_SPEED = (("full speed at 1/2 strength", 0.5), ("full speed at 1/3 strength", 1 / 3))
+SW3_SCORE = (("as recorded", None), ("relax after 0.5 s", 500))
+SW3_HOLD_AFTER = 20                                                # read-outs (1 s) the hand is still before 'hold'
+SW3_CAUSES = ("chip said Rest", "chip: wrong gesture", "too slow", "held by the rules", "broken up")
+
+
+def apply_rules3(cs, S, S_opp, S0, S_hold, last0=None, rest0=10 ** 6):
+    """apply_rules2 plus 'hold': once the hand has not moved for SW3_HOLD_AFTER read-outs, a start needs S_hold
+    extra read-outs. The stream starts with the hand still for rest0 read-outs and last0 as the last movement."""
+    out = np.full(len(cs), GM.REST_GROUP, dtype=np.int64)
+    active, last, pend, pc, idle = None, last0, None, 0, rest0
+    for i, g in enumerate(cs.tolist()):
+        if g not in US_ACT:
+            active, pend, pc = None, None, 0
+            idle += 1
+            continue
+        if g == active:
+            out[i] = g
+            pend, pc, idle = None, 0, 0
+            continue
+        pc = pc + 1 if g == pend else 1
+        pend = g
+        opp = S_opp is not None and last is not None and US_ACT[g][0] == US_ACT[last][0] and US_ACT[g][1] != US_ACT[last][1]
+        if active is None:
+            need = S_opp if opp else S0
+            if S_hold is not None and idle - (pc - 1) >= SW3_HOLD_AFTER:   # hand still for 1 s before this command
+                need = max(need, S_hold)
+        else:
+            need = S_opp if opp else S
+        if pc > need:
+            active = last = out[i] = g
+            pend, pc, idle = None, 0, 0
+        else:
+            idle += 1
+    return out
+
+
+def switch_study3(D, share, out_json="switch_study3_v3.json"):
+    users = sorted(D.files)
+    gp = 3
+    keys = ("reached", "reach_ms", "first_ms", "letgo_ms", "open_ms", "lost", "wrong", "clean", "rest_ev_min")
+    combos = [(rn, vn, sn) for rn, *_ in SW3_RULES for vn, _ in SW3_SPEED for sn, _ in SW3_SCORE]
+    res = {c: {k: [] for k in keys} for c in combos}
+    causes = {(rn, vn): Counter() for rn, *_ in SW3_RULES for vn, _ in SW3_SPEED}
+    grip, opening = _G["G1 grip"], _G["G2 opening"]
+    acts = list(US_ACT)
+    for u, R, segs, items in us_streams(D, share, (gp,)):
+        per = {c: {k: [] for k in keys} for c in combos}
+        for t, gp_, groups, cs, Rref in items:
+            trials = []
+            for j, (a, b, lb, rp) in enumerate(segs):
+                if rp != t or lb < 0 or lb == GM.REST or GM.GROUP_OF[lb] not in groups:
+                    continue
+                e1 = segs[j + 1][1] if j + 1 < len(segs) and segs[j + 1][2] == GM.REST else b
+                trials.append((a, b, e1, int(GM.GROUP_OF[lb])))
+            if not trials:
+                continue
+            for rn, S, So, S0, Sh in SW3_RULES:
+                cmds = []
+                for a, b, e1, tg in trials:
+                    c_ = cs[a:e1]
+                    cm = apply_rules3(c_, S, So, S0, Sh, grip if tg == opening else None)
+                    if rn == "none":
+                        assert np.array_equal(cm, np.where(np.isin(c_, acts), c_, GM.REST_GROUP))
+                    cmds.append(cm)
+                for vn, vf in SW3_SPEED:
+                    Rv = Rref * vf / 0.5                           # hand_trial reaches full speed at 0.5 x Rref
+                    for sn, sms in SW3_SCORE:
+                        o = {k: [] for k in ("reach", "lost", "wrong", "ev", "rmin", "tg", "first")}
+                        for (a, b, e1, tg), cm in zip(trials, cmds):
+                            det = {}
+                            r_, lo_, w_, ev_, rm_ = hand_trial(cm, R[a:e1], 0, 0, b - a, e1 - a, tg, "smooth", Rv,
+                                                               det, sms)
+                            for k_, v_ in zip(("reach", "lost", "wrong", "ev", "rmin", "tg", "first"),
+                                              (r_, lo_, w_, ev_, rm_, tg, det.get("first_ms"))):
+                                o[k_].append(v_)
+                            if sn == "as recorded" and r_ is None:
+                                c_ = cs[a:b]
+                                f_right, f_rest = np.mean(c_ == tg), np.mean(~np.isin(c_, acts))
+                                f_wrong = 1 - f_right - f_rest
+                                if f_right >= max(f_rest, f_wrong):
+                                    if hand_trial(cm, R[a:e1], 0, 0, b - a, e1 - a, tg, "hold", Rv)[0] is not None:
+                                        cause = "too slow"
+                                    elif hand_trial(np.where(np.isin(c_, acts), c_, GM.REST_GROUP), R[a:b], 0, 0,
+                                                    b - a, b - a, tg, "smooth", Rv)[0] is not None:
+                                        cause = "held by the rules"
+                                    else:
+                                        cause = "broken up"
+                                else:
+                                    cause = "chip said Rest" if f_rest >= f_wrong else "chip: wrong gesture"
+                                causes[(rn, vn)][cause] += 1
+                            if sn == "as recorded":
+                                causes[(rn, vn)]["movements"] += 1
+                        rd = [r_ is not None for r_ in o["reach"]]
+                        pr = per[(rn, vn, sn)]
+                        med = lambda v: float(np.median(v)) if len(v) else np.nan
+                        pr["reached"].append(100 * np.mean(rd))
+                        pr["reach_ms"].append(med([r_ for r_ in o["reach"] if r_ is not None]))
+                        pr["first_ms"].append(med([f_ for f_ in o["first"] if f_ is not None]))
+                        pr["letgo_ms"].append(med([f_ for f_, tg in zip(o["first"], o["tg"])
+                                                   if f_ is not None and tg == opening]))
+                        pr["open_ms"].append(med([r_ for r_, tg in zip(o["reach"], o["tg"])
+                                                  if r_ is not None and tg == opening]))
+                        pr["lost"].append(100 * np.mean([lo_ for lo_, r_ in zip(o["lost"], rd) if r_]) if any(rd)
+                                          else np.nan)
+                        pr["wrong"].append(100 * np.mean(np.array(o["wrong"]) >= US_MOVE))
+                        pr["clean"].append(100 * np.mean([r_ and not lo_ and w_ < US_MOVE for r_, lo_, w_ in
+                                                          zip(rd, o["lost"], o["wrong"])]))
+                        pr["rest_ev_min"].append(sum(o["ev"]) / sum(o["rmin"]) if sum(o["rmin"]) else np.nan)
+        for c in combos:
+            for k in keys:
+                res[c][k].append(float(np.nanmean(per[c][k])) if per[c][k] else np.nan)
+        z0 = res[("sw +0.4, opp +0.8, start +0.2", SW3_SPEED[0][0], "as recorded")]
+        z1 = res[("sw +0.4, opp +0.8, st +0.2, hold +0.4", SW3_SPEED[0][0], "as recorded")]
+        print(f"user {u:2d}: 3 grips, clean movements  sw/opp/start {z0['clean'][-1]:5.1f} %   + hold +0.4 "
+              f"{z1['clean'][-1]:5.1f} %   rest moves/min {z0['rest_ev_min'][-1]:5.2f} -> {z1['rest_ev_min'][-1]:5.2f}   "
+              f"let-go delay {z0['letgo_ms'][-1]:5.0f} ms", flush=True)
+
+    ci = lambda x: float(1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x)))) if len(x) > 1 else 0.0
+    mean = lambda x: float(np.nanmean(x))
+    print(f"\nSWITCH RULES, THIRD ROUND, NinaPro DB2, {len(users)} subjects, LOSO, 1 calibration repetition, 3 grips, "
+          f"MCU fix + gate x1.5, confirm-{GM.CONFIRM_M}, smooth control. Every movement starts from rest; opening "
+          f"movements start from a hand closed by a grip.")
+    print("  first move / let-go delay = median time from the movement start until the right part starts to move "
+          "(all movements / opening movements)")
+    print("  time / open time = median time until 80 % of the position (all movements / opening movements)")
+    print("  hold kept = chance the hand does not move by itself during a relaxed hold of 10 / 30 / 60 s")
+    for vn, _ in SW3_SPEED:
+        for sn, _ in SW3_SCORE:
+            print(f"\n{vn}, {sn}")
+            print(f"{'rule':>38s} {'reached':>8s} {'first move':>10s} {'time':>7s} {'let-go delay':>12s} "
+                  f"{'open time':>9s} {'lost':>6s} {'wrong':>6s} {'clean':>13s} {'>=80%':>6s} {'>=90%':>6s} "
+                  f"{'<60%':>5s} {'rest moves/min':>15s} {'hold kept 10/30/60 s':>21s}")
+            for rn, *_ in SW3_RULES:
+                z = res[(rn, vn, sn)]
+                cl, rt = np.array(z["clean"]), np.array(z["rest_ev_min"])
+                keep = [100 * float(np.nanmean(np.exp(-rt * h / 60))) for h in SW2_HOLD_S]
+                print(f"{rn:>38s} {mean(z['reached']):7.1f}% {mean(z['first_ms']):8.0f}ms {mean(z['reach_ms']):5.0f}ms "
+                      f"{mean(z['letgo_ms']):10.0f}ms {mean(z['open_ms']):7.0f}ms {mean(z['lost']):5.1f}% "
+                      f"{mean(z['wrong']):5.1f}% {mean(cl):6.1f}+/-{ci(cl):4.1f}% {int(np.sum(cl >= 80)):6d} "
+                      f"{int(np.sum(cl >= 90)):6d} {int(np.sum(cl < 60)):5d} {mean(rt):8.2f}+/-{ci(rt):4.2f}   "
+                      + " / ".join(f"{k_:4.1f}%" for k_ in keep))
+    print("\nWHY MOVEMENTS DID NOT REACH (as recorded; % of all movements)")
+    print(f"{'rule':>38s} {'speed':>27s} {'not reached':>11s} " + " ".join(f"{c:>19s}" for c in SW3_CAUSES))
+    for rn, *_ in SW3_RULES:
+        for vn, _ in SW3_SPEED:
+            cc = causes[(rn, vn)]
+            nm = max(cc["movements"], 1)
+            print(f"{rn:>38s} {vn:>27s} {100 * sum(cc[c] for c in SW3_CAUSES) / nm:10.1f}% " +
+                  " ".join(f"{100 * cc[c] / nm:18.1f}%" for c in SW3_CAUSES))
+    out = dict(subjects=len(users), share=share, confirm_M=GM.CONFIRM_M, grips=gp,
+               results={f"{rn} | {vn} | {sn}": {k: [mean(v_), ci(v_)] for k, v_ in res[(rn, vn, sn)].items()}
+                        for rn, vn, sn in combos},
+               not_reached={f"{rn} | {vn}": dict(causes[(rn, vn)]) for rn, *_ in SW3_RULES for vn, _ in SW3_SPEED})
+    Path(out_json).write_text(json.dumps(out, indent=1))
+    print(f"\nsaved {out_json}")
+
+
 # ------------------------------------------------------------------ the simulation case
 def case(D, user, test_rep, share, out_dir, gate="team"):
     f = Fold(D, user)
@@ -2327,6 +2517,9 @@ def main():
                     help="second round of MCU switch rules: longer switch delays, a longer delay for the opposite "
                          "direction, start delay; scored as recorded and with the user relaxing after reaching "
                          "(saves switch_study2_v3.json)")
+    ap.add_argument("--switch-study3", action="store_true",
+                    help="third round for 3 grips: the cost of letting go, why movements do not reach, full speed at "
+                         "a lower strength, hold protection after 1 s of Rest (saves switch_study3_v3.json)")
     ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
@@ -2358,6 +2551,8 @@ def main():
         switch_study(D, share)
     if a.switch_study2:
         switch_study2(D, share)
+    if a.switch_study3:
+        switch_study3(D, share)
     if a.test is not None:
         gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
         print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))
