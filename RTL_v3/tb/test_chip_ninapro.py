@@ -18,6 +18,9 @@ test_emg_top.py with golden_model.board_writes). Then it checks, for EVERY read-
   raw frame   (v3 Phase 5d, D18; EMG_RAW=0 turns it off) after every read-out the microcontroller model
               reads every board's raw frame (SPI 0x04): checksum good, counter in order, the strength sum
               and all 5 C_j window sums = ChipRef's rest_sum and F, bit for bit
+  command     (v3 Phase 6, D22) the head's hand command cmd_group and cmd_speed = golden_model.CommandState
+              with the product settings in 0x7E4 (start 4, switch 8, step 43; the speed shift from the median
+              strength of this slice's gesture read-outs: the case file has no calibration windows)
 and reports the accuracy of the chip's decisions against the true gestures on the windows that lie
 inside one gesture or one rest period (gesture level and group level), and the golden accuracy on
 the whole test repetition saved in the case file.
@@ -85,12 +88,29 @@ def golden(case, split):
         a, b = (r - N + 1) * B, (r + 1) * B
         w = case["labels"][max(a, 0):b]
         true = int(w[0]) if a >= 0 and w[0] >= 0 and np.all(w == w[0]) else -1
-        dec.append(dict(r=r, label=lab, group=grp, rest=int(rst), conf=cs.step(grp), true=true))
+        dec.append(dict(r=r, label=lab, group=grp, rest=int(rst), conf=cs.step(grp), true=true, S=int(sum(st))))
         Q.append(q)
         R.append(sum(st))
     pp = GM.processor_predict(case["mq"], np.array(Q), np.array(R) < case["t_rest"])
     assert [d["label"] for d in dec] == [int(v) for v in pp], "chain_decide != processor_predict"
+    # the hand command (D22) with the product settings
+    g_s = [d["S"] for d in dec if d["true"] >= 0 and d["true"] != GM.REST]
+    sh = GM.speed_shift(float(np.median(g_s)) if g_s else 1.0)
+    case["cmd"] = GM.cmd_word(GM.CMD_START, GM.CMD_SWITCH, sh, GM.SPD_STEP)
+    cst = GM.CommandState(GM.CMD_START, GM.CMD_SWITCH, sh, GM.SPD_STEP)
+    for d in dec:
+        d["cmd"] = cst.step(d["conf"], d["S"])
     return per, dec
+
+
+async def cmd_watch(dut, cmds):
+    """The head's hand command (cmd_group, cmd_speed) at each of its decisions (v3 Phase 6)."""
+    while True:
+        await RisingEdge(dut.clk_sys)
+        await ReadOnly()
+        v = int(dut.dec_valid.value) if dut.dec_valid.value.is_resolvable else 0
+        if v & 1:
+            cmds.append((int(dut.cmd_group.value) & 7, int(dut.head_cmd_speed.value)))
 
 
 async def feature_watch(dut, nb, feats):
@@ -142,7 +162,7 @@ async def ninapro(dut):
     await reset(dut)
     mcus = Mcu.bus(dut, nb)
     for j, (c0, c1) in enumerate(channels(split)):
-        model = GM.board_writes(case["be"], split, j, case["t_rest"], m=M)
+        model = GM.board_writes(case["be"], split, j, case["t_rest"], m=M, cmd=case["cmd"])
         await load_config(mcus[j], c1 - c0, case["mu"][5 * c0:5 * c1], case["k"][5 * c0:5 * c1], shift=case["shift"],
                           t_rest=case["t_rest"], filt_on=True, verify=False, start=False, model=model)
     dut._log.info(f"{tag}: every board configured over its CS line (filter on, shift {case['shift']}, B "
@@ -154,6 +174,8 @@ async def ninapro(dut):
     for j in range(nb):
         cocotb.start_soon(board_start_count(dut, j, own))
     cocotb.start_soon(dec_watch(dut, nb, decs, others))
+    cmds = []
+    cocotb.start_soon(cmd_watch(dut, cmds))
     cocotb.start_soon(feature_watch(dut, nb, feats))
     for j in range(nb - 1, 0, -1):
         await mcus[j].write(0x7F1, 1)
@@ -207,6 +229,12 @@ async def ninapro(dut):
         assert (lab, grp, rst, cg) == (w["label"], w["group"], w["rest"], w["conf"]), (
             f"{tag} decision {i} (read-out {w['r']}): chip {(lab, grp, rst, cg)}, golden "
             f"{(w['label'], w['group'], w['rest'], w['conf'])}")
+    # the hand command (D22)
+    assert len(cmds) >= n, f"{tag}: {len(cmds)} hand commands for {n} decisions"
+    for i in range(n):
+        assert cmds[i] == want[i]["cmd"], (f"{tag} decision {i} (read-out {want[i]['r']}): hand command "
+                                           f"(group, speed) chip {cmds[i]}, golden {want[i]['cmd']}")
+    moving = [c for c in cmds[:n] if c[0] != GM.HOLD]
     viol = [int(dut.pod_viol.value) >> (32 * j) & 0xFFFFFFFF for j in range(nb)]
     assert not any(viol), f"{tag}: ADS1299 rules broken {viol}"
     st = [await mcus[j].read(STATUS_ADDR) for j in range(nb)]
@@ -222,7 +250,9 @@ async def ninapro(dut):
     dut._log.info(f"{tag}: BIT-EXACT: {sum(len(f) for f in feats)} feature read-outs on {nb} chips = ChipRef, "
                   f"{n} decisions on the head = chain_decide = processor_predict, confirm-{M} = ConfirmState; "
                   f"ADS1299 rules kept, all boards started together, no stall; {n_raw} raw frames (SPI 0x04) = "
-                  f"ChipRef window sums and strength sums, all checksums good")
+                  f"ChipRef window sums and strength sums, all checksums good; hand command (cmd_group, cmd_speed) "
+                  f"= CommandState on all {n} decisions (0x7E4 = {case['cmd']:#x}; the hand moves on {len(moving)}, "
+                  f"mean speed {np.mean([c[1] for c in moving]) / 2.55 if moving else 0:.0f} %)")
     dut._log.info(f"{tag}: ACCURACY on this slice ({len(scored)} windows inside one gesture or rest): gestures "
                   f"{acc:.1f} %, groups {gacc:.1f} %; per class {per_cls}")
     dut._log.info(f"{tag}: golden model on the WHOLE test {'trial' if name == 'FORS-EMG' else 'repetition'} (from the case file): gestures "

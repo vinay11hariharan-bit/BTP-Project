@@ -33,6 +33,7 @@ This file records every design decision with its reason, the exact arithmetic, a
 | D15 | Bank size B >= 2 (B = 1 is a settings error) | A decision takes ~1,030 cycles (Stage 2 42 + Stage 3 534 + chain ~453); B = 1 gives only 1,000. The design value stays B = 50 (20 decisions/s, 2 % classifier duty) | 7 Dec 2026, team (Phase 3c) |
 | D20 | Clock gating in the ASIC: Genus inserts integrated clock gates on every register with an enable, and each memory (`emg_tp_ram`) has one more gate in front of its storage that opens only in the cycles it is written (`emg_clk_gate`: the library's gating cell in the ASIC, a latch and an AND in simulation, no gate on the FPGA) | Real-EMG power (Genus, 56.6 uW) was 64 % clock; about 740 of the 897 per-word gates sit on memories written rarely (the weights only at calibration), and each still saw every clock edge. The writes were already conditioned on the same enable, so results do not change (regression, LEC) | 16 Dec 2026 (Phase 6) |
 | D21 | ASIC numbers for the paper: SkyWater 130 nm `sky130_fd_sc_hd` (a real, open process: anyone can reproduce them), typical corner for power, slow corner for setup; TSMC 65 nm GP run on 17 Dec 2026 (area 0.37x, dynamic power 0.32x, but standard-Vt leakage 1.1 mW, 98.5 % of the power at 1 MHz): so a high-Vt run followed (`tcbn65gplushvt`, 17 Dec 2026): leakage only 36 % lower (707 uW). Decision: the power headline stays SkyWater 130 nm; the 65 nm row is high Vt, quoted for area (0.29 mm2 die) and switching power (15.7 uW) with its leakage stated; standard Vt kept as a comparison; a low-power 65 nm point needs TSMC 65 nm LP (to ask the advisor). Cadence's GPDK045 was run only to check that the flow carries over (a teaching library, not a real process: not quoted) | TSMC libraries are behind a group the account is not in yet; sky130 is real silicon and public | 16 Dec 2026 (Phase 6) |
+| D22 | **The hand command is made on the chip** (`emg_head_decide` steps 6-8, 19 Dec 2026): after confirm-M, a new group moves the hand only after 4 more decisions from Rest (start +0.2 s) or 8 more while another group moves it (switch +0.4 s); Rest holds the hand at once; speed = min(ramp, strength >> shift), the ramp 43 per decision (full speed after 0.3 s); pins `cmd_group[2:0]` and `cmd_pwm` (speed as a 256-cycle PWM); settings word 0x7E4. **The microcontroller only calibrates** (`mcu_fw/calib.c` product calibration): the user's 3 groups (grip, opening and the other group recalled best on the calibration windows), method C on their classes, the weight shift whose chip decisions agree most with the float model, T_REST x 1.5, the speed shift from the median calibration gesture strength | The user-level study (switch-study 1-3, NinaPro DB2, 40 subjects) kept these rules; on the MCU they would make it part of every decision, and this is a chip project. Cost on the chip: 38 flip-flops in the head (state, counters, ramp, speed, PWM counter) and 21 for 0x7E4, a 32-bit right shifter, an 8-bit adder and three small comparators (ASIC area and power to be re-run). Rules dropped as too slow for the gain: opposite-movement delay, hold protection (0.3-0.6 s for about 1 point). The fixed target (>= 90 % clean movements, no user < 70 %, <= 0.25 s added, <= 0.5 rest moves/min) was not met by rules (83.0 % clean, 1 user < 60 %, 1.44 rest moves/min); rule tuning stopped there | 19 Dec 2026 (Phase 6) |
 
 ## The back end, block by block
 
@@ -73,13 +74,14 @@ full-chip simulation, FPGA host).
 | 0x7E2 | strength gate on | 1 | register | 0 |
 | 0x7E3 | M, 1-15 (0 acts as 1) | 4 | register | 4 |
 | 0x7F8 | T_REST (the team's register, widened from 21 bits) | 32 | register | 0 |
-| 0x7E8 | last decision {conf_group, dec_rest, dec_group, dec_row}, read only | 11 | - (Phase 3c) | - |
+| 0x7E4 | hand command (D22): {speed step[20:13], speed shift[12:8], switch[7:4], start[3:0]} | 21 | register | step 255, others 0 (the command follows confirm-M at full speed) |
+| 0x7E8 | last decision {cmd_speed[21:14], cmd_group[13:11], conf_group, dec_rest, dec_group, dec_row}, read only | 22 | - (Phase 3c; bits 21:11 Phase 6) | - |
 | 0x7E9 | chain position {is_head, is_tail, id}, read only | 4 | - (Phase 3c) | - |
 
 * Every board gets the head's settings too (rows, Rest, gate, M, T_REST): which board is the head is
   set by the wiring, not by the model.
 * While the core runs (`cfg_lock` = `core_en` now, the chain's `run` in 3c) writes to 0x100-0x41C and
-  0x7E0-0x7E3 are ignored, so one decision never mixes two models; weights and biases then read 0 over
+  0x7E0-0x7E4 are ignored, so one decision never mixes two models; weights and biases then read 0 over
   SPI because Stage 3 owns the memories' read port. The team's settings keep their old behaviour.
 * A full model is 551 writes on an 8-electrode board (520 weights + 13 biases + 13 rows + 5
   registers): about 0.13 s at ~230 us per SPI write. Packing 4 weights per write is a possible later
@@ -105,7 +107,8 @@ decides. Every chip is the same; its place comes from the wiring.
 | `rdy_o`, `all_rdy_i` | 2 | ready, wired-AND on the boards (open drain + pull-up) |
 | `up_dat_i`, `up_vld_i`, `up_dat_o`, `up_vld_o` | 4 | the bit-serial link towards the head |
 | `dec_valid`, `dec_rest`, `conf_group[2:0]` | 5 | the decision (head) |
-| **Total** | **33** | (14 before v3) |
+| `cmd_group[2:0]`, `cmd_pwm` | 4 | the hand command (head, D22): the group moving the hand (6 = hold) and its speed as a PWM (high cmd_speed of every 256 cycles) |
+| **Total** | **37** | (14 before v3; 33 before Phase 6) |
 
 Start-up, per board over its CS line: front-end settings, norm memory, ADS1299 setup commands,
 `board_writes(be, split, j, T_REST)`; then `core_en` = 1 on boards NB-1 .. 1 (armed, waiting), then on
@@ -301,6 +304,47 @@ Checks: the firmware's settings are identical to the Python pipeline's for every
 runs the same C code (compiled there) on the chips' raw frames ("calibration in the loop",
 `run_v3.py --calibrate`).
 
+## The hand command on the chip (Phase 6, D22)
+
+After confirm-M the head turns the confirmed group into a hand command (`emg_head_decide` steps 6-8; golden
+model `golden_model.CommandState`; the rules come from the user-level study, `make_case_v3.py --switch-study`
+.. `--switch-study3`):
+
+* **start**: after Rest a group moves the hand only once it has been confirmed for `start` + 1 decisions
+  (4: +0.2 s); **switch**: while another group moves the hand, `switch` + 1 (8: +0.4 s); the hand holds meanwhile.
+  Rest stops the hand at once. `cmd_group` = the group moving the hand (0-5) or 6 = hold.
+* **speed**: `cmd_speed` = min(ramp, min(255, S >> shift)), S = the strength sum of the read-out; the ramp starts
+  at `step` on a new command and adds `step` per decision (43: full speed after 0.3 s); 0 on hold. The shift puts
+  full speed at about half the user's median calibration gesture strength.
+* **PWM**: `cmd_pwm` is high for `cmd_speed` of every 256 clock cycles (3.9 kHz at 1 MHz), for a motor driver.
+* The settings are one word, 0x7E4, locked while the chips run; reset values (start 0, switch 0, shift 0, step
+  255) make the command follow confirm-M at once at full speed. The command and speed are also in 0x7E8.
+
+The microcontroller only calibrates (`cal_finish` with `pack.n_groups` = 3; Python reference
+`make_case_v3.product_calibration`):
+
+1. method C with every class (as Phase 5d): the full model and T_REST by the team's rule;
+2. the full model on the stored calibration windows, gate at T_REST: each other group's recall;
+3. the groups: G1 grip and G2 opening, plus the other group recalled best (ties: group order);
+4. method C again on only these groups' classes and Rest (the pack keeps the general second moments per group,
+   so they can be summed for any choice); four ways to quantize the rows (shift none, midrange, mean, the Rest
+   row): the one whose chip decisions agree most often with the float model on the calibration windows, among
+   those whose row shifts fit 4 bits;
+5. T_REST x 1.5 (rounded up); the speed shift = the power of 2 nearest (median gesture strength / 2) / 255;
+   the 0x7E4 word (start 4, switch 8, step 43).
+
+Cost on the MCU: the calibration pack holds 7 group triangles instead of one D x D matrix: 49 KB for 8
+electrodes, 106 KB for 12, 410 KB for 24 (was 17, 35, 125 KB; keeping G1, G2 and Rest in one triangle would
+bring 24 electrodes to about 290 KB); working RAM +3 to +8 KB; code about 9 KB (was 5, x86 -Os); three more
+passes over the stored windows: about 1.8 s instead of 0.5 s for 660 windows of 12 electrodes on a Cortex-M4F
+at 48 MHz (estimate, as before). The Phase 5d entry point (`cal_run_flat`, used by the FPGA bench) is unchanged.
+
+User-level results (NinaPro DB2, 40 subjects, LOSO, 1 calibration repetition, 3 groups, simulated hand, as
+recorded): 83.0 % of movements clean with the float model of the rules (switch-study3). `make_case_v3.py
+--chip-control` repeats it with the chip's exact command and speed (over the whole recording, not restarted at
+each movement) next to the float model; on NinaPro it is still to be run (laptop). Live testing with users is
+not possible in this project.
+
 ## Board-chain traffic
 
 K + 1 = 14 words x 32 bits = 448 bits per decision, every 50 ms, whatever the number of electrodes.
@@ -348,6 +392,8 @@ needs (about 22-24 bits), checked at calibration: about 25 % fewer bits.
 | 5d | **Calibration in the loop, FPGA bench in simulation** (`test_fpga_v3.py --calib`, FORS-EMG subject 6, 3 prompts, 2 chips): 90 raw frames read over the bench's SPI master, 0 lost, 24 labelled windows; the firmware (calib.c, compiled on the host) computed settings identical to the Python pipeline's; the test recording with them: 20 of 20 decisions = golden | pass (bit-exact) |
 
 | 5d | **Calibration in the loop on the PYNQ-Z2** (`run_v3.py --calibrate --real`, FORS-EMG subject 6, 1 MHz): splits 8 and 4+4 PASS: 1,949 raw frames, 0 lost, 1,674 labelled windows, firmware settings = Python pipeline, 480 of 480 test decisions bit-exact. Two bench (not chip) bugs found and fixed on the way: (1) the host refilled the sample ring 2,048 samples at a time, ~0.25 s of AXI writes at 1 MHz, and missed 5 read-outs at every refill (diagnosed from the counter jumps; reproduced in simulation with full-size refills); it now refills 128 samples at a time between frame reads; (2) the calibration loop now stops at the recording's last read-out. The host also waits to see an SPI transfer busy before trusting 'done' (the ARM posts its writes); this was suspected first, was not the cause, and stays as a safeguard | pass (bit-exact on hardware) |
+| 6 | **Hand command (D22)**: `tb/test_head_decide.py` now also checks `cmd_group` and `cmd_speed` against `CommandState` after every read-out and the PWM high count over 256 cycles (100 runs: reset values, the product values, direct switches with slow ramps, random settings; strengths at the speed limit and the full 31-bit range). `mutation_check.py head_decide`: 7 new planted bugs (switch counted from the output, command one decision early, ramp not restarted, saturation at 511, waiting group counted as moving, Rest not stopping the hand, PWM one cycle long); `cfg_regs`: 3 new (0x7E4 written while running, a speed-step bit, reset step); `top`: 2 new (speed missing from 0x7E8, start and switch swapped). `test_cfg_regs.py`, `test_emg_top.py` (command and speed on the pins and in 0x7E8 = golden), `test_backend.py`, both regressions (19 Dec 2026: all pass, all 9 mutation sets caught). `test_chip_ninapro.py` writes the product 0x7E4 and checks `cmd_group` / `cmd_speed` = `CommandState` on every decision: `run_test_ninapro.sh dry` pass (50 decisions, the hand moving on 26); with a planted bug (start delay = switch delay) it fails at decision 18. `CommandState` = the user-study rule (`apply_rules`) on 400 random streams | all pass, all caught |
+| 6 | **Product calibration (D22)** `mcu_fw/test_calib.py --ninapro --product`: the firmware's settings, 0x7E4 included, = `make_case_v3.product_calibration` (synthetic DB2-format data, 3 subjects x 4 test repetitions, every other group and three of the four weight shifts picked); the Phase 5d path unchanged (identical). Real NinaPro: to run on the laptop | identical (synthetic) |
 
 ## Open items
 

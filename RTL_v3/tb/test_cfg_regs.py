@@ -6,13 +6,14 @@ an rd_req pulse with rd_addr, and rd_data is taken one cycle later, exactly as e
 It also plays Stage 3's side: w_re / w_addr and b_re / b_addr, data one cycle later.
 
 Tests:
-  reset       reset values: K 13, row table all 0, Rest group 6 row 15, gate off, M 4, T_REST 0, no
-              settings error; the outputs (cfg_k, cfg_sh, cfg_group, ...) and the read-back agree
-  registers   EMG_TRIALS rounds (default 40) of random 32-bit values to K, Rest, gate, M, T_REST and the
-              13 rows: every output and every read-back = the written value cut to its width
-              (K 4 bits, Rest 7, gate 1, M 4, T_REST 32, row 7 = {group 3, shift 4}); decision (0x7E8)
-              and chain position (0x7E9) read back their inputs; unused addresses next to the new ones
-              (0x308, 0x40D, 0x41D, 0x7E4, 0x7EA) read 0 and writing them changes nothing
+  reset       reset values: K 13, row table all 0, Rest group 6 row 15, gate off, M 4, T_REST 0, command
+              (0x7E4, v3 Phase 6) start 0 switch 0 speed shift 0 step 255, no settings error; the outputs
+              (cfg_k, cfg_sh, cfg_group, ..., cfg_cmd_*, cfg_spd_*) and the read-back agree
+  registers   EMG_TRIALS rounds (default 40) of random 32-bit values to K, Rest, gate, M, T_REST, the
+              command word and the 13 rows: every output and every read-back = the written value cut to its
+              width (K 4 bits, Rest 7, gate 1, M 4, T_REST 32, command 21, row 7 = {group 3, shift 4});
+              decision (0x7E8, 22 bits) and chain position (0x7E9) read back their inputs; unused addresses
+              next to the new ones (0x308, 0x40D, 0x41D, 0x7E5, 0x7EA) read 0 and writing them changes nothing
   memories    all 520 weights and 13 biases written with random values (twice), then read back over the
               settings read AND through Stage 3's ports (w_*, b_*), in random order: bit-exact
   lock        with cfg_lock = 1 (core running), writes to every new setting are ignored (outputs and
@@ -40,8 +41,9 @@ import golden_model as G                                    # noqa: E402
 
 TRIALS = int(os.environ.get("EMG_TRIALS", 40))
 KMAX, NW = 13, 520
-RESET = {G.ADDR_K: 13, G.ADDR_REST: (6 << 4) | 15, G.ADDR_GATE: 0, G.ADDR_M: 4, G.ADDR_T_REST: 0}
-WIDTH = {G.ADDR_K: 4, G.ADDR_REST: 7, G.ADDR_GATE: 1, G.ADDR_M: 4, G.ADDR_T_REST: 32}
+RESET = {G.ADDR_K: 13, G.ADDR_REST: (6 << 4) | 15, G.ADDR_GATE: 0, G.ADDR_M: 4, G.ADDR_T_REST: 0,
+         G.ADDR_CMD: G.cmd_word(**G.CMD_RESET)}
+WIDTH = {G.ADDR_K: 4, G.ADDR_REST: 7, G.ADDR_GATE: 1, G.ADDR_M: 4, G.ADDR_T_REST: 32, G.ADDR_CMD: 21}
 CFG_ERR_FLAG_ADDR = 0x7F1                                    # core_en reads here
 
 
@@ -99,13 +101,17 @@ def outputs(dut):
     return dict(k=int(dut.cfg_k.value), sh=[(sh >> 4 * r) & 15 for r in range(KMAX)],
                 group=[(gr >> 3 * r) & 7 for r in range(KMAX)], rest_row=int(dut.cfg_rest_row.value),
                 rest_group=int(dut.cfg_rest_group.value), gate=int(dut.cfg_gate_en.value),
-                m=int(dut.cfg_confirm_m.value), t_rest=int(dut.cfg_t_rest.value))
+                m=int(dut.cfg_confirm_m.value), t_rest=int(dut.cfg_t_rest.value),
+                cmd=dict(start=int(dut.cfg_cmd_start.value), switch=int(dut.cfg_cmd_switch.value),
+                         spd_sh=int(dut.cfg_spd_sh.value), spd_step=int(dut.cfg_spd_step.value)))
 
 
 def want_outputs(regs, rows):
     return dict(k=regs[G.ADDR_K] & 15, sh=[v & 15 for v in rows], group=[(v >> 4) & 7 for v in rows],
                 rest_row=regs[G.ADDR_REST] & 15, rest_group=(regs[G.ADDR_REST] >> 4) & 7,
-                gate=regs[G.ADDR_GATE] & 1, m=regs[G.ADDR_M] & 15, t_rest=regs[G.ADDR_T_REST])
+                gate=regs[G.ADDR_GATE] & 1, m=regs[G.ADDR_M] & 15, t_rest=regs[G.ADDR_T_REST],
+                cmd=dict(start=regs[G.ADDR_CMD] & 15, switch=(regs[G.ADDR_CMD] >> 4) & 15,
+                         spd_sh=(regs[G.ADDR_CMD] >> 8) & 31, spd_step=(regs[G.ADDR_CMD] >> 13) & 255))
 
 
 async def check_all(dut, regs, rows, tag):
@@ -125,7 +131,8 @@ async def reset(dut):
     await setup(dut)
     await check_all(dut, dict(RESET), [0] * KMAX, "reset")
     assert int(dut.cfg_err.value) == 0, "reset: settings error set"
-    dut._log.info("reset values: K 13, rows 0, Rest group 6 row 15 (none), gate off, M 4, T_REST 0, no error")
+    dut._log.info("reset values: K 13, rows 0, Rest group 6 row 15 (none), gate off, M 4, T_REST 0, command start 0 "
+                  "switch 0 shift 0 step 255, no error")
 
 
 @cocotb.test()
@@ -145,18 +152,18 @@ async def registers(dut):
             v = int(rng.integers(0, 1 << 32))
             await write(dut, G.ADDR_ROW + int(r), v)
             rows[int(r)] = v
-        dec, pos = int(rng.integers(0, 1 << 11)), int(rng.integers(0, 16))
+        dec, pos = int(rng.integers(0, 1 << 22)), int(rng.integers(0, 16))
         dut.dec_info.value, dut.chain_pos.value = dec, pos
         await check_all(dut, regs, rows, f"round {t}")
         assert await read(dut, G.ADDR_DECISION) == dec, f"round {t}: decision register (0x7E8)"
         assert await read(dut, G.ADDR_CHAIN_POS) == pos, f"round {t}: chain position register (0x7E9)"
         assert int(dut.cfg_err.value) == 0, f"round {t}: settings error with a valid K"
     before = outputs(dut)
-    for a in (0x308, 0x40D, 0x41D, 0x7E4, 0x7EA):
+    for a in (0x308, 0x40D, 0x41D, 0x7E5, 0x7EA):
         await write(dut, a, 0x7F)
         assert await read(dut, a) == 0, f"unused address {a:#x} does not read 0"
     assert outputs(dut) == before, "writing unused addresses changed a setting"
-    dut._log.info(f"{TRIALS} rounds of random values: K, Rest, gate, M, T_REST (32 bits) and the 13 rows keep "
+    dut._log.info(f"{TRIALS} rounds of random values: K, Rest, gate, M, T_REST (32 bits), command and the 13 rows keep "
                   f"exactly their widths on the outputs and the read-back; 0x7E8 / 0x7E9 read their inputs; "
                   f"neighbouring unused addresses read 0 and change nothing")
 
@@ -200,7 +207,8 @@ async def lock(dut):
     await setup(dut)
     rng = np.random.default_rng(7)
     w, b = await fill_memories(dut, rng)
-    regs = {G.ADDR_K: 9, G.ADDR_REST: 0x35, G.ADDR_GATE: 1, G.ADDR_M: 7, G.ADDR_T_REST: 12345}
+    regs = {G.ADDR_K: 9, G.ADDR_REST: 0x35, G.ADDR_GATE: 1, G.ADDR_M: 7, G.ADDR_T_REST: 12345,
+            G.ADDR_CMD: G.cmd_word(4, 8, 11, 43)}
     rows = [int(v) for v in rng.integers(0, 128, KMAX)]
     for a, v in regs.items():
         await write(dut, a, v)
@@ -208,7 +216,7 @@ async def lock(dut):
         await write(dut, G.ADDR_ROW + r, v)
     await FallingEdge(dut.clk)
     dut.cfg_lock.value = 1                                    # the core runs
-    for a in (G.ADDR_K, G.ADDR_REST, G.ADDR_GATE, G.ADDR_M):
+    for a in (G.ADDR_K, G.ADDR_REST, G.ADDR_GATE, G.ADDR_M, G.ADDR_CMD):
         await write(dut, a, 0)
     for r in range(KMAX):
         await write(dut, G.ADDR_ROW + r, 0x7F)
@@ -288,7 +296,8 @@ async def models(dut):
             await RisingEdge(dut.clk)
             await FallingEdge(dut.clk)
             dut.rst_n.value = 1
-            writes = G.board_writes(be, split, j, t_rest)
+            cw = G.cmd_word(G.CMD_START, G.CMD_SWITCH, 9 + j, G.SPD_STEP)
+            writes = G.board_writes(be, split, j, t_rest, cmd=cw)
             for a, v in writes:
                 await write(dut, a, v)
             o = outputs(dut)
@@ -298,6 +307,8 @@ async def models(dut):
             assert o["group"][:K] == [int(v) for v in be["group_of_row"]], f"{tag}: group table {o['group'][:K]}"
             assert o["rest_row"] == (15 if be["rest_row"] is None else be["rest_row"]), f"{tag}: Rest row {o['rest_row']}"
             assert o["rest_group"] == be["rest_group"] and o["gate"] == 1 and o["m"] == G.CONFIRM_M, f"{tag}: {o}"
+            assert o["cmd"] == dict(start=G.CMD_START, switch=G.CMD_SWITCH, spd_sh=9 + j, spd_step=G.SPD_STEP), \
+                f"{tag}: command settings {o['cmd']}"
             assert o["t_rest"] == t_rest, f"{tag}: T_REST {o['t_rest']}, expected {t_rest}"
             Dj = f1 - f0
             for r in range(K):

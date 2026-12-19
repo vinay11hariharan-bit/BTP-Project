@@ -54,6 +54,10 @@
 // v3, Phase 5d (10 Dec 2026, DESIGN.md D18): u_xr emg_tp_ram (5*CMAX x 24) keeps the window sums raw_f
 // of the last read-out, written with u_xq; the microcontroller reads them (and the strength sum) with
 // SPI command 0x04 to calibrate exactly. Nothing else changes: decisions do not depend on u_xr.
+//
+// v3, Phase 6 (19 Dec 2026, DESIGN.md D22): u_head also gives the hand command after confirm-M (start and
+// switch counts, speed from the strength sum with a ramp; settings 0x7E4) on the pins cmd_group / cmd_pwm
+// and in 0x7E8 bits 21:11. Nothing before confirm-M changes.
 `default_nettype none
 
 module emg_top #(
@@ -98,7 +102,10 @@ module emg_top #(
     // decision (v3, the head board's pins)
     output wire        dec_valid,      // 1-cycle pulse per decision (after the warm-up)
     output wire        dec_rest,       // the strength gate fired (Rest)
-    output wire [2:0]  conf_group      // confirmed gesture group 0..6 (6 = Rest), 7 = none yet
+    output wire [2:0]  conf_group,     // confirmed gesture group 0..6 (6 = Rest), 7 = none yet
+    // the hand command (v3 Phase 6, DESIGN.md D22; the head board's pins)
+    output wire [2:0]  cmd_group,      // the group moving the hand 0..5, 6 = hold
+    output wire        cmd_pwm         // its speed as a duty cycle (3.9 kHz at 1 MHz)
 );
 
     // -------------------------------------------------------------------------
@@ -147,12 +154,16 @@ module emg_top #(
     wire        [2:0]  cfg_rest_group;
     wire               cfg_gate_en;
     wire        [3:0]  cfg_confirm_m;
+    wire        [3:0]  cfg_cmd_start;
+    wire        [3:0]  cfg_cmd_switch;
+    wire        [4:0]  cfg_spd_sh;
+    wire        [7:0]  cfg_spd_step;
     wire               w_re, b_re;
     wire        [9:0]  w_addr;
     wire        [3:0]  b_addr;
     wire        [7:0]  w_data;
     wire        [31:0] b_data;
-    wire        [10:0] dec_info;
+    wire        [21:0] dec_info;
     wire        [3:0]  chain_pos;
 
     emg_cfg_regs #(
@@ -195,6 +206,10 @@ module emg_top #(
         .cfg_rest_group(cfg_rest_group),
         .cfg_gate_en   (cfg_gate_en),
         .cfg_confirm_m (cfg_confirm_m),
+        .cfg_cmd_start (cfg_cmd_start),
+        .cfg_cmd_switch(cfg_cmd_switch),
+        .cfg_spd_sh    (cfg_spd_sh),
+        .cfg_spd_step  (cfg_spd_step),
         .w_re          (w_re),
         .w_addr        (w_addr),
         .w_data        (w_data),
@@ -577,6 +592,7 @@ module emg_top #(
     // -------------------------------------------------------------------------
     wire       [3:0] dec_row;
     wire       [2:0] dec_group;
+    wire       [7:0] cmd_speed;
 
     emg_head_decide #(
         .KMAX (13),
@@ -591,6 +607,10 @@ module emg_top #(
         .cfg_gate_en    (cfg_gate_en),
         .cfg_t_rest     (cfg_t_rest),
         .cfg_confirm_m  (cfg_confirm_m),
+        .cfg_cmd_start  (cfg_cmd_start),
+        .cfg_cmd_switch (cfg_cmd_switch),
+        .cfg_spd_sh     (cfg_spd_sh),
+        .cfg_spd_step   (cfg_spd_step),
         .tot_valid      (tot_valid),
         .tot_idx        (tot_idx),
         .tot_val        (tot_val),
@@ -600,10 +620,13 @@ module emg_top #(
         .dec_row        (dec_row),
         .dec_group      (dec_group),
         .dec_rest       (dec_rest),
-        .conf_group     (conf_group)
+        .conf_group     (conf_group),
+        .cmd_group      (cmd_group),
+        .cmd_speed      (cmd_speed),
+        .cmd_pwm        (cmd_pwm)
     );
 
-    assign dec_info = {conf_group, dec_rest, dec_group, dec_row};
+    assign dec_info = {cmd_speed, cmd_group, conf_group, dec_rest, dec_group, dec_row};
 
 endmodule
 

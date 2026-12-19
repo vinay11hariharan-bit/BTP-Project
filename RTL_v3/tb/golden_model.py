@@ -956,6 +956,67 @@ class ConfirmState:
         return self.state
 
 
+# The hand command after confirm-M (v3 Phase 6, DESIGN.md D22; emg_head_decide steps 6-8), from the user-level
+# study in make_case_v3.py (--user-sim, --switch-study .. --switch-study3): Rest holds the hand; a start after
+# Rest needs CMD_START more valid decisions, a change of the group moving the hand CMD_SWITCH more; speed =
+# min(ramp, min(255, S >> spd_sh)), the ramp rising by spd_step per decision from spd_step.
+HOLD = 6                              # cmd_group when no command moves the hand (the Rest group's code)
+CMD_START, CMD_SWITCH = 4, 8          # 0.2 s and 0.4 s at one decision per 50 ms
+SPD_STEP = 43                         # full speed after 6 decisions (0.3 s): 43, 86, ..., 255
+SPD_FULL_FRAC = 0.5                   # full speed at half the user's median calibration gesture strength
+CMD_RESET = dict(start=0, switch=0, spd_sh=0, spd_step=255)       # 0x7E4 after reset: follow confirm-M
+
+
+def speed_shift(r_ref, full_frac=SPD_FULL_FRAC):
+    """The 0x7E4 speed shift: full speed (255) from S >= 255 << sh, the power of 2 nearest full_frac * r_ref
+    (r_ref = the median strength sum of the user's calibration gesture windows). 0..31."""
+    if not r_ref or r_ref <= 0:
+        return 0
+    return int(min(31, max(0, np.round(np.log2(full_frac * float(r_ref) / 255.0)))))
+
+
+def cmd_word(start=CMD_START, switch=CMD_SWITCH, spd_sh=0, spd_step=SPD_STEP):
+    """The 32-bit value written to 0x7E4."""
+    assert 0 <= start <= 15 and 0 <= switch <= 15 and 0 <= spd_sh <= 31 and 0 <= spd_step <= 255
+    return (spd_step << 13) | (spd_sh << 8) | (switch << 4) | start
+
+
+class CommandState:
+    """The hand command, one valid decision at a time, after ConfirmState: step(confirmed group, strength sum
+    S) -> (cmd_group, cmd_speed), as emg_head_decide steps 6-7."""
+
+    def __init__(self, start=CMD_START, switch=CMD_SWITCH, spd_sh=0, spd_step=SPD_STEP):
+        self.start, self.switch, self.spd_sh, self.spd_step = start, switch, spd_sh, spd_step
+        self.active, self.pend, self.pcnt, self.out, self.ramp = HOLD, HOLD, 0, HOLD, 0
+
+    def step(self, g, S):
+        g = int(g)
+        if g >= HOLD:                                    # Rest (6) or none yet (7): the hand holds
+            cmd = HOLD
+            self.active, self.pend, self.pcnt = HOLD, HOLD, 0
+        elif g == self.active:
+            cmd = g
+            self.pend, self.pcnt = HOLD, 0
+        else:
+            pc = min(self.pcnt + 1, 31) if g == self.pend else 1
+            need = self.start if self.active == HOLD else self.switch
+            if pc > need:
+                cmd = g
+                self.active, self.pend, self.pcnt = g, HOLD, 0
+            else:
+                cmd = HOLD
+                self.pend, self.pcnt = g, pc
+        if cmd == HOLD:
+            self.ramp, spd = 0, 0
+        else:
+            self.ramp = min(255, self.ramp + self.spd_step) if cmd == self.out else self.spd_step
+            assert int(S) >= 0, "the strength sum is never negative"
+            s_spd = min(255, int(S) >> self.spd_sh)
+            spd = min(self.ramp, s_spd)
+        self.out = cmd
+        return cmd, spd
+
+
 def chain_decide(q, be, split, strengths, t_rest, rest_gate=True):
     """Everything after Stage 2 for one read-out, as 1-3 chained boards compute it.
     q: (D,) INT8 features of all electrodes; be: chip_back_end_model(); strengths: strength sum per board
@@ -974,6 +1035,7 @@ def chain_decide(q, be, split, strengths, t_rest, rest_gate=True):
 # Settings addresses of the classifier on the chip (emg_cfg_regs, v3 Phase 3b, DESIGN.md D11)
 ADDR_W, ADDR_B, ADDR_ROW = 0x100, 0x400, 0x410        # + r * D_j + f,  + r,  + r
 ADDR_K, ADDR_REST, ADDR_GATE, ADDR_M = 0x7E0, 0x7E1, 0x7E2, 0x7E3
+ADDR_CMD = 0x7E4                                       # the hand command settings (v3 Phase 6, cmd_word)
 ADDR_T_REST = 0x7F8
 ADDR_DECISION, ADDR_CHAIN_POS = 0x7E8, 0x7E9           # read only
 
@@ -1010,11 +1072,12 @@ def raw_frame_parse(rx, C):
     return b[0], b[1], R, F, ok
 
 
-def board_writes(be, split, j, t_rest, rest_gate=True, m=CONFIRM_M):
+def board_writes(be, split, j, t_rest, rest_gate=True, m=CONFIRM_M, cmd=None):
     """The settings writes the microcontroller sends to board j of a chain with the given electrode
     split, as a list of (address, 32-bit value), for emg_cfg_regs (v3 Phase 3b):
       K; the row table {group, shift} of rows 0..K-1; Rest {group, row} (row 15 = no Rest row);
-      gate on/off; M; T_REST; board j's weight columns W[r][f] at 0x100 + r * D_j + f (INT8 as a byte);
+      gate on/off; M; T_REST; the hand command word 0x7E4 when cmd (cmd_word()) is given (v3 Phase 6);
+      board j's weight columns W[r][f] at 0x100 + r * D_j + f (INT8 as a byte);
       the biases at 0x400 + r (the model's on board 0, the head; 0 on every other board).
     Every board gets the head's settings too: which board is the head is decided by the wiring."""
     K = len(be["cls"])
@@ -1027,6 +1090,8 @@ def board_writes(be, split, j, t_rest, rest_gate=True, m=CONFIRM_M):
     rest_row = 15 if be["rest_row"] is None else int(be["rest_row"])
     out += [(ADDR_REST, (int(be["rest_group"]) << 4) | rest_row), (ADDR_GATE, int(bool(rest_gate))),
             (ADDR_M, int(m)), (ADDR_T_REST, int(t_rest) & 0xFFFFFFFF)]
+    if cmd is not None:
+        out.append((ADDR_CMD, int(cmd)))
     out += [(ADDR_W + r * Dj + f, int(be["Wq"][r, f0 + f]) & 0xFF) for r in range(K) for f in range(Dj)]
     out += [(ADDR_B + r, (int(be["bq"][r]) if j == 0 else 0) & 0xFFFFFFFF) for r in range(K)]
     return out

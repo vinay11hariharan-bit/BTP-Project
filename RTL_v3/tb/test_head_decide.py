@@ -3,7 +3,7 @@ Unit test for emg_head_decide (the head's decision unit, v3) against golden_mode
 golden_model.ConfirmState. Phase 2d (DESIGN.md).
 
 The test plays the board chain's totals into the block (tot_valid / tot_idx / tot_val / tot_last) and
-checks every decision. EMG_RUNS runs (default 40), each with fresh random settings and a reset:
+checks every decision. EMG_RUNS runs (default 100), each with fresh random settings and a reset:
   settings  K 1..13; row shifts 0..15 (some runs all 0, some all 15, the rest random); a random group
             table; a Rest row (or none: 15); the strength gate on or off; T_REST; M 0..15 (0 acts as 1)
   decisions 60 per run. The winning row "sticks" from one decision to the next with probability 0.7,
@@ -15,6 +15,12 @@ For EVERY read-out it checks:
   decision   (row, group, rest) = head_decide()  (row 15 when the gate fires and the model has no Rest row)
   confirm    conf_group after the decision = ConfirmState.step(group) (7 before the first confirmed group);
              an invalid read-out leaves it unchanged
+  command    (v3 Phase 6) (cmd_group, cmd_speed) = CommandState.step(conf_group, S), with random start /
+             switch counts (0..15), speed shift (0..31) and step (0..255; some runs the reset values, some
+             the product values); an invalid read-out leaves them unchanged. Strengths near the speed
+             shift's saturation point are played on purpose.
+  PWM        between decisions, cmd_pwm is high for exactly cmd_speed of 256 consecutive cycles (checked on
+             some decisions)
 Run (from RTL_v3/):   python3 tb/test_head_decide.py        [folder]: run on other RTL (mutation check)
 """
 import os
@@ -29,7 +35,7 @@ from cocotb.triggers import RisingEdge, FallingEdge, ReadOnly
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import golden_model as GM                                   # noqa: E402
 
-RUNS = int(os.environ.get("EMG_RUNS", os.environ.get("EMG_TRIALS", 40)))
+RUNS = int(os.environ.get("EMG_RUNS", 100))             # (not EMG_TRIALS: the command needs about 100 runs)
 DEC_PER_RUN = 60
 LIM = (1 << 31) - 1
 
@@ -47,7 +53,17 @@ def make_settings(rng, r):
     gate = bool(rng.random() < 0.8)
     t_rest = int(rng.integers(0, 1 << 22))
     M = int(rng.integers(0, 16))
-    return dict(K=K, sh=sh, group=group, rest_row=rest_row, rest_group=6, gate=gate, t_rest=t_rest, M=M)
+    if r % 4 == 0:
+        cmd = dict(GM.CMD_RESET)
+    elif r % 4 == 1:
+        cmd = dict(start=GM.CMD_START, switch=GM.CMD_SWITCH, spd_sh=int(rng.integers(8, 16)), spd_step=GM.SPD_STEP)
+    elif r % 4 == 2:                                   # switch 0: direct changes of the moving group, slow ramp
+        cmd = dict(start=int(rng.integers(0, 4)), switch=0, spd_sh=int(rng.integers(0, 5)),
+                   spd_step=int(rng.integers(10, 61)))
+    else:
+        cmd = dict(start=int(rng.integers(0, 16)), switch=int(rng.integers(0, 16)), spd_sh=int(rng.integers(0, 32)),
+                   spd_step=int(rng.integers(0, 256)))
+    return dict(K=K, sh=sh, group=group, rest_row=rest_row, rest_group=6, gate=gate, t_rest=t_rest, M=M, cmd=cmd)
 
 
 def make_totals(rng, s, target, d):
@@ -72,6 +88,10 @@ def make_totals(rng, s, target, d):
                 D[c] = -(1 << 20)
     T = s["t_rest"]
     R = int(rng.choice([T - 1, T, T + 1, 0, int(rng.integers(0, 1 << 23))])) if kind == 2 else int(rng.integers(0, 1 << 23))
+    if kind == 3:                                      # around the speed's saturation point (255 << spd_sh)
+        R = max(0, min(LIM, (255 << s["cmd"]["spd_sh"]) + int(rng.integers(-300, 300))))
+    elif kind == 4 and rng.random() < 0.5:             # the full 31-bit range
+        R = int(rng.integers(0, LIM + 1))
     return [int(v) for v in D], max(R, 0)
 
 
@@ -79,7 +99,7 @@ def make_totals(rng, s, target, d):
 async def head_decide(dut):
     cocotb.start_soon(Clock(dut.clk, 1000, unit="ns").start())
     rng = np.random.default_rng(int(os.environ.get("EMG_SEED", 11)))
-    n_dec = n_rest = n_conf_changes = n_ties = 0
+    n_dec = n_rest = n_conf_changes = n_ties = n_cmd_changes = n_speed_mid = n_pwm = 0
     for r in range(RUNS):
         s = make_settings(rng, r)
         await FallingEdge(dut.clk)                    # leave the read-only phase of the last check
@@ -94,11 +114,17 @@ async def head_decide(dut):
         dut.cfg_gate_en.value = int(s["gate"])
         dut.cfg_t_rest.value = s["t_rest"]
         dut.cfg_confirm_m.value = s["M"]
+        dut.cfg_cmd_start.value = s["cmd"]["start"]
+        dut.cfg_cmd_switch.value = s["cmd"]["switch"]
+        dut.cfg_spd_sh.value = s["cmd"]["spd_sh"]
+        dut.cfg_spd_step.value = s["cmd"]["spd_step"]
         await RisingEdge(dut.clk)
         await RisingEdge(dut.clk)
         dut.rst_n.value = 1
         cs = GM.ConfirmState(max(s["M"], 1))
+        cm = GM.CommandState(**s["cmd"])
         conf = GM.GROUP_NONE
+        cmd = (GM.HOLD, 0)
         target = int(rng.integers(0, s["K"]))
         for d in range(DEC_PER_RUN):
             if rng.random() > 0.7:
@@ -134,6 +160,10 @@ async def head_decide(dut):
                 new = cs.step(group)
                 n_conf_changes += int(new != conf)
                 conf = new
+                newc = cm.step(conf, R)
+                n_cmd_changes += int(newc[0] != cmd[0])
+                n_speed_mid += int(0 < newc[1] < 255)
+                cmd = newc
                 n_dec += 1
                 n_rest += int(rest)
                 n_ties += int(d % 6 == 1)
@@ -141,8 +171,22 @@ async def head_decide(dut):
                 assert got is None, f"run {r} decision {d}: dec_valid for an invalid read-out"
             assert int(dut.conf_group.value) == conf, (f"run {r} decision {d}: conf_group {int(dut.conf_group.value)}, "
                                                       f"golden {conf} (M={s['M']}, valid={valid})")
+            got_c = (int(dut.cmd_group.value), int(dut.cmd_speed.value))
+            assert got_c == cmd, (f"run {r} decision {d}: (cmd_group, cmd_speed) {got_c}, golden {cmd} "
+                                  f"(conf {conf}, S={R}, settings {s['cmd']}, valid={valid})")
+            if d % 7 == 3:                                             # the PWM over one full period
+                await FallingEdge(dut.clk)
+                high = 0
+                for _ in range(256):
+                    await ReadOnly()
+                    high += int(dut.cmd_pwm.value)
+                    await FallingEdge(dut.clk)
+                assert high == cmd[1], f"run {r} decision {d}: cmd_pwm high {high} of 256 cycles, cmd_speed {cmd[1]}"
+                n_pwm += 1
     dut._log.info(f"{RUNS} runs, {n_dec} decisions = head_decide() ({n_rest} on the strength gate, {n_ties} with a "
-                  f"tie); confirm-M = ConfirmState ({n_conf_changes} changes of the confirmed group)")
+                  f"tie); confirm-M = ConfirmState ({n_conf_changes} changes of the confirmed group); command = "
+                  f"CommandState ({n_cmd_changes} changes of cmd_group, {n_speed_mid} speeds between 0 and 255); "
+                  f"cmd_pwm duty = cmd_speed on {n_pwm} periods")
 
 
 if __name__ == "__main__":

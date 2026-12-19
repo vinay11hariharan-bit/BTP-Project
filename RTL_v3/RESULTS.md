@@ -223,6 +223,13 @@ Apollo3 board. The 4.9-min store exceeds the SRAM and goes to flash; the 1.6-min
 | ASIC power and energy per decision | first estimate (no switching activity yet), below; final numbers need simulated activity on real EMG and clock gating |
 | Comparison with published EMG classifier chips | table below ("Comparison with published chips"); Wei et al. cells still to check against the papers |
 
+**19 Dec 2026 (D22, the hand command on the chip):** `emg_head_decide` gained the hand command (38 flip-flops, a
+32-bit shifter, an 8-bit adder, small comparators), `emg_cfg_regs` the 21-bit register 0x7E4, and the chip 4 pins
+(`cmd_group[2:0]`, `cmd_pwm`). Every ASIC number below (area, power, place and route, LEC, sky130 and TSMC 65 nm)
+was made BEFORE this change and must be re-run on the lab server with a new activity file
+(`asic/power/README.md`). The FPGA numbers too (`fpga_v3/build.tcl`; the bench leaves the new pins unconnected,
+so Vivado may remove the logic: the FPGA figure would then not include it).
+
 ### ASIC synthesis, first run (Phase 6: Cadence Genus 23.17, SkyWater 130 nm `sky130_fd_sc_hd`, typical corner 1.8 V 25 C, 1 MHz, 15 Dec 2026)
 
 One chip (`emg_top`, 8 electrodes), every memory built from flip-flops, no clock gating, before place and

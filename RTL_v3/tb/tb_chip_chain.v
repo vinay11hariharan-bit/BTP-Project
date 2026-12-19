@@ -42,6 +42,8 @@ module tb #(
     // ---------------------------------------------------------------- per-board pins, seen from Python
     wire [NB-1:0]        adc_convst, mcu_drdy, mcu_oe, dec_valid, dec_rest, rdy;
     wire [3*NB-1:0]      conf_group;
+    wire [3*NB-1:0]      cmd_group;                     // v3 Phase 6 (D22): the hand command
+    wire [NB-1:0]        cmd_pwm;
     wire [NB-1:0]        miso_b;
     wire [32*NB-1:0]     pod_viol;
     wire [NB-1:0]        pod_rdatac;
@@ -98,7 +100,9 @@ module tb #(
             .up_vld_o    (vld[j]),
             .dec_valid   (dec_valid[j]),
             .dec_rest    (dec_rest[j]),
-            .conf_group  (conf_group[3*j +: 3])
+            .conf_group  (conf_group[3*j +: 3]),
+            .cmd_group   (cmd_group[3*j +: 3]),
+            .cmd_pwm     (cmd_pwm[j])
         );
         ads1299_model #(.NCH(8)) u_ads (
             .start    (convst),
@@ -124,6 +128,7 @@ module tb #(
     wire       convst0        = adc_convst[0];
     wire [3:0] head_dec_row   = brd[0].u_top.u_head.dec_row;
     wire [2:0] head_dec_group = brd[0].u_top.u_head.dec_group;
+    wire [7:0] head_cmd_speed = brd[0].u_top.u_head.cmd_speed;
 endmodule
 
 `default_nettype wire

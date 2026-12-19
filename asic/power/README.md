@@ -34,3 +34,15 @@ instead of 2 s, and the time each net spends at 0, 1 and X (T0, T1, TX) divided 
 Checks: duration 200,000,000 ns; T0 + T1 + TX equals the duration on every net; the toggle counts are the same
 as in the 1 MHz file; clk_sys 20 M toggles per second (10 MHz), adc_sclk 4.32 M per second, dec_valid 400 per
 second (200 decisions per second, one every 5 ms).
+
+`emg_top_fors_s1_2s_cmd.saif` and `emg_top_fors_s1_2s_cmd_10MHz.saif` (to be made, D22, 19 Dec 2026): the same 2 s
+of the same recording on the design with the hand command on the chip. `tb/test_chip_ninapro.py` now also writes the
+command word 0x7E4 (start 4, switch 8, step 43, the speed shift from the slice's gesture strength) and checks the
+hand command and speed against `golden_model.CommandState` on every decision, so the new registers and the PWM
+counter switch as in use. Made with (from RTL_v3/, on the laptop, where the FORS-EMG case file is):
+
+    python3 tb/activity_v3.py tb/cases/fors_s1_t1.npz 2000 4000 activity.vcd
+    python3 tb/vcd2saif.py activity.vcd ../asic/power/emg_top_fors_s1_2s_cmd.saif
+    python3 ../asic/power/scale_saif.py ../asic/power/emg_top_fors_s1_2s_cmd.saif ../asic/power/emg_top_fors_s1_2s_cmd_10MHz.saif 10
+
+The older files stay for the numbers already in RESULTS.md; the runs after 19 Dec use the `_cmd` files.

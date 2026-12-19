@@ -1741,6 +1741,7 @@ US_LO = np.array([0.0, -1.0, 0.0, 0.0])
 
 def hand_trial(cs, R, s0, a, b, e1, target, ctrl, Rref, detail=None, score_ms=None):
     """Simulate one movement; returns (reach_ms or None, lost, wrong_travel, rest_events, rest_minutes).
+    ctrl "chip": cs is the chip's cmd_group and R its cmd_speed (D22); the hand moves cmd_speed / 255 of full speed.
     detail (a dict) gets when the wrong motion reached 10 % and from which command, and when the hand slipped.
     score_ms: if given, the movement is scored only until score_ms after the right position was reached."""
     x = np.zeros(4)
@@ -1764,6 +1765,8 @@ def hand_trial(cs, R, s0, a, b, e1, target, ctrl, Rref, detail=None, score_ms=No
             if ctrl == "smooth":
                 cap = min(US_V0, cap + US_V0 / US_RAMP) if cmd == prev else US_V0 / US_RAMP
                 v = min(cap, US_V0 * min(1.0, R[i] / max(0.5 * Rref, 1)))
+            elif ctrl == "chip":
+                v = US_V0 * R[i] / 255.0                         # R = the chip's cmd_speed (0..255)
             else:
                 v = US_V0
             j, s_ = US_ACT[cmd]
@@ -1984,10 +1987,49 @@ def apply_rules(cs, S, K, S0):
     return out
 
 
+PC_GROUPS = 3                       # D22: grip, opening and the user's best other group
+PC_GATE = 1.5                       # D22: T_REST x 1.5
+
+
+def product_calibration(f, cal, share, gp=PC_GROUPS):
+    """D22, what the MCU firmware computes in one calibration (mcu_fw/calib.c, checked value for value by
+    mcu_fw/test_calib.py --ninapro --product):
+      1. method C with every class (Fold.calibrated): mu', k, the full model and T_REST (the team's rule);
+      2. the full model on the calibration windows, gate at T_REST: each other group's recall;
+      3. the groups: G1 grip, G2 opening + the gp - 2 other groups with the highest recall (ties: group order);
+      4. method C again with only the classes of these groups and Rest; rows quantized with the weight shift
+         (QW_SHIFTS) whose chip decisions agree most often with the float model on the calibration windows;
+      5. T_REST x 1.5; the speed shift from the median calibration gesture strength; the 0x7E4 command word."""
+    others = [_G[k] for k in ("G3 radial", "G4 thumb-little", "G5 ulnar", "G6 flexion")]
+    F, R, wl, wr = f.W[f.user]
+    m = f.calibrated(cal, share, "team")
+    Fc, Rc, yc = labelled(F, R, wl, wr, cal)
+    qc = GM.requant(Fc, m["mu"], m["k"]).astype(np.int64)
+    ust = GM.class_stats(qc, yc)
+    Rref = float(np.median(m["Rg"])) if len(m["Rg"]) else 1.0
+    dc = GM.GROUP_OF[np.where(Rc < m["t_rest"], GM.REST, GM.processor_predict(m["mq"], qc, None))]
+    yg = GM.GROUP_OF[yc]
+    rec = {g: np.mean(dc[yg == g] == g) if np.any(yg == g) else 0 for g in others}
+    order = sorted(others, key=lambda g: -rec[g])
+    groups = [_G["G1 grip"], _G["G2 opening"]] + (order if gp == 6 else order[:gp - 2])
+    keep = np.flatnonzero(np.isin(GM.GROUP_OF, groups + [GM.REST_GROUP]))
+    model = GM.lda(*GM.blend(restrict(f.gen, keep), restrict(ust, keep), share))
+    pfc = GM.predict_float(model, qc.astype(float))
+    best, bestv, bname = None, -1.0, None
+    for sname in QW_SHIFTS:
+        mq, ok = quant_rows_bits(model, 8, sname)
+        agr = np.mean(GM.processor_predict(mq, qc, None) == pfc) if ok else -1
+        if agr > bestv:
+            best, bestv, bname = mq, agr, sname
+    spd_sh = GM.speed_shift(Rref)
+    return dict(groups=groups, mq=best, wshift=bname, mu=m["mu"], k=m["k"], t_full=m["t_rest"],
+                t_rest=int(np.ceil(PC_GATE * m["t_rest"])), Rref=Rref, spd_sh=spd_sh,
+                cmd=GM.cmd_word(GM.CMD_START, GM.CMD_SWITCH, spd_sh, GM.SPD_STEP), full=m)
+
+
 def us_streams(D, share, grips):
     """Per user, test repetition and number of grips: the user's groups and the MCU-fix confirmed output
-    (the same steps as --user-sim, MCU fix + gate x1.5 only)."""
-    others = [_G[k] for k in ("G3 radial", "G4 thumb-little", "G5 ulnar", "G6 flexion")]
+    (the same steps as --user-sim, MCU fix + gate x1.5 only: product_calibration)."""
     for u in sorted(D.files):
         f = Fold(D, u)
         F, R, wl, wr = f.W[u]
@@ -1997,31 +2039,12 @@ def us_streams(D, share, grips):
         items = []
         for i in range(n):
             t, cal = f.reps[i], [f.reps[(i + 2) % n]]
-            m = f.calibrated(cal, share, "team")
-            Fc, Rc, yc = labelled(F, R, wl, wr, cal)
-            q = GM.requant(F, m["mu"], m["k"]).astype(np.int64)
-            qc = GM.requant(Fc, m["mu"], m["k"]).astype(np.int64)
-            ust = GM.class_stats(qc, yc)
-            Rref = float(np.median(m["Rg"])) if len(m["Rg"]) else 1.0
-            dc = GM.GROUP_OF[np.where(Rc < m["t_rest"], GM.REST, GM.processor_predict(m["mq"], qc, None))]
-            yg = GM.GROUP_OF[yc]
-            rec = {g: np.mean(dc[yg == g] == g) if np.any(yg == g) else 0 for g in others}
-            order = sorted(others, key=lambda g: -rec[g])
-            T15 = int(np.ceil(1.5 * m["t_rest"]))
             for gp in grips:
-                groups = [_G["G1 grip"], _G["G2 opening"]] + (order if gp == 6 else order[:gp - 2])
-                keep = np.flatnonzero(np.isin(GM.GROUP_OF, groups + [GM.REST_GROUP]))
-                model = GM.lda(*GM.blend(restrict(f.gen, keep), restrict(ust, keep), share))
-                pfc = GM.predict_float(model, qc.astype(float))
-                best, bestv = None, -1.0
-                for sname in QW_SHIFTS:
-                    mq, ok = quant_rows_bits(model, 8, sname)
-                    agr = np.mean(GM.processor_predict(mq, qc, None) == pfc) if ok else -1
-                    if agr > bestv:
-                        best, bestv = mq, agr
-                cs = confirm_fast(GM.GROUP_OF[np.where(R < T15, GM.REST, GM.processor_predict(best, q, None))],
-                                  GM.CONFIRM_M)
-                items.append((t, gp, groups, cs, Rref))
+                pc = product_calibration(f, cal, share, gp)
+                q = GM.requant(F, pc["mu"], pc["k"]).astype(np.int64)
+                cs = confirm_fast(GM.GROUP_OF[np.where(R < pc["t_rest"], GM.REST,
+                                                       GM.processor_predict(pc["mq"], q, None))], GM.CONFIRM_M)
+                items.append((t, gp, pc["groups"], cs, pc["Rref"]))
         yield u, R, segs, items
 
 
@@ -2440,6 +2463,115 @@ def switch_study3(D, share, out_json="switch_study3_v3.json"):
     print(f"\nsaved {out_json}")
 
 
+# ------------------------------------------------------------------ the chip's own hand command (D22)
+# The hand command is now made on the chip (emg_head_decide steps 6-8, register 0x7E4) and the MCU only
+# calibrates (product_calibration). This run drives the simulated hand with the chip's outputs exactly:
+# golden_model.CommandState (checked against the RTL by test_head_decide.py) on the confirmed group and the strength
+# sum of every read-out, over the whole recording (the chip does not restart at each movement); the hand moves at
+# cmd_speed / 255 of full speed. Next to it, the float simulation of --switch-study3 for the same rule
+# (switch +0.4 s, start +0.2 s, smooth control at 1/2 strength, rules restarted at each movement): the number
+# reported so far (83.0 % clean movements as recorded on NinaPro).
+CC_ROWS = ("float model (--switch-study3)", "chip (cmd_group, cmd_speed)")
+
+
+def chip_control(D, share, out_json="chip_control_v3.json"):
+    users = sorted(D.files)
+    keys = ("reached", "reach_ms", "first_ms", "letgo_ms", "lost", "wrong", "clean", "rest_ev_min", "speed")
+    res = {r: {k: [] for k in keys} for r in CC_ROWS}
+    grip, opening = _G["G1 grip"], _G["G2 opening"]
+    acts = list(US_ACT)
+    picks, shifts = Counter(), Counter()
+    for u in users:
+        f = Fold(D, u)
+        F, R, wl, wr = f.W[u]
+        ends = (np.arange(F.shape[0]) + 1) * B - 1
+        segs = segments(D.lab[u][ends], D.rep[u][ends])
+        n = len(f.reps)
+        per = {r: {k: [] for k in keys} for r in CC_ROWS}
+        for i in range(n):
+            t, cal = f.reps[i], [f.reps[(i + 2) % n]]
+            pc = product_calibration(f, cal, share)
+            picks[pc["wshift"]] += 1
+            shifts[pc["spd_sh"]] += 1
+            q = GM.requant(F, pc["mu"], pc["k"]).astype(np.int64)
+            cs = confirm_fast(GM.GROUP_OF[np.where(R < pc["t_rest"], GM.REST, GM.processor_predict(pc["mq"], q, None))],
+                              GM.CONFIRM_M)
+            st = GM.CommandState(GM.CMD_START, GM.CMD_SWITCH, pc["spd_sh"], GM.SPD_STEP)
+            cmd, spd = np.array([st.step(g, r) for g, r in zip(cs.tolist(), R.tolist())], np.int64).T
+            assert np.array_equal(cmd, apply_rules(cs, GM.CMD_SWITCH, None, GM.CMD_START)), "chip command != MCU rule"
+            trials = []
+            for j, (a, b, lb, rp) in enumerate(segs):
+                if rp != t or lb < 0 or lb == GM.REST or GM.GROUP_OF[lb] not in pc["groups"]:
+                    continue
+                e1 = segs[j + 1][1] if j + 1 < len(segs) and segs[j + 1][2] == GM.REST else b
+                trials.append((a, b, e1, int(GM.GROUP_OF[lb])))
+            if not trials:
+                continue
+            for rn in CC_ROWS:
+                o = {k: [] for k in ("reach", "lost", "wrong", "ev", "rmin", "tg", "first")}
+                for a, b, e1, tg in trials:
+                    det = {}
+                    if rn == CC_ROWS[0]:
+                        cm = apply_rules3(cs[a:e1], GM.CMD_SWITCH, None, GM.CMD_START, None,
+                                          grip if tg == opening else None)
+                        out = hand_trial(cm, R[a:e1], 0, 0, b - a, e1 - a, tg, "smooth", pc["Rref"], det)
+                    else:
+                        out = hand_trial(cmd[a:e1], spd[a:e1], 0, 0, b - a, e1 - a, tg, "chip", None, det)
+                    for k_, v_ in zip(("reach", "lost", "wrong", "ev", "rmin", "tg", "first"),
+                                      out + (tg, det.get("first_ms"))):
+                        o[k_].append(v_)
+                rd = [r_ is not None for r_ in o["reach"]]
+                pr = per[rn]
+                med = lambda v: float(np.median(v)) if len(v) else np.nan
+                pr["reached"].append(100 * np.mean(rd))
+                pr["reach_ms"].append(med([r_ for r_ in o["reach"] if r_ is not None]))
+                pr["first_ms"].append(med([f_ for f_ in o["first"] if f_ is not None]))
+                pr["letgo_ms"].append(med([f_ for f_, tg in zip(o["first"], o["tg"]) if f_ is not None and tg == opening]))
+                pr["lost"].append(100 * np.mean([lo_ for lo_, r_ in zip(o["lost"], rd) if r_]) if any(rd) else np.nan)
+                pr["wrong"].append(100 * np.mean(np.array(o["wrong"]) >= US_MOVE))
+                pr["clean"].append(100 * np.mean([r_ and not lo_ and w_ < US_MOVE for r_, lo_, w_ in
+                                                  zip(rd, o["lost"], o["wrong"])]))
+                pr["rest_ev_min"].append(sum(o["ev"]) / sum(o["rmin"]) if sum(o["rmin"]) else np.nan)
+                on = np.concatenate([spd[a:b][cmd[a:b] == tg] for a, b, e1, tg in trials])
+                if rn == CC_ROWS[1]:
+                    pr["speed"].append(100 * float(np.mean(on)) / 255 if len(on) else np.nan)
+        for rn in CC_ROWS:
+            for k in keys:
+                res[rn][k].append(float(np.nanmean(per[rn][k])) if per[rn][k] else np.nan)
+        z0, z1 = res[CC_ROWS[0]], res[CC_ROWS[1]]
+        print(f"user {u:2d}: 3 grips, clean movements  float {z0['clean'][-1]:5.1f} %   chip {z1['clean'][-1]:5.1f} %   "
+              f"rest moves/min {z0['rest_ev_min'][-1]:5.2f} -> {z1['rest_ev_min'][-1]:5.2f}", flush=True)
+
+    ci = lambda x: float(1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x)))) if len(x) > 1 else 0.0
+    mean = lambda x: float(np.nanmean(x))
+    print(f"\nHAND COMMAND ON THE CHIP (D22), NinaPro DB2, {len(users)} subjects, LOSO, 1 calibration repetition, "
+          f"{PC_GROUPS} grips, product calibration (MCU), confirm-{GM.CONFIRM_M}, switch +0.4 s, start +0.2 s, "
+          f"ramp 0.3 s, full speed at about 1/2 of the median calibration gesture strength. As recorded.")
+    print(f"{'':>31s} {'reached':>8s} {'first move':>10s} {'time':>7s} {'let-go delay':>12s} {'lost':>6s} "
+          f"{'wrong':>6s} {'clean':>13s} {'>=80%':>6s} {'>=90%':>6s} {'<60%':>5s} {'rest moves/min':>15s} "
+          f"{'hold kept 10/30/60 s':>21s} {'mean speed':>10s}")
+    for rn in CC_ROWS:
+        z = res[rn]
+        cl, rt = np.array(z["clean"]), np.array(z["rest_ev_min"])
+        keep = [100 * float(np.nanmean(np.exp(-rt * h / 60))) for h in SW2_HOLD_S]
+        sp = f"{mean(z['speed']):9.0f}%" if rn == CC_ROWS[1] else f"{'-':>10s}"
+        print(f"{rn:>31s} {mean(z['reached']):7.1f}% {mean(z['first_ms']):8.0f}ms {mean(z['reach_ms']):5.0f}ms "
+              f"{mean(z['letgo_ms']):10.0f}ms {mean(z['lost']):5.1f}% {mean(z['wrong']):5.1f}% "
+              f"{mean(cl):6.1f}+/-{ci(cl):4.1f}% {int(np.sum(cl >= 80)):6d} {int(np.sum(cl >= 90)):6d} "
+              f"{int(np.sum(cl < 60)):5d} {mean(rt):8.2f}+/-{ci(rt):4.2f}   " + " / ".join(f"{k_:4.1f}%" for k_ in keep)
+              + " " + sp)
+    tot = sum(picks.values())
+    print("weight shift picked by the MCU: " + ", ".join(f"{k} {100 * v / tot:.0f} %" for k, v in picks.most_common()))
+    print("speed shift (0x7E4): " + ", ".join(f"{k}: {v}" for k, v in sorted(shifts.items())))
+    print("mean speed = average cmd_speed / 255 while the right part is commanded during the movement")
+    out = dict(subjects=len(users), share=share, confirm_M=GM.CONFIRM_M, grips=PC_GROUPS,
+               results={rn: {k: [mean(v_), ci(v_)] for k, v_ in res[rn].items() if rn == CC_ROWS[1] or k != "speed"}
+                        for rn in CC_ROWS},
+               weight_shift=dict(picks), speed_shift={str(k): v for k, v in shifts.items()})
+    Path(out_json).write_text(json.dumps(out, indent=1))
+    print(f"\nsaved {out_json}")
+
+
 # ------------------------------------------------------------------ the simulation case
 def case(D, user, test_rep, share, out_dir, gate="team"):
     f = Fold(D, user)
@@ -2520,6 +2652,8 @@ def main():
     ap.add_argument("--switch-study3", action="store_true",
                     help="third round for 3 grips: the cost of letting go, why movements do not reach, full speed at "
                          "a lower strength, hold protection after 1 s of Rest (saves switch_study3_v3.json)")
+    ap.add_argument("--chip-control", action="store_true",
+                    help="the hand driven by the chip's own command and speed (D22), 3 grips, product calibration")
     ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
@@ -2553,6 +2687,8 @@ def main():
         switch_study2(D, share)
     if a.switch_study3:
         switch_study3(D, share)
+    if a.chip_control:
+        chip_control(D, share)
     if a.test is not None:
         gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
         print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))

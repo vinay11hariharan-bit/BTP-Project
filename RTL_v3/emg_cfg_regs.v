@@ -53,17 +53,22 @@
 //                                  no Rest row (reset value: group 6, row 15)
 //   0x7E2           cfg_gate_en    <= cfg_wdata[0]    strength gate on (reset value 0 = off)
 //   0x7E3           cfg_confirm_m  <= cfg_wdata[3:0]  confirm-M, 1..15; 0 acts as 1 (reset value 4)
-//   0x7E8           decision (read only): {conf_group[2:0], dec_rest, dec_group[2:0], dec_row[3:0]} of the
-//                   last decision (dec_info, from emg_head_decide)
+//   0x7E4           command (v3 Phase 6, DESIGN.md D22) <= cfg_wdata[20:0] = {cfg_spd_step[7:0], cfg_spd_sh[4:0],
+//                   cfg_cmd_switch[3:0], cfg_cmd_start[3:0]}: the hand command after confirm-M (emg_head_decide
+//                   steps 6-8). Reset value: step 255, shift 0, switch 0, start 0 (the command follows
+//                   confirm-M at once, at full speed)
+//   0x7E8           decision (read only): {cmd_speed[7:0], cmd_group[2:0], conf_group[2:0], dec_rest,
+//                   dec_group[2:0], dec_row[3:0]} of the last decision (dec_info, from emg_head_decide;
+//                   bits 21:11 added in v3 Phase 6)
 //   0x7E9           chain position (read only): {is_head, is_tail, id[1:0]} (chain_pos, from emg_chain_link)
-// While cfg_lock = 1 (the core is running) writes to 0x100 - 0x41C and 0x7E0 - 0x7E3 are IGNORED (a
+// While cfg_lock = 1 (the core is running) writes to 0x100 - 0x41C and 0x7E0 - 0x7E4 are IGNORED (a
 // write in the middle of Stage 3 would mix two models in one decision), and reads of the weight and
 // bias memories return 0 (Stage 3 owns their read port). Range check: a write to 0x7E0 that is 0 or
 // above 13 marks K bad (cfg_err, core_en off and refused), like C, B and N below.
 //   any other address: ignored
 // Read (rd_req, rd_data valid one cycle later): 0x000-0x027 (only while core_en = 0: Stage 2 has
 // the memory's read port while the core runs), 0x100-0x307 and 0x400-0x40C (raw: the byte / word as
-// written; only while cfg_lock = 0), 0x410-0x41C, 0x7E0-0x7E3, 0x7E8, 0x7E9, 0x7F0, 0x7F1, 0x7F3,
+// written; only while cfg_lock = 0), 0x410-0x41C, 0x7E0-0x7E4, 0x7E8, 0x7E9, 0x7F0, 0x7F1, 0x7F3,
 // 0x7F5-0x7FC, 0x7C0-0x7D0. Others read 0.
 // Write the constants and 0x7F0, 0x7F3, 0x7F5 - 0x7F9, 0x7FC, 0x7C0 - 0x7D0 only while core_en = 0, before the first
 // frame after reset. The reset values of 0x7F5 - 0x7F7 give the old behaviour (98 x 2, first
@@ -122,13 +127,17 @@ module emg_cfg_regs #(
     output reg  [2:0]         cfg_rest_group,
     output reg                cfg_gate_en,
     output reg  [3:0]         cfg_confirm_m,
+    output reg  [3:0]         cfg_cmd_start,   // 0x7E4 (v3 Phase 6): the hand command (emg_head_decide)
+    output reg  [3:0]         cfg_cmd_switch,
+    output reg  [4:0]         cfg_spd_sh,
+    output reg  [7:0]         cfg_spd_step,
     input  wire               w_re,        // weight memory read port (emg_lda_mac), 1-cycle latency
     input  wire [9:0]         w_addr,
     output wire [7:0]         w_data,
     input  wire               b_re,        // bias memory read port (emg_lda_mac), 1-cycle latency
     input  wire [3:0]         b_addr,
     output wire [31:0]        b_data,
-    input  wire [10:0]        dec_info,    // last decision, read at 0x7E8
+    input  wire [21:0]        dec_info,    // last decision, read at 0x7E8
     input  wire [3:0]         chain_pos    // {is_head, is_tail, id}, read at 0x7E9
 );
     localparam integer NW   = KMAX * 5 * CMAX;         // weights: 13 rows x 40 features = 520
@@ -240,7 +249,8 @@ module emg_cfg_regs #(
                 12'h7E1: rd_reg <= {25'd0, cfg_rest_group, cfg_rest_row};
                 12'h7E2: rd_reg <= {31'd0, cfg_gate_en};
                 12'h7E3: rd_reg <= {28'd0, cfg_confirm_m};
-                12'h7E8: rd_reg <= {21'd0, dec_info};
+                12'h7E4: rd_reg <= {11'd0, cfg_spd_step, cfg_spd_sh, cfg_cmd_switch, cfg_cmd_start};
+                12'h7E8: rd_reg <= {10'd0, dec_info};
                 12'h7E9: rd_reg <= {28'd0, chain_pos};
                 12'h7F0: rd_reg <= {27'd0, cfg_n_ch};
                 12'h7F1: rd_reg <= {31'd0, core_en};
@@ -286,6 +296,10 @@ module emg_cfg_regs #(
             cfg_rest_group <= 3'd6;
             cfg_gate_en    <= 1'b0;
             cfg_confirm_m  <= 4'd4;
+            cfg_cmd_start  <= 4'd0;
+            cfg_cmd_switch <= 4'd0;
+            cfg_spd_sh     <= 5'd0;
+            cfg_spd_step   <= 8'd255;
             cfg_bank_len <= 7'd98;
             cfg_n_banks  <= 3'd2;
             cfg_warmup   <= 6'd1;
@@ -326,6 +340,12 @@ module emg_cfg_regs #(
                 end
                 if (cfg_addr == 12'h7E2) cfg_gate_en   <= cfg_wdata[0];
                 if (cfg_addr == 12'h7E3) cfg_confirm_m <= cfg_wdata[3:0];
+                if (cfg_addr == 12'h7E4) begin
+                    cfg_cmd_start  <= cfg_wdata[3:0];
+                    cfg_cmd_switch <= cfg_wdata[7:4];
+                    cfg_spd_sh     <= cfg_wdata[12:8];
+                    cfg_spd_step   <= cfg_wdata[20:13];
+                end
             end
             if (cfg_addr == 12'h7F9) cfg_dead_low8 <= cfg_wdata[0];
             if (cfg_addr == 12'h7FC) cfg_filt_on   <= cfg_wdata[0];

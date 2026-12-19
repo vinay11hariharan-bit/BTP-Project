@@ -96,6 +96,13 @@ BLOCKS = {
          "rd_was_w    <= rd_w & ~cfg_lock;", "rd_was_w    <= rd_w;"),
         ("reset value of M is 0",
          "cfg_confirm_m  <= 4'd4;", "cfg_confirm_m  <= 4'd0;"),
+        # v3 Phase 6 (D22): the command word 0x7E4
+        ("command word written while the core runs",
+         "                if (cfg_addr == 12'h7E4) begin\n", "            end\n            begin\n                if (cfg_addr == 12'h7E4) begin\n"),
+        ("speed step taken one bit too low",
+         "cfg_spd_step   <= cfg_wdata[20:13];", "cfg_spd_step   <= cfg_wdata[19:12];"),
+        ("reset value of the speed step is 0",
+         "cfg_spd_step   <= 8'd255;", "cfg_spd_step   <= 8'd0;"),
     ]),
     # Phase 3c: the classifier wired into the chip (emg_top), tested on one board (tb/test_emg_top.py:
     # every decision = chain_decide) ...
@@ -112,8 +119,15 @@ BLOCKS = {
         ("chain_stall set on every read-out",
          "else if (mac_done && rdy_o)    chain_stall <= 1'b1;", "else if (mac_done)             chain_stall <= 1'b1;"),
         ("decision register 0x7E8 in the wrong order",
-         "assign dec_info = {conf_group, dec_rest, dec_group, dec_row};",
-         "assign dec_info = {conf_group, dec_group, dec_rest, dec_row};"),
+         "assign dec_info = {cmd_speed, cmd_group, conf_group, dec_rest, dec_group, dec_row};",
+         "assign dec_info = {cmd_speed, cmd_group, conf_group, dec_group, dec_rest, dec_row};"),
+        # v3 Phase 6 (D22): the hand command
+        ("speed missing from 0x7E8",
+         "assign dec_info = {cmd_speed, cmd_group, conf_group, dec_rest, dec_group, dec_row};",
+         "assign dec_info = {8'd0, cmd_group, conf_group, dec_rest, dec_group, dec_row};"),
+        ("command settings: start and switch swapped",
+         ".cfg_cmd_start  (cfg_cmd_start),\n        .cfg_cmd_switch (cfg_cmd_switch),",
+         ".cfg_cmd_start  (cfg_cmd_switch),\n        .cfg_cmd_switch (cfg_cmd_start),"),
     ]),
     # ... and on 2 and 3 chips (tb/test_chip_chain.py: arming, common start, places, chain stall)
     "top_chain": ("emg_top.v", "test_chip_chain.py", [
@@ -171,6 +185,21 @@ BLOCKS = {
          "run_nxt >= m_eff", "run_nxt + 4'd1 >= m_eff"),
         ("invalid read-outs decide and step confirm-M",
          "if (tot_valid && tot_last && in_valid) begin", "if (tot_valid && tot_last) begin"),
+        # v3 Phase 6 (D22): the hand command and its speed
+        ("switch counted from the output (lost while a group waits)",
+         "(active == HOLD) ? cfg_cmd_start", "(cmd_group == HOLD) ? cfg_cmd_start"),
+        ("a command one decision early",
+         "pcnt_nxt > {1'b0, need}", "pcnt_nxt >= {1'b0, need}"),
+        ("ramp not restarted on a change of command",
+         "((cmd_nxt == cmd_group) ? r_up : cfg_spd_step)", "r_up"),
+        ("speed saturates at 511 instead of 255",
+         "(|s_sh[WB-1:8]) ? 8'd255", "(|s_sh[WB-1:9]) ? 8'd255"),
+        ("a waiting group already counts as the moving one",
+         "else if (go) active <= conf_nxt;", "else active <= conf_nxt;"),
+        ("Rest does not stop the hand (a start after Rest counted as a switch)",
+         "if (!is_cmd) active <= HOLD;", "if (!is_cmd) active <= active;"),
+        ("PWM one cycle too long",
+         "assign cmd_pwm = (pwm_cnt < cmd_speed);", "assign cmd_pwm = (pwm_cnt <= cmd_speed) && (cmd_speed != 8'd0);"),
     ]),
 }
 

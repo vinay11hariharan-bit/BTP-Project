@@ -99,8 +99,9 @@ module tb_backend #(
         .clk(clk), .rst_n(rst_n),
         .cfg_sh(cfg_sh), .cfg_group(cfg_group), .cfg_rest_row(cfg_rest_row), .cfg_rest_group(cfg_rest_group),
         .cfg_gate_en(cfg_gate_en), .cfg_t_rest(cfg_t_rest), .cfg_confirm_m(cfg_confirm_m),
+        .cfg_cmd_start(4'd0), .cfg_cmd_switch(4'd0), .cfg_spd_sh(5'd0), .cfg_spd_step(8'd255),   // v3 Phase 6
         .tot_valid(tv[0]), .tot_idx(ti[0]), .tot_val(tval[0]), .tot_last(tl[0]), .in_valid(in_valid),
         .dec_valid(dec_valid), .dec_row(dec_row), .dec_group(dec_group), .dec_rest(dec_rest),
-        .conf_group(conf_group));
+        .conf_group(conf_group), .cmd_group(), .cmd_speed(), .cmd_pwm());
 endmodule
 `default_nettype wire

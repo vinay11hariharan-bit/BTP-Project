@@ -5,6 +5,10 @@ v3, Phase 3c (7 Dec 2026): the classifier is on the chip. The chip test also loa
 (golden_model.board_writes) and checks EVERY decision on the pins (dec_valid, dec_rest, conf_group)
 against golden_model.chain_decide / processor_predict on the golden features, confirm-M against
 ConfirmState, and 0x7E8 / 0x7E9. The board is alone: head and tail (prs_* = 0, all_rdy_i = rdy_o).
+v3, Phase 6 (19 Dec 2026, DESIGN.md D22): the hand command (pin cmd_group, cmd_speed, 0x7E8 bits 21:11) is
+checked on every decision against golden_model.CommandState, with start 0, switch 1 and a speed shift that
+puts the strength sums in the middle of the speed range (so commands, holds and speeds below 255 all occur
+in a few decisions); 0x7E4 is read back.
 The link test follows D9: no read-out is skipped any more; a frame that changes while it is read
 gets an inverted checksum. B = 1 is refused (a decision needs ~1030 cycles). EMG_VALID (default 3)
 sets the number of read-outs after the warm-up.
@@ -197,7 +201,8 @@ async def load_config(mcu, C, mu, k, shift=SHIFT, setup=ADC_SETUP, verify=True, 
         for a, v in (model or []):
             if a >= GM.ADDR_ROW:                             # registers (not the weight / bias memories)
                 got = await mcu.read(a)
-                want = v & {GM.ADDR_K: 0xF, GM.ADDR_M: 0xF, GM.ADDR_GATE: 1, GM.ADDR_T_REST: 0xFFFFFFFF}.get(a, 0x7F)
+                want = v & {GM.ADDR_K: 0xF, GM.ADDR_M: 0xF, GM.ADDR_GATE: 1, GM.ADDR_T_REST: 0xFFFFFFFF,
+                            GM.ADDR_CMD: 0x1FFFFF}.get(a, 0x7F)
                 assert got == want, f"READ-BACK: classifier setting {a:#x} reads {got:#x}, wrote {v:#x}"
     if start:
         await mcu.write(0x7F1, 1)
@@ -295,7 +300,8 @@ async def dec_monitor(dut, decs):
         await ReadOnly()
         if str(dut.dec_valid.value) == "1":
             decs.append((int(dut.u_head.dec_row.value), int(dut.u_head.dec_group.value),
-                         int(dut.dec_rest.value), int(dut.conf_group.value)))
+                         int(dut.dec_rest.value), int(dut.conf_group.value),
+                         int(dut.cmd_group.value), int(dut.u_head.cmd_speed.value)))
 
 
 async def reset(dut):
@@ -361,13 +367,17 @@ async def run_chip(dut, C, seed):
     # v3: the classifier. Golden decisions from the golden features (chain_decide, one board) and
     # processor_predict (the ML team's model); confirm-M from ConfirmState.
     mq, be = train_model(np.random.default_rng(seed + 7), C)
-    model = GM.board_writes(be, (C,), 0, t_rest, m=CONFIRM_M_TEST)
+    spd_sh = max(0, int(np.ceil(np.log2(max(max(sums), 1) / 200.0))))      # strength sums -> speeds up to ~200
+    cmd_set = dict(start=0, switch=1, spd_sh=spd_sh, spd_step=100)
+    model = GM.board_writes(be, (C,), 0, t_rest, m=CONFIRM_M_TEST, cmd=GM.cmd_word(**cmd_set))
     cs = GM.ConfirmState(CONFIRM_M_TEST)
-    want_dec, Qv, Rv = [], [], []
+    cm = GM.CommandState(**cmd_set)
+    want_dec, want_cmd, Qv, Rv = [], [], [], []
     for g in golden:
         if g["valid"]:
             lab, grp, rst = GM.chain_decide(np.asarray(g["q"], np.int64), be, (C,), [g["rest_sum"]], t_rest)
             want_dec.append((lab, grp, int(rst), cs.step(grp)))
+            want_cmd.append(cm.step(want_dec[-1][3], g["rest_sum"]))
             Qv.append(np.asarray(g["q"], np.int64))
             Rv.append(g["rest_sum"])
     pp = GM.processor_predict(mq, np.array(Qv), np.array(Rv) < t_rest)
@@ -429,14 +439,17 @@ async def run_chip(dut, C, seed):
     assert st & 0x7A == want_st, f"{tag}: status {st:#04x} after the run, expected {want_st:#04x} (valid, channel fault of the last read-out)"
 
     # v3: every decision = golden (label, group, rest, confirmed group); none in the warm-up
-    got_dec = [(GM.REST if r else int(be["cls"][row]), grp, r, cg) for row, grp, r, cg in decs]
+    got_dec = [(GM.REST if r else int(be["cls"][row]), grp, r, cg) for row, grp, r, cg, _, _ in decs]
+    got_cmd = [(cmd, spd) for *_, cmd, spd in decs]
     assert len(got_dec) == len(want_dec), (f"{tag}: {len(got_dec)} decisions on the pins, expected {len(want_dec)} "
                                            f"(one per read-out after the warm-up)")
     for i, (gd, wd) in enumerate(zip(got_dec, want_dec)):
         assert gd == wd, (f"{tag} decision {i}: chip (label, group, rest, confirmed) = {gd}, golden {wd} "
                           f"(chain_decide / processor_predict, ConfirmState M={CONFIRM_M_TEST})")
-    row, grp, r, cg = decs[-1]
-    want_info = (cg << 8) | (r << 7) | (grp << 4) | row
+    assert got_cmd == want_cmd, (f"{tag}: hand COMMAND (cmd_group, cmd_speed) per decision {got_cmd}, golden "
+                                 f"CommandState {want_cmd} (settings {cmd_set})")
+    row, grp, r, cg, cmd, spd = decs[-1]
+    want_info = (spd << 14) | (cmd << 11) | (cg << 8) | (r << 7) | (grp << 4) | row
     assert await mcu.read(GM.ADDR_DECISION) == want_info, f"{tag}: 0x7E8 does not hold the last decision"
     assert await mcu.read(GM.ADDR_CHAIN_POS) == 0b1100, f"{tag}: 0x7E9 (chain position) is not head + tail, id 0"
     assert not oe_bad, f"{tag}: mcu_miso_oe was {oe_bad[0]} while CS was the other way"
@@ -453,6 +466,8 @@ async def run_chip(dut, C, seed):
                   f"(labels {labels}, Rest by the strength gate {sum(d[2] for d in got_dec)}), confirm-{CONFIRM_M_TEST} "
                   f"= ConfirmState {[d[3] for d in got_dec]}; no decision in the warm-up; 0x7E8 = last decision; "
                   f"0x7E9 = head + tail; MISO driven only while CS is low; {len(model)} classifier settings over SPI")
+    dut._log.info(f"{tag}: HAND COMMAND: (cmd_group, cmd_speed) = CommandState on every decision {got_cmd} "
+                  f"(settings {cmd_set})")
     if FILTER:
         x8 = np.array(gold_x8[:n])
         dut._log.info(f"{tag}: the filter's output matches the golden model for all {n} samples x {C} channels "

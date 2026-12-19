@@ -79,6 +79,7 @@ if {$CLOCK_MHZ == 1} {
 } else {
     set SAIF [file normalize ../power/emg_top_fors_s1_2s_memcg_${CLOCK_MHZ}MHz.saif]   ;# from ../power/scale_saif.py
 }
+if {[info exists env(SAIF)]} { set SAIF [file normalize $env(SAIF)] }   ;# D22: the _cmd activity files
 if {![file exists $NETLIST]} { error "no netlist $NETLIST: run Genus with CLOCK_MHZ=$CLOCK_MHZ first" }
 if {![file exists $SAIF]}    { error "no activity file $SAIF: make it with ../power/scale_saif.py" }
 puts "RUN $RUN   clock $CLOCK_MHZ MHz   SAIF $SAIF"
