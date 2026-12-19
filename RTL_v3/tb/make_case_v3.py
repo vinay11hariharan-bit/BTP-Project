@@ -86,6 +86,11 @@ Commands (in Colab, after copying golden_model.py and this file next to each oth
         (19 Dec 2026) part 1: the INT8 weight loss - a common row shift picked by the MCU, float bias vs float
         weights, 10/12/16-bit weights; part 2: the headroom of better features in float (log of the window
         sums, log moments of x, dx, ddx). Same gate, confirm-4 and rotations. Saves quant_feat_v3.json.
+  python3 make_case_v3.py --data /content/db2 --user-sim
+        (19 Dec 2026) what the user would feel: a simple hand model (limited speed) driven by the confirmed
+        output; each user's 6, 4, 3 or 2 grips; Rest relaxes / holds / holds with strength-following speed;
+        movements reached, time, lost after reaching, wrong motion, clean, hand moves per minute of rest;
+        chip today, MCU-only fixes, and the future features. Saves user_sim_v3.json.
   --cache DIR keeps every subject's window sums (default ./v3cache) so the filter runs only once.
 """
 import argparse
@@ -1679,6 +1684,232 @@ def quant_feat_study(D, share, out_json="quant_feat_v3.json"):
     print(f"\nsaved {out_json}")
 
 
+# ------------------------------------------------------------------ what the user would feel (19 Dec 2026)
+# Window accuracy counts every 50 ms decision as if it moved the hand. A prosthesis does not work like that: the
+# hand moves at a limited speed, so a short wrong decision moves it a little, and what Rest does matters. This run
+# drives a simple hand model with the chip's confirmed output and counts what a user would notice, for every test
+# movement of every user (1 calibration repetition, all rotations, test repetitions).
+# The hand (positions from 0 to 1 of the full range):
+#   hand closure c: G1 grip closes (c up), G2 opening opens (c down); wrist deviation d (-1..1): G3 radial (d up),
+#   G5 ulnar (d down); G4 thumb-little and G6 flexion: one position each (up). Full range in 1 s at full speed.
+# Controllers (all on the MCU, the chip unchanged):
+#   relax : Rest lets every position fall back to 0 at full speed (hand opens when the user relaxes); fixed speed
+#   hold  : Rest holds every position where it is; fixed speed
+#   smooth: Rest holds; speed follows the user's strength (full speed at half the user's median calibration
+#           gesture strength) and builds up over 0.3 s each time the command changes, so a brief wrong command
+#           moves the hand little
+# Grips per user: all 6 groups, or 4, 3 or 2: G1 grip and G2 opening always (closing and opening the hand), plus
+# the user's best other groups by their own calibration windows (what the MCU can see); the model is then made
+# with only those groups + Rest. Movements of groups the user does not use are left out.
+# Classifiers: chip today; MCU only (the row shift picked by the MCU + T_REST x 1.5); a future chip with the
+# log + moments features of --quant-feat (float, share 0.9, T_REST x 1.5) to see what a feature change would bring.
+# Per movement (from its start to the end of the rest after it, the hand starting from neutral, or closed for an
+# opening movement; G2 opening includes Wrist Extension, which here counts as opening the hand):
+#   reached       the right position got to 80 % of its range before the movement ended; time to reach
+#   lost          after reaching, it fell back by 20 % of the range from its furthest point before the movement
+#                 ended (an object dropped)
+#   wrong motion  another position moved (or the right one the wrong way) by 10 % of the range during the movement
+#   clean         reached, not lost, no wrong motion
+#   rest moves    during the rest after the movement (after the 0.5 s release), each run of gesture commands that
+#                 moves the hand by 10 % of its range or more; counted per minute of rest
+US_GRIPS = (6, 4, 3, 2)
+US_CTRL = ("relax", "hold", "smooth")
+US_CLF = ("chip today", "MCU fix + gate x1.5", "future features + gate x1.5")
+US_V0 = 1.0 / 20                                                   # full range in 20 read-outs = 1 s
+US_RAMP = 6                                                        # read-outs to full speed (0.3 s)
+US_MOVE = 0.10
+US_GOAL, US_LOST = 0.80, 0.20
+_G = {name: i for i, (name, _) in enumerate(GM.GROUPS)}
+US_ACT = {_G["G1 grip"]: (0, +1), _G["G2 opening"]: (0, -1), _G["G3 radial"]: (1, +1), _G["G5 ulnar"]: (1, -1),
+          _G["G4 thumb-little"]: (2, +1), _G["G6 flexion"]: (3, +1)}
+US_LO = np.array([0.0, -1.0, 0.0, 0.0])
+
+
+def hand_trial(cs, R, s0, a, b, e1, target, ctrl, Rref):
+    """Simulate one movement; returns (reach_ms or None, lost, wrong_travel, rest_events, rest_minutes)."""
+    x = np.zeros(4)
+    ai, sg = US_ACT[target]
+    if sg < 0 and ai == 0:
+        x[0] = 1.0                                                 # an opening movement starts from a closed hand
+    goal = (lambda v: v >= US_GOAL) if sg > 0 else ((lambda v: v <= 1 - US_GOAL) if ai == 0 else (lambda v: v <= -US_GOAL))
+    peak = None                                                    # furthest position along the movement after reaching
+    cap, prev = 0.0, None
+    reach, lost, wrong = None, False, 0.0
+    ev, ep = 0, 0.0
+    for i in range(s0, e1):
+        g = int(cs[i])
+        cmd = None if g in (GM.REST_GROUP, GM.GROUP_NONE) or g not in US_ACT else g
+        travel = 0.0
+        if cmd is None:
+            if ctrl == "relax":
+                x = np.where(x > 0, np.maximum(x - US_V0, 0), np.minimum(x + US_V0, 0))
+            cap = 0.0
+        else:
+            if ctrl == "smooth":
+                cap = min(US_V0, cap + US_V0 / US_RAMP) if cmd == prev else US_V0 / US_RAMP
+                v = min(cap, US_V0 * min(1.0, R[i] / max(0.5 * Rref, 1)))
+            else:
+                v = US_V0
+            j, s_ = US_ACT[cmd]
+            hi = 1.0
+            new = float(np.clip(x[j] + s_ * v, US_LO[j], hi))
+            travel = abs(new - x[j])
+            x[j] = new
+        prev = cmd
+        if a <= i < b:
+            if cmd is not None and cmd != target:
+                wrong += travel
+            if reach is None:
+                if goal(x[ai]):
+                    reach, peak = (i - a) * B, sg * x[ai]
+            else:
+                peak = max(peak, sg * x[ai])
+                lost |= peak - sg * x[ai] >= US_LOST - 1e-9
+        elif i >= b + RELEASE:
+            if cmd is not None:
+                ep += travel
+            else:
+                ev += ep >= US_MOVE
+                ep = 0.0
+    ev += ep >= US_MOVE
+    rest_min = max(0, e1 - (b + RELEASE)) * B / 60000
+    return reach, lost, wrong, ev, rest_min
+
+
+def restrict(st, keep):
+    """Class summaries with only the classes in keep (the others emptied)."""
+    n, s, q = (a.copy() for a in st)
+    drop = np.setdiff1d(np.arange(len(n)), keep)
+    n[drop], s[drop], q[drop] = 0, 0, 0
+    return n, s, q
+
+
+def user_sim(D, share, out_json="user_sim_v3.json"):
+    users = sorted(D.files)
+    M = GM.CONFIRM_M
+    fs_future, share_future = "chip5 log + moments", 0.9
+    others = [_G[k] for k in ("G3 radial", "G4 thumb-little", "G5 ulnar", "G6 flexion")]
+    combos = [(cl, gp, ct) for cl in US_CLF for gp in US_GRIPS for ct in US_CTRL]
+    keys = ("reached", "reach_ms", "lost", "wrong", "clean", "rest_ev_min")
+    res = {c: {k: [] for k in keys} for c in combos}
+    for u in users:
+        f = Fold(D, u)
+        F, R, wl, wr = f.W[u]
+        ends = (np.arange(F.shape[0]) + 1) * B - 1
+        segs = segments(D.lab[u][ends], D.rep[u][ends])
+        # future features: general summaries (all classes) and scale, as --quant-feat
+        parts = []
+        for s in f.tr:
+            Ws_ = D.win(s, f.shift)
+            msk = Ws_[2] >= 0
+            Z, ys = feature_windows(D, s, f.shift)[fs_future][msk].astype(float), Ws_[2][msk]
+            parts.append((Z - np.mean([Z[ys == c].mean(0) for c in np.unique(ys)], 0), ys))
+        scale = np.sqrt(np.mean([np.mean(z * z, 0) for z, _ in parts], 0)) + 1e-12
+        genF = None
+        for z, ys in parts:
+            s2 = GM.class_stats(z / scale, ys)
+            genF = s2 if genF is None else tuple(a_ + b_ for a_, b_ in zip(genF, s2))
+        Xu = feature_windows(D, u, f.shift)[fs_future].astype(float)
+        per = {c: {k: [] for k in keys} for c in combos}
+        n = len(f.reps)
+        for i in range(n):
+            t, cal = f.reps[i], [f.reps[(i + 2) % n]]
+            m = f.calibrated(cal, share, "team")
+            Fc, Rc, yc = labelled(F, R, wl, wr, cal)
+            q = GM.requant(F, m["mu"], m["k"]).astype(np.int64)
+            qc = GM.requant(Fc, m["mu"], m["k"]).astype(np.int64)
+            ust = GM.class_stats(qc, yc)
+            msk_c = (wl >= 0) & np.isin(wr, cal)
+            Zc = Xu[msk_c]
+            cu = np.mean([Zc[yc == c].mean(0) for c in np.unique(yc)], 0)
+            ustF = GM.class_stats((Zc - cu) / scale, yc)
+            ZF = (Xu - cu) / scale
+            Rref = float(np.median(m["Rg"])) if len(m["Rg"]) else 1.0
+            # the user's own groups, best first, from the full model on the calibration windows (gate on)
+            dc = GM.GROUP_OF[np.where(Rc < m["t_rest"], GM.REST, GM.processor_predict(m["mq"], qc, None))]
+            yg = GM.GROUP_OF[yc]
+            rec = {g: np.mean(dc[yg == g] == g) if np.any(yg == g) else 0 for g in others}
+            order = sorted(others, key=lambda g: -rec[g])
+            for gp in US_GRIPS:
+                groups = [_G["G1 grip"], _G["G2 opening"]] + (order if gp == 6 else order[:gp - 2])
+                keep = np.flatnonzero(np.isin(GM.GROUP_OF, groups + [GM.REST_GROUP]))
+                stats = GM.blend(restrict(f.gen, keep), restrict(ust, keep), share)
+                model = GM.lda(*stats)
+                preds = {}
+                mq0 = GM.quantize_rows(model, 1.0)
+                preds["chip today"] = (GM.processor_predict(mq0, q, None), m["t_rest"])
+                if gp == 6:
+                    assert np.array_equal(preds["chip today"][0], GM.processor_predict(m["mq"], q, None))
+                pfc = GM.predict_float(model, qc.astype(float))
+                best, bestv = None, -1.0
+                for sname in QW_SHIFTS:
+                    mq, ok = quant_rows_bits(model, 8, sname)
+                    agr = np.mean(GM.processor_predict(mq, qc, None) == pfc) if ok else -1
+                    if agr > bestv:
+                        best, bestv = mq, agr
+                T15 = int(np.ceil(1.5 * m["t_rest"]))
+                preds["MCU fix + gate x1.5"] = (GM.processor_predict(best, q, None), T15)
+                mF = GM.lda(*GM.blend(restrict(genF, keep), restrict(ustF, keep), share_future))
+                preds["future features + gate x1.5"] = (GM.predict_float(mF, ZF), T15)
+                for cl, (p, T) in preds.items():
+                    cs = confirm_fast(GM.GROUP_OF[np.where(R < T, GM.REST, p)], M)
+                    out = {ct: {k: [] for k in ("reach", "lost", "wrong", "ev", "rmin")} for ct in US_CTRL}
+                    for j, (a, b, lb, rp) in enumerate(segs):
+                        if rp != t or lb < 0 or lb == GM.REST or GM.GROUP_OF[lb] not in groups:
+                            continue
+                        s0 = a                             # the hand starts at the movement start (neutral, or closed for opening)
+                        e1 = segs[j + 1][1] if j + 1 < len(segs) and segs[j + 1][2] == GM.REST else b
+                        for ct in US_CTRL:
+                            r_, lo_, w_, ev_, rm_ = hand_trial(cs, R, s0, a, b, e1, int(GM.GROUP_OF[lb]), ct, Rref)
+                            o = out[ct]
+                            o["reach"].append(r_); o["lost"].append(lo_); o["wrong"].append(w_)
+                            o["ev"].append(ev_); o["rmin"].append(rm_)
+                    for ct in US_CTRL:
+                        o = out[ct]
+                        if not o["reach"]:
+                            continue
+                        rd = [r_ is not None for r_ in o["reach"]]
+                        pr = per[(cl, gp, ct)]
+                        pr["reached"].append(100 * np.mean(rd))
+                        pr["reach_ms"].append(np.median([r_ for r_ in o["reach"] if r_ is not None]) if any(rd) else np.nan)
+                        pr["lost"].append(100 * np.mean([lo_ for lo_, r_ in zip(o["lost"], rd) if r_]) if any(rd) else np.nan)
+                        pr["wrong"].append(100 * np.mean(np.array(o["wrong"]) >= US_MOVE))
+                        pr["clean"].append(100 * np.mean([r_ and not lo_ and w_ < US_MOVE for r_, lo_, w_ in
+                                                          zip(rd, o["lost"], o["wrong"])]))
+                        pr["rest_ev_min"].append(sum(o["ev"]) / sum(o["rmin"]) if sum(o["rmin"]) else np.nan)
+        for c in combos:
+            for k in keys:
+                res[c][k].append(float(np.nanmean(per[c][k])) if per[c][k] else np.nan)
+        z0, z1 = res[("chip today", 6, "relax")], res[("MCU fix + gate x1.5", 3, "smooth")]
+        print(f"user {u:2d}: clean movements  today/6 grips/relax {z0['clean'][-1]:5.1f} %   "
+              f"MCU fix/3 grips/smooth {z1['clean'][-1]:5.1f} %   rest moves/min {z0['rest_ev_min'][-1]:5.2f} -> "
+              f"{z1['rest_ev_min'][-1]:5.2f}", flush=True)
+
+    ci = lambda x: float(1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x)))) if len(x) > 1 else 0.0
+    mean = lambda x: float(np.nanmean(x))
+    print(f"\nWHAT THE USER WOULD FEEL, NinaPro DB2, {len(users)} subjects, LOSO, 1 calibration repetition, confirm-{M}, "
+          f"every test movement (all rotations). Mean over users (+/- 95 % range of the mean).")
+    print("  reached = the right position got to 80 % before the movement ended; time = median time to get there")
+    print("  lost = after reaching, fell back by 20 % from its furthest point before the end (an object dropped), % of reached movements")
+    print("  wrong motion = another position moved 10 % during the movement; clean = reached, not lost, no wrong motion")
+    print("  rest moves = hand moved 10 % or more by itself during rest (after the 0.5 s release), per minute of rest")
+    for cl in US_CLF:
+        print(f"\n{cl}")
+        print(f"{'grips':>5s} {'control':>7s} {'reached':>8s} {'time':>7s} {'lost':>6s} {'wrong motion':>12s} "
+              f"{'clean':>13s} {'rest moves/min':>15s}")
+        for gp in US_GRIPS:
+            for ct in US_CTRL:
+                z = res[(cl, gp, ct)]
+                print(f"{gp:5d} {ct:>7s} {mean(z['reached']):7.1f}% {mean(z['reach_ms']):5.0f}ms {mean(z['lost']):5.1f}% "
+                      f"{mean(z['wrong']):11.1f}% {mean(z['clean']):6.1f}+/-{ci(z['clean']):4.1f}% "
+                      f"{mean(z['rest_ev_min']):8.2f}+/-{ci(z['rest_ev_min']):4.2f}")
+    out = dict(subjects=len(users), share=share, confirm_M=M, speed_full_range_s=1 / (US_V0 * 1000 / B),
+               results={f"{cl} | {gp} grips | {ct}": {k: [mean(v_), ci(v_)] for k, v_ in res[(cl, gp, ct)].items()}
+                        for cl, gp, ct in combos})
+    Path(out_json).write_text(json.dumps(out, indent=1))
+    print(f"\nsaved {out_json}")
+
+
 # ------------------------------------------------------------------ the simulation case
 def case(D, user, test_rep, share, out_dir, gate="team"):
     f = Fold(D, user)
@@ -1746,6 +1977,9 @@ def main():
     ap.add_argument("--quant-feat", action="store_true",
                     help="recovering the INT8 weight loss on the MCU, wider weights, and the headroom of better "
                          "features (saves quant_feat_v3.json)")
+    ap.add_argument("--user-sim", action="store_true",
+                    help="what the user would feel: a hand model driven by the confirmed output, 6/4/3/2 grips, "
+                         "relax / hold / smooth control (saves user_sim_v3.json)")
     ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
@@ -1771,6 +2005,8 @@ def main():
         clf_study(D, share)
     if a.quant_feat:
         quant_feat_study(D, share)
+    if a.user_sim:
+        user_sim(D, share)
     if a.test is not None:
         gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
         print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))
