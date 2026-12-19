@@ -77,6 +77,11 @@ Commands (in Colab, after copying golden_model.py and this file next to each oth
         the LDA's Rest row), every two-level strength gate (idea 3) and low-confidence rejection (idea 4), chosen
         on the validation repetitions by balanced held accuracy and reported on the test repetitions, then where
         the errors are now. Saves rest_fix_v3.json.
+  python3 make_case_v3.py --data /content/db2 --clf-study
+        (19 Dec 2026) what limits the classifier, same features, gate and confirm-4: the chip LDA, the same LDA
+        with float weights and with float features, a two-stage rest/moving + gesture decision, stronger
+        adaptation of means and covariance (MCU only), and a small neural network the MCU could run; chosen
+        per family on validation, reported on test. Saves clf_study_v3.json.
   --cache DIR keeps every subject's window sums (default ./v3cache) so the filter runs only once.
 """
 import argparse
@@ -1166,6 +1171,269 @@ def rest_fix(D, share, out_json="rest_fix_v3.json"):
     print(f"\nsaved {out_json}")
 
 
+# ------------------------------------------------------------------ what limits the classifier (19 Dec 2026)
+# --rest-fix showed that rules after the classifier only move errors between false activation and dropout. This
+# study asks where the window decisions themselves can improve. Same features (the chip's 60 window sums), same
+# 1 calibration repetition, same rotations, same team T_REST gate and confirm-4; only the classifier changes:
+#   A  chip LDA (today): method C, INT8 weights, integer scores
+#   B1 the same LDA with float weights on the chip's INT8 features    -> what the INT8 weights cost
+#   B2 the same LDA in float on float features (no INT8 rounding/clip) -> what the INT8 features cost
+#   C  two stages: a binary 'rest or moving' LDA row first (moving when its score > theta), then the best of the
+#      10 gesture rows; theta in steps of the calibration windows' spread, chosen on validation
+#   D  stronger adaptation (MCU only, the chip unchanged): class means = (1 - tau) general + tau user, covariance =
+#      (1 - lam) general + lam user, each set separately (after Vidovic et al., IEEE TNSRE 2016, who adapt the
+#      LDA's means and covariance towards a short calibration set); tau, lam chosen on validation
+#   E  small neural network that the MCU could run on the chip's raw-frame features: 60 -> H (ReLU) -> 11, trained
+#      on the other 39 subjects (re-centred INT8 features, every 3rd window, classes weighted equally), then
+#      fine-tuned on the user's calibration repetition (with replay of general windows); H and the fine-tuning
+#      length chosen on validation
+# Choice rule (fixed in advance, as --rest-fix): balanced held accuracy on the VALIDATION repetitions; reported on
+# the test repetitions.
+CLF_TAU = (0.6, 0.8, 0.9, 1.0)
+CLF_LAM = (0.0, 0.2, 0.5, 0.8)
+CLF_THETA = (-1.0, -0.5, 0.0, 0.5, 1.0)
+MLP_H = (32, 64)
+MLP_FT = (0, 10, 30, 60)                  # fine-tuning epochs on the user's calibration repetition
+MLP_PRE_EPOCHS = 6
+
+
+def stats_ms(st):
+    """Class means (classes present) and pooled within-class covariance from class summaries (n, s, q)."""
+    n, s, q = st
+    cls = np.flatnonzero(n > 0)
+    mu = s[cls] / n[cls, None]
+    sig = sum(q[c] - np.outer(s[c], s[c]) / n[c] for c in cls) / n[cls].sum()
+    return cls, mu, sig
+
+
+def lda_ms(cls, mu, sig):
+    """LDA from means and covariance (as golden_model.lda: equal priors, tiny ridge)."""
+    D = sig.shape[0]
+    sig = sig + np.eye(D) * 1e-6 * np.trace(sig) / D
+    W = np.linalg.solve(sig, mu.T).T
+    return W, -0.5 * np.einsum("kd,kd->k", mu, W), cls
+
+
+class TinyMLP:
+    """60 -> H (ReLU) -> K, softmax cross-entropy with class weights, Adam. numpy only."""
+
+    def __init__(self, D, H, K, seed):
+        r = np.random.default_rng(seed)
+        self.P = [r.normal(0, np.sqrt(2 / D), (D, H)), np.zeros(H), r.normal(0, np.sqrt(1 / H), (H, K)), np.zeros(K)]
+        self.m = [np.zeros_like(p) for p in self.P]
+        self.v = [np.zeros_like(p) for p in self.P]
+        self.t = 0
+        self.rng = r
+
+    def copy(self):
+        c = TinyMLP.__new__(TinyMLP)
+        c.P = [p.copy() for p in self.P]
+        c.m = [np.zeros_like(p) for p in self.P]
+        c.v = [np.zeros_like(p) for p in self.P]
+        c.t, c.rng = 0, np.random.default_rng(1)
+        return c
+
+    def logits(self, X):
+        h = np.maximum(X @ self.P[0] + self.P[1], 0)
+        return h @ self.P[2] + self.P[3]
+
+    def epoch(self, X, y, w, lr=1e-3, batch=512):
+        idx = self.rng.permutation(len(X))
+        for a in range(0, len(X), batch):
+            j = idx[a:a + batch]
+            x, t = X[j], y[j]
+            z1 = x @ self.P[0] + self.P[1]
+            h = np.maximum(z1, 0)
+            z = h @ self.P[2] + self.P[3]
+            z -= z.max(1, keepdims=True)
+            p = np.exp(z)
+            p /= p.sum(1, keepdims=True)
+            ww = w[t] / w[t].sum()
+            g = p.copy()
+            g[np.arange(len(t)), t] -= 1
+            g *= ww[:, None]
+            gW2, gb2 = h.T @ g, g.sum(0)
+            gh = (g @ self.P[2].T) * (z1 > 0)
+            gW1, gb1 = x.T @ gh, gh.sum(0)
+            self.t += 1
+            for i, gr in enumerate((gW1, gb1, gW2, gb2)):
+                self.m[i] = 0.9 * self.m[i] + 0.1 * gr
+                self.v[i] = 0.999 * self.v[i] + 0.001 * gr * gr
+                mh = self.m[i] / (1 - 0.9 ** self.t)
+                vh = self.v[i] / (1 - 0.999 ** self.t)
+                self.P[i] -= lr * mh / (np.sqrt(vh) + 1e-8)
+
+
+def class_weights(y, K):
+    c = np.bincount(y, minlength=K).astype(float)
+    return np.where(c > 0, c.sum() / np.maximum(c, 1) / K, 0.0)
+
+
+def clf_study(D, share, out_json="clf_study_v3.json"):
+    users = sorted(D.files)
+    M = GM.CONFIRM_M
+    K = len(USED)
+    lab2i = np.full(GM.K_ALL, -1)
+    lab2i[USED] = np.arange(K)
+    USED_A = np.array(USED)
+    configs = (["A chip LDA (today)", "B1 float LDA, INT8 features", "B2 float LDA, float features"]
+               + [f"C two-stage theta {th:+g}" for th in CLF_THETA]
+               + [f"D adapt tau {t:g} lam {l:g}" for t in CLF_TAU for l in CLF_LAM]
+               + [f"E MLP H{h} fine-tune {e}" for h in MLP_H for e in MLP_FT])
+    fam = lambda c: c.split()[0]
+    res = {c: {"val": [], **{k: [] for k in REST_KEYS + ("win11", "wingrp", "winbal")}} for c in configs}
+    EMc = {c: {k: np.zeros(len(EDGE_ROWS), np.int64) for k in EDGE_KEYS} for c in configs}
+
+    for u in users:
+        f = Fold(D, u)
+        F, R, wl, wr = f.W[u]
+        ends = (np.arange(F.shape[0]) + 1) * B - 1
+        segs = segments(D.lab[u][ends], D.rep[u][ends])
+        sc = 2.0 ** f.k                                            # float features: (F - mu') / 2^k
+        # training subjects: re-centred INT8 features (MLP) and float general summaries (B2)
+        Xg, yg, gen_f = [], [], None
+        for s in f.tr:
+            Fs, _, ys = labelled(*f.W[s])
+            cs = centre(Fs, ys)
+            Xg.append(GM.requant(Fs, cs, f.k)[::3] / 64.0)
+            yg.append(lab2i[ys[::3]])
+            st = GM.class_stats((Fs - cs) / sc, ys)
+            gen_f = st if gen_f is None else tuple(a + b for a, b in zip(gen_f, st))
+        Xg, yg = np.vstack(Xg), np.concatenate(yg)
+        wg = class_weights(yg, K)
+        pre = {}
+        for h in MLP_H:
+            net = TinyMLP(F.shape[1], h, K, seed=u * 100 + h)
+            for _ in range(MLP_PRE_EPOCHS):
+                net.epoch(Xg, yg, wg)
+            pre[h] = net
+        g_cls, g_mu, g_sig = stats_ms(f.gen)
+        per = {c: {k: [] for k in res[c]} for c in configs}
+        n = len(f.reps)
+        for i in range(n):
+            t, v, cal = f.reps[i], f.reps[(i + 1) % n], [f.reps[(i + 2) % n]]
+            m = f.calibrated(cal, share, "team")
+            T = m["t_rest"]
+            Fc, Rc, yc = labelled(F, R, wl, wr, cal)
+            q = GM.requant(F, m["mu"], m["k"])
+            qc = GM.requant(Fc, m["mu"], m["k"])
+            z = (F - m["mu"]) / sc
+            ust = GM.class_stats(qc, yc)
+            stats = GM.blend(f.gen, ust, share)
+            model = GM.lda(*stats)
+            P = {}
+            P["A chip LDA (today)"] = GM.processor_predict(m["mq"], q, None)
+            P["B1 float LDA, INT8 features"] = GM.predict_float(model, q.astype(float))
+            P["B2 float LDA, float features"] = GM.predict_float(
+                GM.lda(*GM.blend(gen_f, GM.class_stats((Fc - m["mu"]) / sc, yc), share)), z)
+            # C: binary rest / moving row, then the best gesture row of the chip's model
+            nb_, sb_, qb_ = stats
+            mv = np.array([c for c in np.flatnonzero(nb_ > 0) if c != GM.REST])
+            st2 = (np.array([nb_[GM.REST], nb_[mv].sum()]), np.vstack([sb_[GM.REST], sb_[mv].sum(0)]),
+                   np.stack([qb_[GM.REST], qb_[mv].sum(0)]))
+            mq2 = GM.quantize_rows(GM.lda(*st2), 1.0)
+            S2 = lda_scores(mq2, q)
+            dmv = S2[:, 1] - S2[:, 0]
+            S2c = lda_scores(mq2, qc)
+            spread = float(np.std(S2c[:, 1] - S2c[:, 0])) or 1.0
+            pg, _ = top2(lda_scores(m["mq"], q), m["mq"][3], True)
+            for th in CLF_THETA:
+                P[f"C two-stage theta {th:+g}"] = np.where(dmv > th * spread, pg, GM.REST)
+            # D: means and covariance adapted separately (integer chip path)
+            u_cls, u_mu, u_sig = stats_ms(ust)
+            assert np.array_equal(u_cls, g_cls)
+            for tau in CLF_TAU:
+                for lam in CLF_LAM:
+                    mdl = lda_ms(g_cls, (1 - tau) * g_mu + tau * u_mu, (1 - lam) * g_sig + lam * u_sig)
+                    P[f"D adapt tau {tau:g} lam {lam:g}"] = GM.processor_predict(GM.quantize_rows(mdl, 1.0), q, None)
+            # E: small network, fine-tuned on the calibration repetition with replay of general windows
+            Xc, ycc = qc / 64.0, lab2i[yc]
+            Xf = q / 64.0
+            for h in MLP_H:
+                net = pre[h].copy()
+                done = 0
+                for ep in MLP_FT:
+                    while done < ep:
+                        j = net.rng.choice(len(Xg), len(Xc), replace=False)
+                        Xm, ym = np.vstack([Xc, Xg[j]]), np.concatenate([ycc, yg[j]])
+                        net.epoch(Xm, ym, class_weights(ym, K), lr=5e-4, batch=128)
+                        done += 1
+                    P[f"E MLP H{h} fine-tune {ep}"] = USED_A[np.argmax(net.logits(Xf), 1)]
+            mt = (wl >= 0) & (wr == t)
+            for c in configs:
+                p = P[c]
+                dec = np.where(R < T, GM.REST, p)
+                grp = GM.GROUP_OF[dec]
+                cs = confirm_fast(grp, M)
+                pr = per[c]
+                pr["val"].append(stream_eval(cs, grp, segs, v)["bal_held"])
+                r = stream_eval(cs, grp, segs, t)
+                for k in REST_KEYS:
+                    pr[k].append(r[k])
+                pr["win11"].append(100 * np.mean(dec[mt] == wl[mt]))
+                pr["wingrp"].append(100 * np.mean(grp[mt] == GM.GROUP_OF[wl[mt]]))
+                pr["winbal"].append(balanced(dec[mt], wl[mt]))
+                edge_counts(cs, grp, segs, t, EMc[c])
+        for c in configs:
+            for k in per[c]:
+                res[c][k].append(float(np.nanmean(per[c][k])))
+        z_ = res
+        print(f"user {u:2d}: balanced held  A {z_['A chip LDA (today)']['bal_held'][-1]:5.1f}  "
+              f"B2 {z_['B2 float LDA, float features']['bal_held'][-1]:5.1f}  "
+              f"D(0.8/0.2) {z_['D adapt tau 0.8 lam 0.2']['bal_held'][-1]:5.1f}  "
+              f"E(H32 ft10) {z_['E MLP H32 fine-tune 10']['bal_held'][-1]:5.1f}", flush=True)
+
+    ci = lambda x: float(1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x)))) if len(x) > 1 else 0.0
+    mean = lambda x: float(np.nanmean(x))
+    chosen = {}
+    for c in configs:
+        fm = fam(c)
+        if fm not in chosen or mean(res[c]["val"]) > mean(res[chosen[fm]]["val"]):
+            chosen[fm] = c
+    base = res["A chip LDA (today)"]
+    print(f"\nCLASSIFIER STUDY, NinaPro DB2, {len(users)} subjects, LOSO, 1 calibration repetition (share {share}), "
+          f"team T_REST gate, confirm-{M}, test repetitions (all rotations). Chosen per family on validation.")
+    print(f"{'':30s} {'valid.':>6s} {'win 11-cl':>9s} {'win grp':>8s} {'win bal':>8s} {'bal.held':>13s} {'gest.held':>9s} "
+          f"{'rest.held':>9s} {'false':>6s} {'dropout':>7s} {'corr.lat':>8s} {'FA/min':>6s} {'DO/min':>6s} {'moves':>6s} "
+          f"{'better users':>12s}")
+    for c in configs:
+        zz = res[c]
+        better = int(np.sum(np.array(zz["bal_held"]) > np.array(base["bal_held"])))
+        print(f"{c:30s} {mean(zz['val']):6.1f} {mean(zz['win11']):8.1f}% {mean(zz['wingrp']):7.1f}% "
+              f"{mean(zz['winbal']):7.1f}% {mean(zz['bal_held']):6.2f}+/-{ci(zz['bal_held']):4.2f} "
+              f"{mean(zz['gest_held']):8.1f}% {mean(zz['rest_held']):8.1f}% {mean(zz['false']):5.1f}% "
+              f"{mean(zz['dropout']):6.1f}% {mean(zz['lat_ok']):6.0f}ms {mean(zz['fa_min']):6.2f} {mean(zz['do_min']):6.2f} "
+              f"{mean(zz['moves']):5.1f}% {better:7d}/{len(users)}" + ("   <- chosen" if c in chosen.values() else ""))
+    print("  win = window decisions with the gate (before confirm-4); bal.held = mean of gest.held and rest.held from")
+    print("  0.5 s in; better users = users whose balanced held accuracy is higher than with A")
+    pc = lambda a, b: 100 * a / b if b else float("nan")
+    st_ = np.array([r in (2, 3, 4) for r in range(len(EDGE_ROWS))])
+    e0 = None
+    print("\nWHERE THE ERRORS ARE, chosen of each family (steady = >= 0.5 s from both label changes)")
+    print(f"{'':30s} {'steady: wrong grp':>17s} {'shows Rest':>11s} {'false (rest)':>13s} {'near a change: right':>21s} "
+          f"{'all errors vs A':>16s}")
+    pieces_out = {}
+    for fm, c in chosen.items():
+        e = EMc[c]
+        err = e["rest_false"] + e["gest_rest"] + e["gest_wrong"]
+        e0 = err.sum() if e0 is None else e0
+        p_ = dict(wrong=pc(e["gest_wrong"][st_].sum(), e["gest_n"][st_].sum()),
+                  shows_rest=pc(e["gest_rest"][st_].sum(), e["gest_n"][st_].sum()),
+                  false=pc(e["rest_false"][st_].sum(), e["rest_n"][st_].sum()),
+                  near_right=100 - pc(err[~st_].sum(), (e["rest_n"] + e["gest_n"])[~st_].sum()),
+                  errors_vs_A=100 * (err.sum() / e0 - 1))
+        pieces_out[c] = p_
+        print(f"{c:30s} {p_['wrong']:16.1f}% {p_['shows_rest']:10.1f}% {p_['false']:12.1f}% {p_['near_right']:20.1f}% "
+              f"{p_['errors_vs_A']:+15.1f}%")
+    print(f"\nMCU cost of E per decision (every 50 ms): 60 x H + H x 11 multiply-adds "
+          + ", ".join(f"H{h}: {60 * h + h * 11}" for h in MLP_H) + "; the MCU reads the 126-byte raw frame (4 ms of SPI).")
+    out = dict(subjects=len(users), share=share, confirm_M=M, chosen=chosen,
+               results={c: {k: [mean(v_), ci(v_)] for k, v_ in res[c].items()} for c in configs},
+               error_pieces=pieces_out)
+    Path(out_json).write_text(json.dumps(out, indent=1))
+    print(f"saved {out_json}")
+
+
 # ------------------------------------------------------------------ the simulation case
 def case(D, user, test_rep, share, out_dir, gate="team"):
     f = Fold(D, user)
@@ -1227,6 +1495,9 @@ def main():
     ap.add_argument("--rest-fix", action="store_true",
                     help="who says Rest, the two-level strength gate (idea 3) and low-confidence rejection (idea 4); "
                          "saves rest_fix_v3.json")
+    ap.add_argument("--clf-study", action="store_true",
+                    help="what limits the classifier: INT8 vs float LDA, two-stage, stronger adaptation, small "
+                         "network (saves clf_study_v3.json)")
     ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
@@ -1248,6 +1519,8 @@ def main():
         cal_study(D, tuple(int(k) for k in a.cal_k.split(",")))
     if a.rest_fix:
         rest_fix(D, share)
+    if a.clf_study:
+        clf_study(D, share)
     if a.test is not None:
         gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
         print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))
