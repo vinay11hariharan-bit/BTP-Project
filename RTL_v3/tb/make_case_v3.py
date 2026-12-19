@@ -72,6 +72,11 @@ Commands (in Colab, after copying golden_model.py and this file next to each oth
         activation, dropout, latency, false activations per minute, dropouts per minute, movements right;
         then the ERROR MAP: every test read-out by its distance to the nearest label change, so errors at
         onset / release can be told apart from steady-state errors. Saves cal_study_v3.json.
+  python3 make_case_v3.py --data /content/db2 --rest-fix
+        (19 Dec 2026) the Rest-or-gesture decision, 1 calibration repetition: who says Rest (the strength gate or
+        the LDA's Rest row), every two-level strength gate (idea 3) and low-confidence rejection (idea 4), chosen
+        on the validation repetitions by balanced held accuracy and reported on the test repetitions, then where
+        the errors are now. Saves rest_fix_v3.json.
   --cache DIR keeps every subject's window sums (default ./v3cache) so the filter runs only once.
 """
 import argparse
@@ -875,6 +880,292 @@ def cal_study(D, Ks=(0, 1, 2, 3), out_json="cal_study_v3.json"):
     print(f"\nsaved {out_json}")
 
 
+# ------------------------------------------------------------------ Rest/gesture decision study (19 Dec 2026)
+# The error map (--cal-study) showed that most errors are in the Rest-or-gesture decision, not in the choice of
+# gesture group: Rest shown while a gesture is held, a gesture shown during steady rest, and a slow release
+# (> 1 s) and onset. This study, 1 calibration repetition, method C, the same rotations as --cal-study:
+#  1. WHO SAYS REST: on the test repetitions, how often the strength gate (R < T_REST) and how often the LDA's
+#     Rest row make the decision, by distance to the nearest label change.
+#  2. TWO-LEVEL STRENGTH GATE (idea 3): the gate turns on when R >= T_on and off when R < T_off (T_off <= T_on),
+#     and optionally also off when R falls below 'drop' x the highest R of the last 1 s (a release detector).
+#     'no Rest row' variant: while the gate is on the LDA chooses among the gestures only (the gate alone decides
+#     Rest); the MCU can do this without a chip change by writing a very low bias into the Rest row.
+#     T_on = on x the team's T_REST, T_off = off x T_on. on = 1, off = 1, drop = 0, Rest row kept = today's chip.
+#  3. LOW-CONFIDENCE REJECTION (idea 4, after Scheme, Hudgins and Englehart, IEEE TBME 2013, who reject LDA
+#     decisions with a low confidence): here the confidence is the gap between the two best LDA scores (integer,
+#     what the chip can compute); a window whose gap is below the q-th percentile of the gaps of the user's own
+#     calibration gesture windows is rejected. 'rest': a rejected window becomes Rest (as Scheme et al.);
+#     'hold': a rejected window is skipped by confirm-M, so the output keeps what it shows.
+# Choice rule, fixed in advance: on the VALIDATION repetitions, the highest balanced held accuracy = the mean of
+# (right group while a gesture is held) and (Rest shown while resting), both from 0.5 s in. Reported on the test
+# repetitions. The gate variants are chosen first; the rejection is then tried on today's gate and the chosen one.
+GATE_ON = (0.75, 1.0, 1.5, 2.0, 3.0)
+GATE_OFF = (1.0, 0.7, 0.5)
+GATE_DROP = (0.0, 0.25, 0.4)
+PEAK_WIN = 20                                                      # read-outs (1 s) for the release detector
+REJ_Q = (10, 20, 30)
+GATE_TODAY = (1.0, 1.0, 0.0, False)
+
+
+def gate_name(g):
+    on, off, drop, norest = g
+    return f"on{on:g}/off{off:g}/drop{drop:g}/{'noRest' if norest else 'Rest'}"
+
+
+def lda_scores(mq, q):
+    """The chip's class-row scores (golden_model.processor_predict, before the argmax)."""
+    Wq, bq, e, cls = mq
+    return (np.asarray(q, np.int64) @ Wq.T + bq[None, :]) * (2 ** (e - e.min()))[None, :]
+
+
+def top2(S, cls, norest):
+    """Decision and gap between the two best scores; norest: the Rest row is left out."""
+    if norest:
+        S = np.where((cls == GM.REST)[None, :], np.iinfo(np.int64).min // 4, S)
+    r = np.arange(len(S))
+    best = np.argmax(S, 1)                                         # ties: the first row, as the chip's argmax
+    S2 = S.copy()
+    S2[r, best] = np.iinfo(np.int64).min // 4
+    return cls[best], S[r, best] - S2.max(1)
+
+
+def gate_active(R, T_on, T_off, drop):
+    """Two-level gate with an optional release detector, vectorised (identical to a step-by-step state machine:
+    on-event R >= T_on (and not releasing), off-event R < T_off or releasing; the state is the last event)."""
+    R = np.asarray(R, np.int64)
+    off = R < T_off
+    if drop > 0:
+        from scipy.ndimage import maximum_filter1d
+        peak = maximum_filter1d(R, PEAK_WIN, origin=(PEAK_WIN - 1) // 2, mode="constant", cval=0)  # last 1 s
+        off |= R < drop * peak
+    on = (R >= T_on) & ~off
+    ev = np.where(on, 1, np.where(off, 0, -1))
+    idx = np.maximum.accumulate(np.where(ev >= 0, np.arange(len(R)), 0))
+    st = ev[idx]
+    return st == 1
+
+
+def confirm_fast(groups, M, skip=None):
+    """confirm-M exactly as confirm_hyst(groups, M, M), vectorised: the output is the group of the last read-out
+    whose run of equal decisions is >= M (GROUP_NONE before). skip: read-outs left out (the output holds)."""
+    g = np.asarray(groups)
+    n = len(g)
+    keep = np.arange(n) if skip is None else np.flatnonzero(~skip)
+    out = np.full(n, GM.GROUP_NONE)
+    if len(keep) == 0:
+        return out
+    h = g[keep]
+    start = np.r_[True, h[1:] != h[:-1]]
+    run = np.arange(len(h)) - np.maximum.accumulate(np.where(start, np.arange(len(h)), 0)) + 1
+    ok = run >= M
+    last = np.maximum.accumulate(np.where(ok, np.arange(len(h)), -1))
+    st = np.where(last >= 0, h[np.maximum(last, 0)], GM.GROUP_NONE)
+    pos = np.full(n, -1)
+    pos[keep] = np.arange(len(h))
+    pos = np.maximum.accumulate(pos)
+    return np.where(pos >= 0, st[np.maximum(pos, 0)], GM.GROUP_NONE)
+
+
+def held_split(c, segs, t):
+    """Right group while a gesture is held, Rest while resting (both from RELEASE read-outs in), in %."""
+    go = gn = ro = rn = 0
+    for a, b, lb, rp in segs:
+        if rp != t or lb < 0 or b - a <= RELEASE:
+            continue
+        cs = c[a + RELEASE:b]
+        if lb == GM.REST:
+            ro += int(np.sum(cs == GM.REST_GROUP)); rn += len(cs)
+        else:
+            go += int(np.sum(cs == GM.GROUP_OF[lb])); gn += len(cs)
+    g = 100 * go / gn if gn else np.nan
+    r = 100 * ro / rn if rn else np.nan
+    return g, r
+
+
+def stream_eval(c, grp, segs, t):
+    r = held_metrics(c, segs, t, grp)
+    n_fa, t_r, n_do, t_g, ok, nm = episodes(c, segs, t)
+    g, rr = held_split(c, segs, t)
+    r.update(fa_min=n_fa / t_r if t_r else 0.0, do_min=n_do / t_g if t_g else 0.0,
+             moves=100 * ok / nm if nm else np.nan, gest_held=g, rest_held=rr, bal_held=(g + rr) / 2)
+    return r
+
+
+REST_KEYS = ("bal_held", "gest_held", "rest_held", "held", "false", "dropout", "lat_ok", "switches",
+             "fa_min", "do_min", "moves")
+WHO_KEYS = ("g_n", "g_gate", "g_lda", "r_n", "r_pass", "r_lda_gest")
+
+
+def rest_fix(D, share, out_json="rest_fix_v3.json"):
+    users = sorted(D.files)
+    M = GM.CONFIRM_M
+    gates_ = [(on, off, drop, nr) for on in GATE_ON for off in GATE_OFF for drop in GATE_DROP for nr in (False, True)]
+    assert GATE_TODAY in gates_
+    nr_ = len(EDGE_ROWS)
+    WHO = {k: np.zeros(nr_, np.int64) for k in WHO_KEYS}
+
+    def prepare(f, u, i):
+        """Model (1 calibration repetition) and everything per read-out for rotation i."""
+        reps, n = f.reps, len(f.reps)
+        t, v, cal = reps[i], reps[(i + 1) % n], [reps[(i + 2) % n]]
+        m = f.calibrated(cal, share, "team")
+        F, R, wl, wr = f.W[u]
+        S = lda_scores(m["mq"], GM.requant(F, m["mu"], m["k"]))
+        Fc, Rc, yc = labelled(F, R, wl, wr, cal)
+        Sc = lda_scores(m["mq"], GM.requant(Fc, m["mu"], m["k"]))
+        out = dict(t=t, v=v, T=m["t_rest"], R=R, cls=m["mq"][3])
+        for nr in (False, True):
+            p, gap = top2(S, out["cls"], nr)
+            _, gapc = top2(Sc, out["cls"], nr)
+            out[nr] = (p, gap, gapc[yc != GM.REST])
+        return out
+
+    def run(P, g, q=0, mode="rest"):
+        on, off, drop, nr = g
+        T_on = int(np.ceil(on * P["T"]))
+        T_off = int(np.ceil(off * T_on))
+        act = gate_active(P["R"], T_on, T_off, drop)
+        p, gap, gapc = P[nr]
+        dec = np.where(act, p, GM.REST)
+        skip = None
+        if q > 0 and len(gapc):
+            rej = act & (gap < np.percentile(gapc, q))
+            if mode == "rest":
+                dec = np.where(rej, GM.REST, dec)
+            else:
+                skip = rej
+        grp = GM.GROUP_OF[dec]
+        return confirm_fast(grp, M, skip), grp
+
+    def collect(configs, runner, edge_for=()):
+        res = {c: {"val": [], **{k: [] for k in REST_KEYS}} for c in configs}
+        EM_ = {c: {k: np.zeros(nr_, np.int64) for k in EDGE_KEYS} for c in edge_for}
+        for u in users:
+            f = Fold(D, u)
+            F = f.W[u][0]
+            ends = (np.arange(F.shape[0]) + 1) * B - 1
+            segs = segments(D.lab[u][ends], D.rep[u][ends])
+            per = {c: {"val": [], **{k: [] for k in REST_KEYS}} for c in configs}
+            for i in range(len(f.reps)):
+                P = prepare(f, u, i)
+                runner(P, segs, u, i)
+                for cfg in configs:
+                    c, grp = run(P, *cfg) if isinstance(cfg[0], tuple) else run(P, cfg)
+                    per[cfg]["val"].append(stream_eval(c, grp, segs, P["v"])["bal_held"])
+                    r = stream_eval(c, grp, segs, P["t"])
+                    for k in REST_KEYS:
+                        per[cfg][k].append(r[k])
+                    if cfg in EM_:
+                        edge_counts(c, grp, segs, P["t"], EM_[cfg])
+            for cfg in configs:
+                for k in per[cfg]:
+                    res[cfg][k].append(float(np.nanmean(per[cfg][k])))
+            yield u, res, EM_
+
+    ci = lambda x: float(1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.sum(~np.isnan(x)))) if len(x) > 1 else 0.0
+    mean = lambda x: float(np.nanmean(x))
+
+    def who(P, segs, u, i):
+        """Pass 1 extra: who makes the Rest decision with today's gate (test repetition)."""
+        p, _, _ = P[False]
+        gate = P["R"] < P["T"]
+        for a, b, lb, rp in segs:
+            if rp != P["t"] or lb < 0:
+                continue
+            rows = edge_rows(b - a)
+            cnt = lambda m_: np.bincount(rows[m_], minlength=nr_)
+            gs, ls = gate[a:b], p[a:b] == GM.REST
+            if lb == GM.REST:
+                WHO["r_n"] += cnt(np.ones(b - a, bool)); WHO["r_pass"] += cnt(~gs); WHO["r_lda_gest"] += cnt(~gs & ~ls)
+            else:
+                WHO["g_n"] += cnt(np.ones(b - a, bool)); WHO["g_gate"] += cnt(gs); WHO["g_lda"] += cnt(~gs & ls)
+
+    # ---------------- pass 1: who says Rest + every gate variant
+    for u, res1, EM1 in collect(gates_, who, edge_for=(GATE_TODAY,)):
+        best_u = max(gates_, key=lambda g: mean(res1[g]["val"]))
+        print(f"pass 1/2 user {u:2d}: balanced held  today {res1[GATE_TODAY]['bal_held'][-1]:5.1f} %   "
+              f"best so far ({gate_name(best_u)}) {res1[best_u]['bal_held'][-1]:5.1f} %", flush=True)
+    g_best = max(gates_, key=lambda g: mean(res1[g]["val"]))
+
+    pc = lambda a, b: 100 * a / b if b else float("nan")
+    print(f"\nREST/GESTURE DECISION STUDY, NinaPro DB2, {len(users)} subjects, LOSO, method C, 1 calibration repetition "
+          f"(share {share}), confirm-{M}, test repetitions (all rotations).")
+    print(f"\n1. WHO SAYS REST (today's gate: Rest when R < T_REST; window decisions, pooled)")
+    print(f"{'':26s} {'GESTURE: n':>11s} {'gate->Rest':>11s} {'LDA->Rest':>10s} | {'REST: n':>8s} {'gate open':>10s} "
+          f"{'LDA->gesture':>13s}")
+    for r, name in enumerate(EDGE_ROWS):
+        print(f"{name:26s} {WHO['g_n'][r]:11d} {pc(WHO['g_gate'][r], WHO['g_n'][r]):10.1f}% "
+              f"{pc(WHO['g_lda'][r], WHO['g_n'][r]):9.1f}% | {WHO['r_n'][r]:8d} {pc(WHO['r_pass'][r], WHO['r_n'][r]):9.1f}% "
+              f"{pc(WHO['r_lda_gest'][r], WHO['r_n'][r]):12.1f}%")
+    print("  gesture rows: gate->Rest = the strength was below T_REST; LDA->Rest = the gate was open but the LDA chose Rest")
+    print("  rest rows: gate open = the strength was above T_REST; LDA->gesture = and the LDA chose a gesture (a raw false)")
+
+    def table(title, configs, res, mark):
+        print(f"\n{title}")
+        print(f"{'':34s} {'valid.':>6s} {'bal.held':>13s} {'gest.held':>9s} {'rest.held':>9s} {'held':>6s} "
+              f"{'false':>6s} {'dropout':>7s} {'corr.lat':>8s} {'sw/s':>5s} {'FA/min':>6s} {'DO/min':>6s} {'moves':>6s}")
+        for cfg in configs:
+            z = res[cfg]
+            name = gate_name(cfg) if not isinstance(cfg[0], tuple) else \
+                f"{gate_name(cfg[0])[:22]} q{cfg[1]}{('/' + cfg[2]) if cfg[1] else ''}"
+            print(f"{name:34s} {mean(z['val']):6.1f} {mean(z['bal_held']):6.2f}+/-{ci(z['bal_held']):4.2f} "
+                  f"{mean(z['gest_held']):8.1f}% {mean(z['rest_held']):8.1f}% {mean(z['held']):5.1f}% "
+                  f"{mean(z['false']):5.1f}% {mean(z['dropout']):6.1f}% {mean(z['lat_ok']):6.0f}ms {mean(z['switches']):5.2f} "
+                  f"{mean(z['fa_min']):6.2f} {mean(z['do_min']):6.2f} {mean(z['moves']):5.1f}%" + mark.get(cfg, ""))
+
+    order = sorted(gates_, key=lambda g: -mean(res1[g]["val"]))
+    show = order[:15] + [g for g in (GATE_TODAY,) if g not in order[:15]]
+    table("2. TWO-LEVEL STRENGTH GATE (idea 3): the 15 best on validation + today, reported on the test repetitions",
+          show, res1, {GATE_TODAY: "   <- today (chip as built)", g_best: "   <- chosen on validation"})
+    print("  on/off = T_on and T_off as multiples (T_on = on x T_REST, T_off = off x T_on); drop = release detector")
+    print("  (off when R < drop x the highest R of the last 1 s); noRest = the gate alone decides Rest.")
+    print("  bal.held = mean of gest.held (right group while holding) and rest.held (Rest while resting), from 0.5 s in")
+    print("  FA/min = false activations per minute of rest, DO/min = dropouts per minute of gesture, moves = movements right")
+
+    # ---------------- pass 2: low-confidence rejection on today's gate and on the chosen gate
+    base = list(dict.fromkeys([GATE_TODAY, g_best]))
+    rej_cfgs = [(g, 0, "rest") for g in base] + [(g, q, md) for g in base for q in REJ_Q for md in ("rest", "hold")]
+    for u, res2, EM2 in collect(rej_cfgs, lambda *a: None, edge_for=rej_cfgs):
+        print(f"pass 2/2 user {u:2d}", flush=True)
+    r_best = max(rej_cfgs, key=lambda c: mean(res2[c]["val"]))
+    table("3. LOW-CONFIDENCE REJECTION (idea 4) on today's gate and on the chosen gate, test repetitions",
+          rej_cfgs, res2, {(GATE_TODAY, 0, "rest"): "   <- today", r_best: "   <- chosen on validation"})
+    print("  q = reject a window when the gap between its two best LDA scores is below the q-th percentile of the gaps")
+    print("  of the user's calibration gesture windows; rest = rejected -> Rest, hold = rejected -> output unchanged")
+
+    # ---------------- where the errors are now
+    def pieces(e):
+        st = np.array([r in (2, 3, 4) for r in range(nr_)])
+        err = e["rest_false"] + e["gest_rest"] + e["gest_wrong"]
+        return dict(wrong=pc(e["gest_wrong"][st].sum(), e["gest_n"][st].sum()),
+                    shows_rest=pc(e["gest_rest"][st].sum(), e["gest_n"][st].sum()),
+                    false=pc(e["rest_false"][st].sum(), e["rest_n"][st].sum()),
+                    near_right=100 - pc(err[~st].sum(), (e["rest_n"] + e["gest_n"])[~st].sum()),
+                    errors=int(err.sum()))
+    finals = list(dict.fromkeys([(GATE_TODAY, 0, "rest"), (g_best, 0, "rest"), r_best]))
+    e0 = pieces(EM2[(GATE_TODAY, 0, "rest")])["errors"]
+    print("\n4. WHERE THE ERRORS ARE (pooled test read-outs; steady = >= 0.5 s from both label changes)")
+    print(f"{'':44s} {'steady: wrong grp':>17s} {'shows Rest':>11s} {'false (rest)':>13s} {'near a change: right':>21s} "
+          f"{'all errors vs today':>20s}")
+    summary_out = {}
+    for c in finals:
+        p_ = pieces(EM2[c])
+        name = gate_name(c[0]) + (f" q{c[1]}/{c[2]}" if c[1] else "")
+        print(f"{name:44s} {p_['wrong']:16.1f}% {p_['shows_rest']:10.1f}% {p_['false']:12.1f}% {p_['near_right']:20.1f}% "
+              f"{100 * (p_['errors'] / e0 - 1):+19.1f}%")
+        summary_out[name] = p_
+
+    out = dict(subjects=len(users), share=share, confirm_M=M, chosen_gate=gate_name(g_best),
+               chosen_rejection=[gate_name(r_best[0]), r_best[1], r_best[2]],
+               who_says_rest={k: v.tolist() for k, v in WHO.items()}, rows=EDGE_ROWS,
+               gates={gate_name(g): {k: [mean(v), ci(v)] for k, v in res1[g].items()} for g in gates_},
+               rejection={f"{gate_name(c[0])} q{c[1]} {c[2]}": {k: [mean(v), ci(v)] for k, v in res2[c].items()}
+                          for c in rej_cfgs},
+               error_pieces=summary_out)
+    Path(out_json).write_text(json.dumps(out, indent=1))
+    print(f"\nsaved {out_json}")
+
+
 # ------------------------------------------------------------------ the simulation case
 def case(D, user, test_rep, share, out_dir, gate="team"):
     f = Fold(D, user)
@@ -933,6 +1224,9 @@ def main():
                     help="calibration with 0, 1, 2, 3 repetitions on the same test repetitions + the error map "
                          "by distance to the nearest label change (saves cal_study_v3.json)")
     ap.add_argument("--cal-k", default="0,1,2,3", help="with --cal-study: the numbers of calibration repetitions")
+    ap.add_argument("--rest-fix", action="store_true",
+                    help="who says Rest, the two-level strength gate (idea 3) and low-confidence rejection (idea 4); "
+                         "saves rest_fix_v3.json")
     ap.add_argument("--gate", default=None, help="T_REST rule for --test (default: team, decision D17)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cases"))
     a = ap.parse_args()
@@ -952,6 +1246,8 @@ def main():
         window_study(D, share, a.study_json)
     if a.cal_study:
         cal_study(D, tuple(int(k) for k in a.cal_k.split(",")))
+    if a.rest_fix:
+        rest_fix(D, share)
     if a.test is not None:
         gate = a.gate or "team"                      # D17 (DESIGN.md): the team's rule, gate on
         print(f"gate rule {gate}" + ("" if a.gate else " (D17 default)"))
